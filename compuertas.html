@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compuertas lógicas interactivas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: didáctico y preciso, como un apunte de cátedra bien hecho
+   IDEA: la placa entrenadora de lógica digital: PCB verde, llaves, LEDs y chips 74xx
+   PICTURE: la compuerta elegida en grande, viva, con su versión de transistores y de NAND debajo
+   COLOUR and TYPE: verde PCB, dorado para el 1, LED rojo, verde agua para GND; Plex Sans Condensed, Plex Sans, Plex Mono
+   LAYOUT: cabecera verde con selector de compuertas; placa + ficha; por dentro; diseño de un circuito; expresiones; reglas */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ea,#0d1411);--ink:light-dark(#13201a,#e4ede7);--mute:light-dark(#56655d,#9db0a5);--card:light-dark(#fff,#16211c);--line:light-dark(#d9ddd3,#26352e);--pcb:#0b3b2c;--trace:#2c7a5e;--silk:#e8f1ea;--hi:#ffc93c;--led:#ff3b30;--gnd:#4fd1c5;--hot:light-dark(#fff1c4,#3a3110);--acc:light-dark(#0b3b2c,#8fd3b4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:20px;scroll-behavior:smooth}
+.band{padding:clamp(20px,3.5vw,44px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:auto}
+header{background:var(--pcb);color:var(--silk);background-image:radial-gradient(#ffffff14 1px,transparent 1.6px);background-size:18px 18px}
+h1{font:700 clamp(30px,5vw,48px)/1.05 'IBM Plex Sans Condensed',sans-serif;margin:0 0 10px;text-wrap:balance}
+header p{margin:0;max-width:62ch;color:#cfe3d7;font-size:17px}
+h2,h3{font-family:'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;line-height:1.15;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px)}h3{font-size:20px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.pills button{font:600 15px 'IBM Plex Mono',monospace;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid #5f9c84;background:transparent;color:var(--silk);cursor:pointer}
+.pills button[aria-pressed=true]{background:var(--hi);border-color:var(--hi);color:#2b1f00}
+.toc{display:flex;gap:6px;margin-top:16px;padding-bottom:2px}
+.toc a{flex:none;color:#cfe3d7;font-weight:500;padding:6px 10px;border-radius:8px;text-decoration:none;border:1px solid #2f6b55}
+.toc a:hover{background:#ffffff14}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:880px){.grid,.two{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--pcb);color:var(--silk);border-radius:18px;padding:18px clamp(12px,2.5vw,24px);background-image:radial-gradient(#ffffff10 1px,transparent 1.6px);background-size:16px 16px}
+.board h3{color:#fff}.board p{color:#cfe3d7;margin:0 0 6px}
+.board svg{display:block;width:100%;max-width:560px;margin:4px auto 0;height:auto}
+.hint{font-size:14px;color:#a9cdbb!important;margin-top:8px!important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px clamp(14px,2.5vw,22px)}
+.sec{padding-top:8px}.sec>.wrap>p.lead{max-width:70ch;margin:0 0 18px;color:var(--mute);font-size:17px}
+dl{margin:0;display:grid;gap:10px}dt{font-weight:600;font-size:14px;color:var(--mute)}dd{margin:0}
+.big{font:600 22px 'IBM Plex Mono',monospace}
+.ov{text-decoration:overline}
+sub{font-size:.72em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font:500 15px 'IBM Plex Mono',monospace;margin-top:8px}
+th,td{padding:7px 12px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-family:'IBM Plex Sans',sans-serif;font-weight:600}
+.sep{border-left:2px solid var(--acc)}
+.click tbody tr{cursor:pointer}.click tbody tr:hover{background:color-mix(in srgb,var(--hot) 55%,transparent)}
+tbody tr.cur{background:var(--hot);font-weight:600}
+td.one{font-weight:600;color:light-dark(#8a5a00,var(--hi))}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.nodes{font:500 15px 'IBM Plex Mono',monospace;margin:10px 0 0;padding:0;list-style:none;display:grid;gap:4px}
+.nodes b{display:inline-block;min-width:22px;text-align:center;border-radius:6px;background:var(--line)}.nodes b.v1{background:var(--hi);color:#2b1f00}
+ol.steps{margin:0;padding-left:22px;display:grid;gap:8px}
+.inrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.inrow input{flex:1 1 220px;font:500 17px 'IBM Plex Mono',monospace;min-height:48px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.btn.mono{font-family:'IBM Plex Mono',monospace;font-weight:500}
+.err{color:light-dark(#b3261e,#ff8a7a);font-weight:600;min-height:1.5em;margin:4px 0}
+.sop{font:500 17px 'IBM Plex Mono',monospace;overflow-wrap:anywhere;line-height:1.9}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.rules .card{padding:14px 16px}.rules h3{font-size:17px;margin-bottom:4px}.rules p{margin:2px 0;font:500 16px 'IBM Plex Mono',monospace}
+footer{color:var(--mute);font-size:14px;text-align:center;padding:10px 14px 34px}
+/* SVG */
+.gb{fill:#072a1f;stroke:#9cc9b4;stroke-width:2.5;transition:fill .25s}.gb.hot{fill:#14523d}
+.gx{fill:none;stroke:#9cc9b4;stroke-width:2.5}
+.bub{fill:#072a1f;stroke:#9cc9b4;stroke-width:2.5}
+.gt{fill:#a9d4c0;font:700 15px 'IBM Plex Sans Condensed',sans-serif;text-anchor:middle}
+.w{fill:none;stroke:var(--trace);stroke-width:3;stroke-linecap:round;transition:stroke .25s}.w.on{stroke:var(--hi)}.w.dn{stroke:var(--gnd)}
+.dot{fill:var(--trace)}.dot.on{fill:var(--hi)}
+.rail{stroke:#9cc9b4;stroke-width:4}.rl{fill:#cfe3d7;font:600 14px 'IBM Plex Sans',sans-serif}
+.blade{stroke:#9cc9b4;stroke-width:3.5;stroke-linecap:round}.blade.on{stroke:#fff}
+.tl{fill:#cfe3d7;font:500 13px 'IBM Plex Sans',sans-serif}.tl.on{fill:#fff;font-weight:600}
+.sw{cursor:pointer;outline:none}.sw .hit{fill:transparent}
+.sw circle:not(.hit){fill:#082c21;stroke:#9cc9b4;stroke-width:2}
+.sw.on circle:not(.hit){fill:var(--hi);stroke:#fff3c4}
+.sw:focus-visible circle:not(.hit){stroke:#fff;stroke-width:4}
+.bv{font:600 14px 'IBM Plex Mono',monospace;text-anchor:middle;pointer-events:none;fill:var(--silk)}
+.sw.on .bv{fill:#2b1f00}
+.lab{fill:var(--silk);font:500 15px 'IBM Plex Sans',sans-serif}
+.led circle{fill:#3b1412;stroke:#8a3129;stroke-width:2;transition:fill .25s}.led .bv{fill:#f0b4ae}
+.led.on circle{fill:var(--led);stroke:#ffc2bb;filter:drop-shadow(0 0 7px #ff3b30)}.led.on .bv{fill:#fff}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<a href="index.html" style="display:inline-flex;align-items:center;min-height:44px;color:#cfe3d7;font-weight:600;text-decoration:none;margin:-6px 0 6px">← Volver al inicio</a>
+<h1>Compuertas lógicas: cómo funcionan y cómo se arman</h1>
+<p>Elegí una compuerta y tocá las entradas. Abajo ves cómo se construye con transistores y con NAND, cómo se diseña un circuito y podés probar tus propias expresiones.</p>
+<div class="pills" id="pills" role="group" aria-label="Compuerta"></div>
+<nav class="toc scroll" aria-label="Secciones"><a href="#compuerta">Compuerta</a><a href="#dentro">Por dentro</a><a href="#diseno">Diseñar un circuito</a><a href="#expresion">Probá una expresión</a><a href="#reglas">Reglas de Boole</a></nav>
+</div></header>
+
+<main>
+<section class="band" id="compuerta"><div class="wrap grid">
+<div class="board"><h3 id="gn"></h3><p id="gr"></p><div id="bsvg"></div><p class="hint">Tocá los círculos A y B (llaves) para cambiar entre 0 y 1. El LED rojo es la salida Y.</p></div>
+<div class="card">
+<dl id="info"></dl>
+<h3 style="margin-top:16px">Tabla de verdad</h3>
+<div class="scroll"><table class="click" id="gt"></table></div>
+<p class="note">Tocá una fila para cargarla en la placa.</p>
+</div>
+</div></section>
+
+<section class="band sec" id="dentro"><div class="wrap">
+<h2>Por dentro: cómo se construye</h2>
+<p class="lead">Una compuerta se fabrica con transistores que funcionan como llaves controladas por tensión. El <b>PMOS</b> conduce cuando su entrada vale 0 y conecta la salida a VDD (1 lógico). El <b>NMOS</b> conduce cuando su entrada vale 1 y la conecta a GND (0 lógico). Las dos redes nunca conducen a la vez.</p>
+<div class="two">
+<div class="board"><h3 id="ct"></h3><p id="cn"></p><div id="csvg"></div></div>
+<div class="board"><h3 id="nt"></h3><p>NAND es <b>universal</b>: cualquier circuito se puede armar solo con NAND. Así queda la compuerta elegida:</p><div id="nsvg"></div><ul class="nodes" id="nl"></ul></div>
+</div>
+</div></section>
+
+<section class="band sec" id="diseno"><div class="wrap">
+<h2>Cómo se diseña un circuito con compuertas</h2>
+<p class="lead">Ejemplo completo: un <b>semisumador</b>, el circuito que suma dos bits. Es la base del sumador que está dentro de cualquier procesador.</p>
+<div class="two">
+<div class="card"><ol class="steps">
+<li><b>Definí entradas y salidas.</b> Entran A y B (los bits a sumar). Salen S (suma) y C (acarreo, el "me llevo uno").</li>
+<li><b>Armá la tabla de verdad.</b>
+<div class="scroll"><table><thead><tr><th>A</th><th>B</th><th class="sep">C</th><th>S</th></tr></thead><tbody id="hat"></tbody></table></div></li>
+<li><b>Escribí cada salida como suma de minitérminos</b> (los renglones donde vale 1): S = <span class="ov">A</span>B + A<span class="ov">B</span> y C = AB.</li>
+<li><b>Simplificá o reconocé patrones.</b> <span class="ov">A</span>B + A<span class="ov">B</span> es justo A ⊕ B. En circuitos más grandes acá se usa álgebra de Boole o mapas de Karnaugh.</li>
+<li><b>Dibujá el circuito:</b> un XOR para S y un AND para C. Probalo en la placa de al lado.</li>
+</ol></div>
+<div class="board"><h3>Semisumador en vivo</h3><div id="hsvg"></div><p class="big" id="hres" style="color:#fff;text-align:center;margin:6px 0 0"></p></div>
+</div>
+</div></section>
+
+<section class="band sec" id="expresion"><div class="wrap">
+<h2>Probá una expresión booleana</h2>
+<p class="lead">Escribí una función con las variables A, B, C y D y te armo la tabla de verdad y su forma canónica (suma de minitérminos).</p>
+<div class="card">
+<div class="inrow"><input id="ex" value="A·B + A'·C" aria-label="Expresión booleana" autocomplete="off" spellcheck="false"></div>
+<div class="chips" id="exs"></div>
+<p class="note">Usá <b>+</b> para OR, <b>·</b> o <b>*</b> para AND (o escribí AB juntas), <b>'</b> después o <b>!</b> antes para negar, <b>^</b> para XOR y paréntesis.</p>
+<p class="err" id="er" role="status"></p>
+<div class="two" style="margin-top:6px">
+<div class="scroll"><table id="et"></table></div>
+<div><h3>Forma canónica</h3><p class="sop" id="sop"></p><p class="note" id="mt"></p></div>
+</div>
+</div>
+</div></section>
+
+<section class="band sec" id="reglas"><div class="wrap">
+<h2>Reglas de Boole que conviene saber</h2>
+<p class="lead">Son las que se usan para simplificar expresiones antes de dibujar el circuito: menos términos significa menos compuertas.</p>
+<div class="rules" id="rl"></div>
+</div></section>
+</main>
+<footer>Los chips mencionados son de la familia TTL 74xx.</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const ST={g:'AND',A:1,B:0,hA:1,hB:1};
+const ov=s=>`<span class="ov">${s}</span>`;
+const G={
+AND:{es:'Y lógico',f:(a,b)=>a&b,ex:'Y = A · B',rule:'La salida vale 1 solo si <b>todas</b> las entradas valen 1.',an:'Dos llaves en <b>serie</b> con una lámpara: prende solo si las dos están cerradas.',use:'Dejar pasar una señal solo cuando otra está en 1 (como el enable de un MUX) y armar los minitérminos.',ic:'7408 (cuatro AND de 2 entradas)'},
+OR:{es:'O lógico',f:(a,b)=>a|b,ex:'Y = A + B',rule:'La salida vale 1 si <b>al menos una</b> entrada vale 1.',an:'Dos llaves en <b>paralelo</b>: alcanza con que una esté cerrada para que prenda la lámpara.',use:'Juntar condiciones, como una alarma que suena si se activa cualquier sensor, y sumar los minitérminos.',ic:'7432 (cuatro OR de 2 entradas)'},
+NOT:{es:'inversor',f:a=>1-a,ex:`Y = ${ov('A')}`,rule:'Invierte la entrada: si entra 1 sale 0 y al revés. Tiene una sola entrada.',an:'Una llave en paralelo con la lámpara: al cerrarse desvía la corriente y la apaga.',use:'Obtener el complemento de una variable, por ejemplo la A negada de un minitérmino.',ic:'7404 (seis inversores)'},
+NAND:{es:'NO-Y',f:(a,b)=>1-(a&b),ex:`Y = ${ov('A · B')}`,rule:'Es un AND con la salida invertida: vale 0 solo si todas las entradas valen 1.',an:'Dos llaves en serie puestas en paralelo con la lámpara: solo la apagan si se cierran las dos.',use:'Es <b>universal</b> y la más barata de fabricar en CMOS, así que es la base de muchos circuitos integrados.',ic:'7400 (cuatro NAND de 2 entradas)'},
+NOR:{es:'NO-O',f:(a,b)=>1-(a|b),ex:`Y = ${ov('A + B')}`,rule:'Es un OR con la salida invertida: vale 1 solo si todas las entradas valen 0.',an:'Dos llaves en paralelo con la lámpara: con que se cierre una, la apagan.',use:'También es universal. Con dos NOR cruzadas se arma un latch, la memoria de 1 bit.',ic:'7402 (cuatro NOR de 2 entradas)'},
+XOR:{es:'O exclusiva',f:(a,b)=>a^b,ex:`Y = A ⊕ B = ${ov('A')}B + A${ov('B')}`,rule:'Vale 1 si las entradas son <b>distintas</b>. Con más entradas, vale 1 si hay una cantidad impar de unos.',an:'La luz de una escalera con dos llaves de combinación: mover cualquiera de las dos cambia el estado.',use:'Sumar bits (semisumador), detectar si dos bits difieren y calcular bits de paridad.',ic:'7486 (cuatro XOR de 2 entradas)'},
+XNOR:{es:'equivalencia',f:(a,b)=>1-(a^b),ex:`Y = ${ov('A ⊕ B')} = ${ov('A')}${ov('B')} + AB`,rule:'Vale 1 si las entradas son <b>iguales</b>.',an:'La misma luz de escalera, pero cableada al revés.',use:'Comparadores de igualdad: compara bit a bit dos números.',ic:'74266 (cuatro XNOR de 2 entradas)'}};
+const CM={NOT:['NOT','Un PMOS arriba y un NMOS abajo: 2 transistores. Con A = 0 conduce el de arriba y la salida queda en 1. Con A = 1 conduce el de abajo y queda en 0.'],
+NAND:['NAND','Dos PMOS en paralelo arriba y dos NMOS en serie abajo: 4 transistores. Para bajar la salida a 0 tienen que conducir los dos NMOS, o sea A = 1 y B = 1.'],
+NOR:['NOR','Dos PMOS en serie arriba y dos NMOS en paralelo abajo: 4 transistores. Para subir la salida a 1 tienen que conducir los dos PMOS, o sea A = 0 y B = 0.'],
+AND:['NAND','En CMOS no hay un AND directo: se arma con este NAND más un inversor a la salida. Por eso el AND usa 6 transistores y el NAND solo 4.'],
+OR:['NOR','En CMOS el OR se arma con este NOR más un inversor a la salida: 6 transistores contra los 4 del NOR.'],
+XOR:['NAND','El XOR no tiene una red CMOS tan simple como las anteriores. Para estudiarlo, lo más claro es verlo como combinación de bloques NAND como este (mirá la versión de al lado).'],
+XNOR:['NAND','Igual que el XOR, se entiende mejor como combinación de bloques NAND como este. Es un XOR con un inversor a la salida.']};
+const NL={NOT:[['A','A']],AND:[['A','B'],[1,1]],NAND:[['A','B']],OR:[['A','A'],['B','B'],[1,2]],NOR:[['A','A'],['B','B'],[1,2],[3,3]],XOR:[['A','B'],['A',1],['B',1],[2,3]],XNOR:[['A','B'],['A',1],['B',1],[2,3],[4,4]]};
+
+const Y=()=>G[ST.g].f(ST.A,ST.B);
+const SW=(x,y,val,lab,a,lp='l')=>{const lx=lp=='l'?x-24:x,ly=lp=='l'?y+5:y+38,an=lp=='l'?'end':'middle';
+ return `<g class="sw${val?' on':''}" data-a="${a}" tabindex="0" role="button" aria-label="${lab} vale ${val}, tocar para cambiar"><circle class="hit" cx="${x}" cy="${y}" r="19"/><circle cx="${x}" cy="${y}" r="14"/><text class="bv" x="${x}" y="${y+5}">${val}</text><text class="lab" x="${lx}" y="${ly}" text-anchor="${an}">${lab}</text></g>`};
+const LED=(x,y,val,lab)=>`<g class="led${val?' on':''}"><circle cx="${x}" cy="${y}" r="13"/><text class="bv" x="${x}" y="${y+5}">${val}</text><text class="lab" x="${x+22}" y="${y+5}">${lab}</text></g>`;
+const W=(d,on,c='')=>`<path class="w${on?' on':''}${c}" d="${d}"/>`;
+const C=(ax,ay,bx,by)=>{const m=(ax+bx)/2;return `M${ax} ${ay}C${m} ${ay} ${m} ${by} ${bx} ${by}`};
+
+function shape(t,x,y,w,h){const K={AND:'AND',NAND:'AND',OR:'OR',NOR:'OR',XOR:'XOR',XNOR:'XOR',NOT:'NOT'}[t],bub=/^N|^XN/.test(t);
+ let d,ex='',ix=x;
+ if(K=='AND')d=`M${x} ${y-h}H${x+w-h}A${h} ${h} 0 0 1 ${x+w-h} ${y+h}H${x}Z`;
+ else if(K=='NOT')d=`M${x} ${y-h}L${x+w} ${y}L${x} ${y+h}Z`;
+ else{d=`M${x} ${y-h}Q${x+w*.35} ${y} ${x} ${y+h}Q${x+w*.65} ${y+h} ${x+w} ${y}Q${x+w*.65} ${y-h} ${x} ${y-h}Z`;ix=x+w*.13;
+  if(K=='XOR'){ex=`M${x-9} ${y-h}Q${x-9+w*.35} ${y} ${x-9} ${y+h}`;ix=x-9+w*.13}}
+ const r=bub?Math.max(5,h*.16):0;
+ return{d,ex,bub:bub?[x+w+r,y,r]:null,out:[x+w+2*r,y],ins:K=='NOT'?[[x,y]]:[[ix,y-h/2],[ix,y+h/2]]}}
+const gate=(S,hot)=>`<path class="gb${hot?' hot':''}" d="${S.d}"/>${S.ex?`<path class="gx" d="${S.ex}"/>`:''}${S.bub?`<circle class="bub" cx="${S.bub[0]}" cy="${S.bub[1]}" r="${S.bub[2]}"/>`:''}`;
+
+function board(){const t=ST.g,one=t=='NOT',y=120,S=shape(t,175,y,110,48),out=Y();let s='';
+ const ins=one?[['A',ST.A,y]]:[['A',ST.A,y-50],['B',ST.B,y+50]];
+ ins.forEach(([nm,val,sy],i)=>{const[ix,iy]=S.ins[i];s+=W(`M78 ${sy}H110${C(110,sy,ix,iy).slice(1).replace(/^[^C]*/,'')}`,val)});
+ s+=gate(S,out)+`<text class="gt" x="${175+55}" y="${y+82}">${t}</text>`;
+ s+=W(`M${S.out[0]} ${y}H367`,out)+LED(382,y,out,'Y');
+ ins.forEach(([nm,val,sy])=>s+=SW(64,sy,val,nm,nm));
+ return `<svg viewBox="0 0 440 230" role="img" aria-label="Compuerta ${t}">${s}</svg>`}
+
+function cmos(){const k=CM[ST.g][0],A=ST.A,B=ST.B,top=40,bot=290,mid=165,ox=360;
+ const up={NOT:!A,NAND:!A||!B,NOR:!A&&!B}[k],dn={NOT:A,NAND:A&&B,NOR:A||B}[k],out=up?1:0;
+ let s=`<line class="rail" x1="110" y1="${top}" x2="330" y2="${top}"/><text class="rl" x="110" y="${top-12}">VDD (1 lógico)</text><line class="rail" x1="110" y1="${bot}" x2="330" y2="${bot}"/><text class="rl" x="110" y="${bot+24}">GND (0 lógico)</text>`;
+ const T=(x,y1,y2,ty,inp,net,lp)=>{const val=inp=='A'?A:B,on=ty=='P'?!val:!!val,ym=(y1+y2)/2,c=net=='u'?(up?' on':''):(dn?' dn':'');
+  const lx=lp=='l'?x-18:x+18,an=lp=='l'?'end':'start';
+  return W(`M${x} ${y1}V${ym-13}`,0,c)+W(`M${x} ${ym+13}V${y2}`,0,c)+(on?`<line class="blade on" x1="${x}" y1="${ym-13}" x2="${x}" y2="${ym+13}"/>`:`<line class="blade" x1="${x}" y1="${ym+13}" x2="${x+14}" y2="${ym-9}"/>`)
+  +`<circle class="dot" cx="${x}" cy="${ym-13}" r="3"/><circle class="dot" cx="${x}" cy="${ym+13}" r="3"/><text class="tl${on?' on':''}" x="${lx}" y="${ym-2}" text-anchor="${an}">${ty=='P'?'PMOS':'NMOS'} ${inp} = ${val}</text><text class="tl${on?' on':''}" x="${lx}" y="${ym+15}" text-anchor="${an}">${on?'conduce':'abierto'}</text>`};
+ const U=c=>c?' on':'',D=c=>c?' dn':'';
+ if(k=='NOT')s+=T(220,top,mid,'P','A','u','l')+T(220,mid,bot,'N','A','d','l')+W(`M220 ${mid}H${ox-13}`,out);
+ if(k=='NAND')s+=T(160,top,mid,'P','A','u','l')+T(280,top,mid,'P','B','u','r')+W(`M160 ${mid}H280`,0,U(up)||D(dn))+T(220,mid,(mid+bot)/2,'N','A','d','l')+T(220,(mid+bot)/2,bot,'N','B','d','l')+W(`M280 ${mid}H${ox-13}`,out);
+ if(k=='NOR')s+=T(220,top,(top+mid)/2,'P','A','u','l')+T(220,(top+mid)/2,mid,'P','B','u','l')+W(`M160 ${mid}H280`,0,U(up)||D(dn))+T(160,mid,bot,'N','A','d','l')+T(280,mid,bot,'N','B','d','r')+W(`M280 ${mid}H${ox-13}`,out);
+ s+=`<circle class="dot${out?' on':''}" cx="${k=='NOT'?220:280}" cy="${mid}" r="5"/>`+LED(ox,mid,out,k==ST.g?'Y':k);
+ return `<svg viewBox="0 0 440 330" role="img" aria-label="Circuito CMOS de la compuerta ${k}">${s}</svg>`}
+
+function nand(){const L=NL[ST.g],one=ST.g=='NOT',val={A:ST.A,B:ST.B},dep={A:0,B:0},g=[];
+ L.forEach(([p,q],i)=>{const a=val[p],b=val[q],id=i+1;val[id]=1-(a&b);dep[id]=1+Math.max(dep[p],dep[q]);g.push({id,p,q,v:val[id],d:dep[id]})});
+ const cols={};g.forEach(x=>(cols[x.d]=cols[x.d]||[]).push(x));
+ const H=250,cy=H/2,pos={A:[54,one?cy:cy-50],B:[54,cy+50]};let s='',ws='';
+ g.forEach(x=>{const col=cols[x.d],i=col.indexOf(x),y=cy+(i-(col.length-1)/2)*74,gx=40+x.d*76-6,S=shape('NAND',gx,y,40,17);
+  x.S=S;pos[x.id]=S.out;[x.p,x.q].forEach((src,j)=>{const[sx,sy]=pos[src],[tx,ty]=S.ins[j];ws+=W(C(sx+(typeof src=='string'?14:0),sy,tx,ty),val[src])});
+  s+=gate(S,x.v)+`<text class="gt" x="${gx+22}" y="${y-25}">N${x.id}</text>`});
+ const last=g[g.length-1],[lx,ly]=last.S.out;
+ ws+=W(`M${lx} ${ly}H${Math.max(lx+20,392)}`,last.v);
+ s+=LED(Math.max(lx+33,405),ly,last.v,'Y');
+ (one?['A']:['A','B']).forEach(n=>s+=SW(40,pos[n][1],ST[n],n,n));
+ const P=x=>typeof x=='string'?x:'N'+x;
+ $('#nl').innerHTML=g.map(x=>`<li>N${x.id} = NAND(${P(x.p)}, ${P(x.q)}) = <b class="${x.v?'v1':''}">${x.v}</b></li>`).join('')+`<li>Total: ${g.length} compuerta${g.length>1?'s':''} NAND, salida Y = N${last.id}.</li>`;
+ return `<svg viewBox="0 0 470 ${H}" role="img" aria-label="Compuerta ${ST.g} armada con NAND">${ws}${s}</svg>`}
+
+function half(){const A=ST.hA,B=ST.hB,S=A^B,Cy=A&B,X=shape('XOR',205,70,90,36),N=shape('AND',205,190,90,36);let s='';
+ s+=W(`M78 70H120${C(120,70,X.ins[0][0],X.ins[0][1]).slice(C(120,70,X.ins[0][0],X.ins[0][1]).indexOf('C'))}`,A)+W(C(120,70,N.ins[0][0],N.ins[0][1]),A);
+ s+=W(`M78 190H140${C(140,190,N.ins[1][0],N.ins[1][1]).slice(C(140,190,N.ins[1][0],N.ins[1][1]).indexOf('C'))}`,B)+W(C(140,190,X.ins[1][0],X.ins[1][1]),B);
+ s+=`<circle class="dot${A?' on':''}" cx="120" cy="70" r="5"/><circle class="dot${B?' on':''}" cx="140" cy="190" r="5"/>`;
+ s+=gate(X,S)+gate(N,Cy)+`<text class="gt" x="250" y="125">XOR</text><text class="gt" x="250" y="245">AND</text>`;
+ s+=W(`M${X.out[0]} 70H367`,S)+LED(382,70,S,'S')+W(`M${N.out[0]} 190H367`,Cy)+LED(382,190,Cy,'C');
+ s+=SW(64,70,A,'A','hA')+SW(64,190,B,'B','hB');
+ $('#hres').textContent=`${A} + ${B} = ${Cy}${S} en binario (${A+B} en decimal)`;
+ $('#hat').innerHTML=[[0,0],[0,1],[1,0],[1,1]].map(([a,b])=>`<tr${a==A&&b==B?' class="cur"':''}><td>${a}</td><td>${b}</td><td class="sep">${a&b}</td><td>${a^b}</td></tr>`).join('');
+ return `<svg viewBox="0 0 440 260" role="img" aria-label="Semisumador">${s}</svg>`}
+
+function render(){const t=ST.g,g=G[t],one=t=='NOT';
+ $('#pills').innerHTML=Object.keys(G).map(k=>`<button data-g="${k}" aria-pressed="${k==t}">${k}</button>`).join('');
+ $('#gn').textContent=`${t} (${g.es})`;$('#gr').innerHTML=g.rule;$('#bsvg').innerHTML=board();
+ $('#info').innerHTML=`<div><dt>Expresión</dt><dd class="big">${g.ex}</dd></div><div><dt>Se parece a</dt><dd>${g.an}</dd></div><div><dt>Para qué se usa</dt><dd>${g.use}</dd></div><div><dt>Chip típico</dt><dd>${g.ic}</dd></div>`;
+ const rows=one?[[0],[1]]:[[0,0],[0,1],[1,0],[1,1]];
+ $('#gt').innerHTML=`<thead><tr><th>A</th>${one?'':'<th>B</th>'}<th class="sep">Y</th></tr></thead><tbody>${rows.map(r=>{const y=g.f(r[0],r[1]);const c=r[0]==ST.A&&(one||r[1]==ST.B);return `<tr data-r="${r.join('')}"${c?' class="cur"':''}>${r.map(x=>`<td>${x}</td>`).join('')}<td class="sep${y?' one':''}">${y}</td></tr>`}).join('')}</tbody>`;
+ const k=CM[t][0];$('#ct').textContent=k==t?`Con transistores: ${t} en CMOS`:`Con transistores: bloque ${k} en CMOS`;$('#cn').textContent=CM[t][1];$('#csvg').innerHTML=cmos();
+ $('#nt').textContent=`Solo con NAND: ${t}`;$('#nsvg').innerHTML=nand();
+ $('#hsvg').innerHTML=half()}
+
+// Expresiones
+function parse(src){const s=src.replace(/\s+/g,'');let i=0;const vars=new Set();
+ const pk=()=>s[i],err=m=>{throw new Error(m)},isU=c=>c!==undefined&&/[A-Da-d01(!~¬]/.test(c);
+ const or=()=>{let l=xr();while(pk()=='+'||pk()=='|'){i++;const a=l,b=xr();l=e=>a(e)|b(e)}return l};
+ const xr=()=>{let l=and();while(pk()=='^'||pk()=='⊕'){i++;const a=l,b=and();l=e=>a(e)^b(e)}return l};
+ const and=()=>{let l=un();for(;;){const c=pk();if('·*&.'.includes(c)&&c!==undefined)i++;else if(!isU(c))break;const a=l,b=un();l=e=>a(e)&b(e)}return l};
+ const un=()=>{const c=pk();if(c=='!'||c=='~'||c=='¬'){i++;const a=un();return e=>1-a(e)}let p=prim();while(pk()=="'"||pk()=='’'){i++;const a=p;p=e=>1-a(e)}return p};
+ const prim=()=>{const c=pk();if(c===undefined)err('La expresión termina antes de tiempo: falta algo después del último operador.');
+  if(c=='('){i++;const a=or();if(pk()!=')')err('Falta cerrar un paréntesis.');i++;return a}
+  if(c=='0'||c=='1'){i++;const k=+c;return()=>k}
+  if(/[A-Da-d]/.test(c)){i++;const V=c.toUpperCase();vars.add(V);return e=>e[V]}
+  err(`No entiendo el símbolo "${c}". Usá solo A, B, C, D, 0, 1 y los operadores de abajo.`)};
+ if(!s)err('Escribí una expresión.');const f=or();if(i<s.length)err(`Sobra algo desde "${s.slice(i,i+6)}".`);
+ return{f,vars:[...vars].sort()}}
+function expr(){const src=$('#ex').value;let P;
+ try{P=parse(src);$('#er').textContent=''}catch(e){$('#er').textContent=e.message;return}
+ const V=P.vars,n=V.length,rows=[],ms=[];
+ for(let m=0;m<(1<<n);m++){const e={};V.forEach((v,j)=>e[v]=(m>>(n-1-j))&1);const y=P.f(e);rows.push([...V.map(v=>e[v]),y]);if(y)ms.push(m)}
+ $('#et').innerHTML=`<thead><tr><th>#</th>${V.map(v=>`<th>${v}</th>`).join('')}<th class="sep">F</th></tr></thead><tbody>${rows.map((r,m)=>`<tr${r[n]?' class="cur"':''}><td>${m}</td>${r.slice(0,n).map(x=>`<td>${x}</td>`).join('')}<td class="sep${r[n]?' one':''}">${r[n]}</td></tr>`).join('')}</tbody>`;
+ const term=m=>V.map((v,j)=>(m>>(n-1-j))&1?v:ov(v)).join('');
+ $('#sop').innerHTML=!n?`F = ${rows[0][0]} (constante)`:!ms.length?'F = 0 (nunca vale 1)':ms.length==1<<n?'F = 1 (siempre vale 1)':'F = '+ms.map(term).join(' + ');
+ $('#mt').innerHTML=n&&ms.length&&ms.length<1<<n?`Minitérminos: Σm(${ms.join(', ')}). Cada término es un AND y se suman con un OR: así se dibuja directo con compuertas. Después se puede simplificar con las reglas de abajo o con Karnaugh.`:''}
+
+const EX=["A·B + A'·C","(A + B)'","A'·B'","A ^ B ^ C","AB + AC + BC","(A + B)·(A' + C)"];
+$('#exs').innerHTML=EX.map(e=>`<button class="btn mono" data-e="${e.replace(/"/g,'&quot;')}">${e}</button>`).join('');
+const RL=[['Identidad',['A · 1 = A','A + 0 = A']],['Anulación',['A · 0 = 0','A + 1 = 1']],['Idempotencia',['A · A = A','A + A = A']],['Complemento',[`A · ${ov('A')} = 0`,`A + ${ov('A')} = 1`]],['Doble negación',["(A')' = A"]],['Absorción',['A + A·B = A','A · (A + B) = A']],['De Morgan',[`${ov('A · B')} = ${ov('A')} + ${ov('B')}`,`${ov('A + B')} = ${ov('A')} · ${ov('B')}`]],['Distributiva',['A·(B + C) = A·B + A·C','A + B·C = (A + B)·(A + C)']]];
+$('#rl').innerHTML=RL.map(([t,ls])=>`<div class="card"><h3>${t}</h3>${ls.map(l=>`<p>${l}</p>`).join('')}</div>`).join('');
+
+const tog=a=>{ST[a]^=1;render();document.querySelector(`[data-a="${a}"]`)?.focus({preventScroll:true})};
+document.addEventListener('click',e=>{const sw=e.target.closest('[data-a]');if(sw){ST[sw.dataset.a]^=1;render();return}
+ const p=e.target.closest('[data-g]');if(p){ST.g=p.dataset.g;render();return}
+ const r=e.target.closest('#gt tr[data-r]');if(r){ST.A=+r.dataset.r[0];if(r.dataset.r[1])ST.B=+r.dataset.r[1];render();return}
+ const x=e.target.closest('[data-e]');if(x){$('#ex').value=x.dataset.e;expr()}});
+document.addEventListener('keydown',e=>{const sw=e.target.closest&&e.target.closest('[data-a]');if(sw&&(e.key=='Enter'||e.key==' ')){e.preventDefault();tog(sw.dataset.a)}});
+$('#ex').addEventListener('input',expr);
+render();expr();
+}
+</script>
+</body>
+</html>

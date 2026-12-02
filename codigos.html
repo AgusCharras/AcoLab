@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Códigos binarios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: didáctico y preciso, la hoja de resolución de un práctico
+   IDEA: la tabla de códigos de la placa: cada dígito traducido a sus bits, con los bits de control marcados
+   PICTURE: el código grande arriba y la conversión escrita grupo por grupo
+   COLOUR and TYPE: verde PCB de la serie, dorado para acarreos y resultados; Plex Sans Condensed, Plex Sans, Plex Mono para los números
+   LAYOUT: pestañas por tema; tarjeta verde con la carga y el resultado; debajo los pasos numerados */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ea,#0d1411);--ink:light-dark(#13201a,#e4ede7);--mute:light-dark(#56655d,#9db0a5);--card:light-dark(#fff,#16211c);--line:light-dark(#d9ddd3,#26352e);--pcb:#0b3b2c;--silk:#e8f1ea;--hi:#ffc93c;--hot:light-dark(#fff1c4,#3a3110);--acc:light-dark(#0b3b2c,#8fd3b4);--gold:light-dark(#8a5a00,#ffc93c);--bad:light-dark(#b3261e,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,40px) max(4vw,14px)}
+.wrap{max-width:1100px;margin:auto}
+header{background:var(--pcb);color:var(--silk);background-image:radial-gradient(#ffffff14 1px,transparent 1.6px);background-size:18px 18px}
+h1{font:700 clamp(30px,5vw,46px)/1.05 'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;text-wrap:balance}
+header>.wrap>p{margin:0;max-width:64ch;color:#cfe3d7;font-size:17px}
+h2,h3{font-family:'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;line-height:1.15}
+h3{font-size:20px}
+.tabs{display:flex;gap:8px;margin-top:20px;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:none;font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid #5f9c84;background:transparent;color:var(--silk);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--hi);border-color:var(--hi);color:#2b1f00}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.inp{background:#072a1f;border:1px solid #2f6b55;border-radius:18px;padding:16px;margin-top:20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld span{font-size:14px;color:#a9cdbb;font-weight:500}
+.fld input,.fld select{font:500 17px 'IBM Plex Mono',monospace;min-height:48px;padding:8px 12px;border-radius:12px;border:1.5px solid #2f6b55;background:#0b3b2c;color:#fff}
+.fld input{width:100%}
+.grow{flex:1 1 220px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid #5f9c84;border-radius:12px;overflow:hidden}
+.seg button{font:600 15px 'IBM Plex Sans',sans-serif;min-height:46px;padding:6px 14px;border:0;background:transparent;color:var(--silk);cursor:pointer}
+.seg button+button{border-left:1.5px solid #5f9c84}.seg button.on{background:var(--silk);color:var(--pcb)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font:500 14px 'IBM Plex Mono',monospace;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid #2f6b55;background:transparent;color:#cfe3d7;cursor:pointer}
+.chip:hover{background:#ffffff12}
+.err{color:#ffb4a6;font-weight:600;margin:10px 0 0;min-height:1.4em}
+.res{margin-top:10px;font:600 clamp(20px,3.4vw,30px)/1.35 'IBM Plex Mono',monospace;color:#fff;overflow-wrap:anywhere}
+.res small{display:block;font:500 15px 'IBM Plex Sans',sans-serif;color:#cfe3d7}
+.help{font-size:14px;color:#a9cdbb;margin:10px 0 0}
+sub{font-size:.68em}
+.ov{display:inline-block;border-top:1.6px solid currentColor;line-height:1.15}
+ol.st{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.st>li{counter-increment:s;position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px 14px 58px}
+.st>li::before{content:counter(s);position:absolute;left:14px;top:14px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 14px 'IBM Plex Mono',monospace;background:var(--line)}
+.st b.t{display:block;font:700 18px 'IBM Plex Sans Condensed',sans-serif;margin-bottom:4px}
+.st p{margin:4px 0 0}
+.m{font:500 17px/1.8 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.g{color:var(--gold);font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font:500 16px 'IBM Plex Mono',monospace;margin-top:6px}
+th,td{padding:5px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:14px;color:var(--mute)}
+.col td{border:0;padding:2px 7px;text-align:center;font-size:19px}
+.col td.l{text-align:right;font:500 13px 'IBM Plex Sans',sans-serif;color:var(--mute);padding-right:12px}
+.col tr.c td:not(.l){color:var(--gold);font-size:14px}
+.col tr.r td:not(.l){border-top:2px solid var(--ink);font-weight:600}
+.bits{display:inline-flex;flex-wrap:wrap;gap:3px;font:600 16px 'IBM Plex Mono',monospace}
+.bits span{padding:3px 7px;border-radius:6px}
+.bs{background:color-mix(in srgb,#e8613c 25%,transparent)}.be{background:color-mix(in srgb,#14a38b 25%,transparent)}.bm{background:color-mix(in srgb,#e0a800 25%,transparent)}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.warn{color:var(--bad);font-weight:600}
+.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.cards3 .c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.cards3 .v{font:600 20px 'IBM Plex Mono',monospace;overflow-wrap:anywhere;margin:4px 0}
+
+.bitrow{display:flex;gap:24px 8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.bit{width:46px;height:46px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 18px 'IBM Plex Mono',monospace;cursor:pointer;position:relative}
+.bit:disabled{cursor:default;opacity:1}
+.bit.on{background:var(--hi);color:#2b1f00;border-color:#d9a514}
+.bit.p{border-style:dashed;border-color:#14a38b}.bit.err{box-shadow:0 0 0 3px #ff3b30}
+.bit small{position:absolute;bottom:-20px;left:-4px;right:-4px;font:500 12px 'IBM Plex Sans',sans-serif;color:var(--mute)}
+.inp .bit{border-color:#9cc9b4;background:#082c21;color:#fff}.inp .bit.on{background:var(--hi);color:#2b1f00}.inp .bit small{color:#a9cdbb}
+tbody tr.cur{background:var(--hot);font-weight:600}
+.col td small{font-size:12px;color:var(--mute)}
+</style>
+
+</head>
+<body>
+<header class="band"><div class="wrap">
+<a href="index.html" style="display:inline-flex;align-items:center;min-height:44px;color:#cfe3d7;font-weight:600;text-decoration:none;margin:-6px 0 6px">← Volver al inicio</a>
+<h1>Códigos binarios</h1>
+<p>BCD natural, Aiken y exceso 3, sumas y restas en BCD, código Gray, ASCII y el código corrector de Hamming. Todo con la convención de la guía de la cátedra.</p>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+<div class="inp" id="inp"></div>
+</div></header>
+<main class="band"><div class="wrap"><ol class="st" id="steps"></ol></div></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TABS=[['bcd','BCD: natural, Aiken y exceso 3'],['sbcd','Sumas y restas en BCD'],['gray','Código Gray'],['ascii','ASCII'],['ham','Hamming']];
+const ST={tab:'bcd',bcd:{dir:'enc',x:'2026',code:'n',y:'0100 1000 1001'},sbcd:{a:'349',b:'478',op:'+'},gray:{dir:'b2g',x:'1011'},ascii:{dir:'enc',x:'UTN ACO',y:'48 6F 6C 61'},ham:{d:[0,1,0,1],flip:-1}};
+const sb=(s,b)=>`${s}<sub>${b}</sub>`;
+const b4=v=>v.toString(2).padStart(4,'0');
+const CODES={n:{t:'BCD natural (8421)',f:d=>b4(d)},a:{t:'BCD Aiken (2421)',f:d=>b4(d<5?d:d+6)},x:{t:'BCD exceso 3',f:d=>b4(d+3)}};
+const L=[],add=(t,h)=>L.push(`<li><b class="t">${t}</b>${h}</li>`);
+
+function bcd(){const B=ST.bcd;L.length=0;
+ if(B.dir=='enc'){const s=B.x.trim();if(!/^\d+$/.test(s))throw new Error('Escribí un número decimal entero, por ejemplo 2026.');const ds=[...s].map(Number);
+  add('Cada dígito decimal por separado',`<p>En BCD no se convierte el número entero a binario: se codifica <b>cada dígito</b> con 4 bits.</p><div class="scroll"><table><thead><tr><th style="text-align:left">Código</th>${ds.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>${Object.values(CODES).map(c=>`<tr><td style="text-align:left;font-family:'IBM Plex Sans',sans-serif">${c.t}</td>${ds.map(d=>`<td class="g">${c.f(d)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+  add('Cómo se arma cada código',`<p><b>Natural (8421):</b> el dígito en binario con pesos 8, 4, 2, 1.<br><b>Aiken (2421):</b> pesos 2, 4, 2, 1. Del 0 al 4 coincide con el natural; del 5 al 9 se usa la otra mitad (1011 a 1111), por eso es autocomplementario.<br><b>Exceso 3:</b> no tiene pesos; es el natural más 3 (0011).</p>`);
+  add('No es lo mismo que pasar a binario',`<p class="m">${s}<sub>10</sub> en binario = ${sb(BigInt(s).toString(2),2)}<br>${s}<sub>10</sub> en BCD natural = ${ds.map(d=>b4(d)).join(' ')}</p><p class="note">El BCD usa más bits, pero se convierte dígito a dígito y es fácil de mostrar en un display.</p>`);
+  add('Tabla de los códigos BCD',table(ds));
+  return{res:ds.map(d=>b4(d)).join(' '),sub:`${s} en BCD natural · Aiken: ${ds.map(d=>CODES.a.f(d)).join(' ')} · Exceso 3: ${ds.map(d=>CODES.x.f(d)).join(' ')}`}}
+ const c=CODES[B.code],gs=B.y.replace(/\s+/g,'');if(!/^[01]+$/.test(gs)||gs.length%4)throw new Error('Escribí grupos de 4 bits (podés separarlos con espacios).');
+ const grp=gs.match(/.{4}/g),inv={};for(let d=0;d<10;d++)inv[c.f(d)]=d;const ds=grp.map(g=>g in inv?inv[g]:null);
+ add(`Separar en grupos de 4 y buscar cada uno en ${c.t}`,`<div class="scroll"><table><tbody><tr>${grp.map(g=>`<td>${g}</td>`).join('')}</tr><tr>${ds.map(d=>`<td class="${d===null?'warn':'g'}">${d===null?'inválido':d}</td>`).join('')}</tr></tbody></table></div>${ds.includes(null)?`<p class="warn">Hay combinaciones que no existen en ${c.t}.</p>`:''}`);
+ add('Tabla de los códigos BCD',table(ds.filter(d=>d!==null)));
+ return{res:ds.includes(null)?'Código inválido':ds.join(''),sub:`${grp.join(' ')} en ${c.t}`}}
+function table(hl){return `<div class="scroll"><table><thead><tr><th>Decimal</th><th>Natural 8421</th><th>Aiken 2421</th><th>Exceso 3</th></tr></thead><tbody>${[...Array(10).keys()].map(d=>`<tr${hl.includes(d)?' class="cur"':''}><td>${d}</td><td>${CODES.n.f(d)}</td><td>${CODES.a.f(d)}</td><td>${CODES.x.f(d)}</td></tr>`).join('')}</tbody></table></div>`}
+
+function bcdAdd(A,B,n,tag){// A,B strings de n dígitos
+ const ga=[...A].map(Number),gb=[...B].map(Number),raw=Array(n),rc=Array(n).fill(0),inv=Array(n).fill(false);let c=0;
+ for(let j=n-1;j>=0;j--){const t=ga[j]+gb[j]+c;raw[j]=t&15;inv[j]=t>9;c=t>15?1:0;rc[j]=c}
+ const fin=Array(n),notes=[],corr=Array(n).fill(false);let cc=0;
+ for(let j=n-1;j>=0;j--){let v=raw[j]+cc;let k=inv[j];if(k){v+=6;corr[j]=true}if(!k&&(v&15)>9&&v<16){v+=6;corr[j]=true;notes.push(`El grupo ${n-j} quedó en ${v-6} al sumarle el acarreo: también se corrige con +6.`)}fin[j]=v&15;cc=v>15?1:0}
+ const why=raw.map((r,j)=>inv[j]?(rc[j]?`${ga[j]} + ${gb[j]}${j<n-1&&rc[j+1]?' + 1':''} = ${ga[j]+gb[j]+(j<n-1?rc[j+1]:0)}: hay acarreo de 4 bits → inválido`:`${ga[j]} + ${gb[j]}${j<n-1&&rc[j+1]?' + 1':''} = ${r} > 9 → inválido`):null).filter(Boolean);
+ const row=(lab,arr,cls='')=>`<tr class="${cls}"><td class="l">${lab}</td>${arr.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+ const tbl=`<div class="scroll"><table class="col">${row('',ga.map(d=>`${b4(d)} <small>(${d})</small>`))}${row(tag||'+',gb.map(d=>`${b4(d)} <small>(${d})</small>`))}${row('suma binaria',raw.map((r,j)=>`${rc[j]?'<span class="g">1</span> ':''}${b4(r)}`),'r')}${row('corrección',corr.map(k=>k?'+ 0110':''),'c')}${row('resultado',fin.map(d=>`${b4(d)} <small>(${d})</small>`),'r')}</table></div>`;
+ return{fin,cc,tbl,why,notes}}
+function sbcd(){const S=ST.sbcd;L.length=0;const a=S.a.trim(),b=S.b.trim();if(!/^\d+$/.test(a)||!/^\d+$/.test(b))throw new Error('Escribí dos números decimales enteros.');
+ const n=Math.max(a.length,b.length),A=a.padStart(n,'0'),B=b.padStart(n,'0');
+ if(S.op=='+'){add('Escribir en BCD',`<p class="m">${a} → ${[...a].map(d=>b4(+d)).join(' ')}<br>${b} → ${[...b].map(d=>b4(+d)).join(' ')}</p>`);
+  const r=bcdAdd(A,B,n);add('Sumar en binario y corregir',`<p>Se suma en binario y se revisa cada grupo de 4 bits: si da más de 9 o hubo acarreo de salida, el grupo es inválido y se le suma 6 (0110). El acarreo de esa corrección pasa al grupo siguiente.</p>${r.tbl}${r.why.length?`<p class="note">${r.why.join('<br>')}</p>`:'<p class="note">Ningún grupo pasó de 9: no hace falta corregir.</p>'}${r.notes.length?`<p class="note">${r.notes.join('<br>')}</p>`:''}`);
+  const res=(r.cc?'1':'')+r.fin.join('');add('Resultado',`<p class="m">${r.cc?'0001 ':''}${r.fin.map(b4).join(' ')} = <span class="g">${+res}</span></p><p class="note">Comprobación: ${a} + ${b} = ${+a + +b}.</p>`);
+  return{res:`${a} + ${b} = ${+res}`,sub:`En BCD: ${r.cc?'0001 ':''}${r.fin.map(b4).join(' ')}`}}
+ const M=10n**BigInt(n),vb=BigInt(B),c10=(M-vb)%M,C=c10.toString().padStart(n,'0'),c9=[...B].map(d=>9-d).join('');
+ add('Complemento a 10 del sustraendo',`<p>A − B se hace como A + (10<sup>${n}</sup> − B). El complemento a 10 es el complemento a 9 (9 − cada dígito) más 1.</p><p class="m">C9 de ${B} = ${c9} → C10 = ${c9} + 1 = <span class="g">${C}</span><br>En BCD: ${[...C].map(d=>b4(+d)).join(' ')}</p>`);
+ const r=bcdAdd(A,C,n);add(`Sumar ${A} + ${C} en BCD`,`${r.tbl}${r.why.length?`<p class="note">${r.why.join('<br>')}</p>`:''}${r.notes.length?`<p class="note">${r.notes.join('<br>')}</p>`:''}`);
+ const s=r.fin.join('');let res;
+ if(r.cc){res=String(+s);add('Hay acarreo final',`<p>El acarreo final se descarta y <b>el resultado es positivo</b>.</p><p class="m">${r.fin.map(b4).join(' ')} = <span class="g">${+s}</span></p>`)}
+ else{const back=((M-BigInt(s))%M).toString();res='−'+back;add('No hay acarreo final',`<p><b>El resultado es negativo</b>: se vuelve a tomar el complemento a 10 y se le pone el signo menos.</p><p class="m">C10 de ${s} = ${back.padStart(n,'0')} → resultado <span class="g">−${back}</span></p>`)}
+ add('Comprobación',`<p class="m">${a} − ${b} = ${+a - +b}</p>`);
+ return{res:`${a} − ${b} = ${res}`,sub:`Usando el complemento a 10 de ${b} con ${n} dígitos`}}
+
+function gray(){const G=ST.gray;L.length=0;const x=G.x.replace(/\s+/g,'');if(!/^[01]+$/.test(x))throw new Error('Escribí solo ceros y unos.');const n=x.length,o=[];
+ if(G.dir=='b2g'){o[0]=x[0];for(let i=1;i<n;i++)o[i]=String(+x[i-1]^+x[i]);
+  add('Primer bit igual, el resto con XOR',`<p>El bit más significativo se copia. Cada uno de los demás es el XOR entre ese bit del binario y el de su izquierda.</p><p class="m">${[...x].map((c,i)=>i?`g${n-1-i} = b${n-i} ⊕ b${n-1-i} = ${x[i-1]} ⊕ ${c} = <span class="g">${o[i]}</span>`:`g${n-1} = b${n-1} = <span class="g">${c}</span>`).join('<br>')}</p>`)}
+ else{o[0]=x[0];for(let i=1;i<n;i++)o[i]=String(+o[i-1]^+x[i]);
+  add('Primer bit igual, el resto con XOR acumulado',`<p>El bit más significativo se copia. Cada bit binario es el XOR entre el bit Gray de esa posición y el bit <b>binario</b> que se acaba de obtener a su izquierda.</p><p class="m">${[...x].map((c,i)=>i?`b${n-1-i} = b${n-i} ⊕ g${n-1-i} = ${o[i-1]} ⊕ ${c} = <span class="g">${o[i]}</span>`:`b${n-1} = g${n-1} = <span class="g">${c}</span>`).join('<br>')}</p>`)}
+ const r=o.join(''),bin=G.dir=='b2g'?x:r,gr=G.dir=='b2g'?r:x;
+ if(n<=4){const v=parseInt(bin,2),gc=k=>(k^(k>>1)).toString(2).padStart(4,'0');
+  add('Código Gray de 4 bits',`<p>De una fila a la siguiente cambia un solo bit. Se arma "en espejo": se copian las combinaciones al revés y se agrega un bit a la izquierda (0 en la primera mitad, 1 en la segunda).</p><div class="scroll"><table><thead><tr><th>Decimal</th><th>Binario</th><th>Gray</th></tr></thead><tbody>${[...Array(16).keys()].map(k=>`<tr${k==v&&n==4?' class="cur"':''}><td>${k}</td><td>${k.toString(2).padStart(4,'0')}</td><td>${gc(k)}</td></tr>`).join('')}</tbody></table></div>`)}
+ return{res:G.dir=='b2g'?`${sb(x,2)} → Gray ${r}`:`Gray ${x} → ${sb(r,2)}`,sub:`Valor decimal: ${parseInt(bin,2)}`}}
+
+function ascii(){const A=ST.ascii;L.length=0;
+ if(A.dir=='enc'){const t=[...A.x];if(!t.length)throw new Error('Escribí un texto.');const rows=t.map(ch=>{const c=ch.codePointAt(0);return{ch,c}});
+  add('Cada carácter con su código',`<div class="scroll"><table><thead><tr><th style="text-align:left">Carácter</th><th>Decimal</th><th>Hexa</th><th>Binario (7 bits)</th><th>Byte (8 bits)</th></tr></thead><tbody>${rows.map(r=>r.c<128?`<tr><td style="text-align:left">${r.ch==' '?'espacio':esc(r.ch)}</td><td>${r.c}</td><td class="g">${r.c.toString(16).toUpperCase().padStart(2,'0')}</td><td>${r.c.toString(2).padStart(7,'0')}</td><td>${r.c.toString(2).padStart(8,'0')}</td></tr>`:`<tr><td style="text-align:left">${esc(r.ch)}</td><td colspan="4" class="warn" style="text-align:left">No está en el ASCII de 7 bits${r.c<256?` (en ASCII ampliado Latin-1 es ${r.c}, hexa ${r.c.toString(16).toUpperCase()}; otras páginas de códigos lo ponen en otro lugar)`:''}</td></tr>`).join('')}</tbody></table></div>`);
+  add('Cómo está organizado',`<p>El ASCII usa 7 bits (128 caracteres). Los dígitos van del 30 al 39 en hexa, las mayúsculas del 41 (A) al 5A (Z) y las minúsculas del 61 (a) al 7A (z): mayúscula y minúscula difieren solo en el bit de valor 32 (20 hexa). Del 0 al 31 son caracteres de control.</p>`);
+  const ok=rows.filter(r=>r.c<128);return{res:ok.map(r=>r.c.toString(16).toUpperCase().padStart(2,'0')).join(' '),sub:`"${esc(A.x)}" en hexadecimal · binario: ${ok.map(r=>r.c.toString(2).padStart(8,'0')).join(' ')}`}}
+ const s=A.y.trim();let codes;if(/^[01\s]+$/.test(s)&&s.replace(/\s/g,'').length>=7){const parts=s.split(/\s+/);codes=parts.map(p=>parseInt(p,2))}else if(/^[0-9a-fA-F\s]+$/.test(s)){const h=s.replace(/\s+/g,'');if(h.length%2)throw new Error('Los bytes en hexa van de a dos dígitos.');codes=h.match(/../g).map(x=>parseInt(x,16))}else throw new Error('Escribí bytes en hexa (48 6F) o en binario separados por espacios.');
+ add('Buscar cada código en la tabla',`<div class="scroll"><table><thead><tr><th>Hexa</th><th>Decimal</th><th style="text-align:left">Carácter</th></tr></thead><tbody>${codes.map(c=>`<tr><td>${c.toString(16).toUpperCase().padStart(2,'0')}</td><td>${c}</td><td style="text-align:left" class="g">${c<32||c==127?'(control)':c==32?'espacio':c<128?esc(String.fromCharCode(c)):'(fuera de ASCII)'}</td></tr>`).join('')}</tbody></table></div>`);
+ return{res:esc(codes.map(c=>c>=32&&c<127?String.fromCharCode(c):'·').join('')),sub:`${codes.length} carácter${codes.length>1?'es':''}`}}
+
+function ham(){const H=ST.ham;L.length=0;const[d3,d2,d1,d0]=H.d,b={7:d3,6:d2,5:d1,3:d0};b[1]=b[3]^b[5]^b[7];b[2]=b[3]^b[6]^b[7];b[4]=b[5]^b[6]^b[7];
+ const pos=[7,6,5,4,3,2,1],tx=pos.map(p=>b[p]),rx={};pos.forEach(p=>rx[p]=p==H.flip?1-b[p]:b[p]);
+ const c1=rx[1]^rx[3]^rx[5]^rx[7],c2=rx[2]^rx[3]^rx[6]^rx[7],c3=rx[4]^rx[5]^rx[6]^rx[7],e=c3*4+c2*2+c1;
+ const bits=(obj,click)=>`<div class="bitrow">${pos.map(p=>`<button class="bit${obj[p]?' on':''}${[1,2,4].includes(p)?' p':''}${click&&p==H.flip?' err':''}" ${click?`data-flip="${p}"`:''} ${click?'':'disabled'} aria-label="b${p} = ${obj[p]}">${obj[p]}<small>b${p}</small></button>`).join('')}</div>`;
+ const dec=d3*8+d2*4+d1*2+d0;
+ add('Ubicar los datos',`<p>Se agregan 3 bits de paridad (b1, b2 y b4, en las posiciones que son potencias de 2) a los 4 bits del dato, que van en b7, b6, b5 y b3.</p><p class="m">Dato ${H.d.join('')} → b7 = ${d3}, b6 = ${d2}, b5 = ${d1}, b3 = ${d0}</p>`);
+ add('Calcular los bits de paridad',`<p class="m">b1 = b3 ⊕ b5 ⊕ b7 = ${b[3]} ⊕ ${b[5]} ⊕ ${b[7]} = <span class="g">${b[1]}</span><br>b2 = b3 ⊕ b6 ⊕ b7 = ${b[3]} ⊕ ${b[6]} ⊕ ${b[7]} = <span class="g">${b[2]}</span><br>b4 = b5 ⊕ b6 ⊕ b7 = ${b[5]} ⊕ ${b[6]} ⊕ ${b[7]} = <span class="g">${b[4]}</span></p><p class="note">Cada bit de paridad hace que su grupo tenga una cantidad par de unos.</p>`);
+ add('Código transmitido (b7 … b1)',bits(b,false));
+ add('Recepción: tocá un bit para simular un error',`${bits(rx,true)}<p class="m" style="margin-top:22px">c1 = b1 ⊕ b3 ⊕ b5 ⊕ b7 = ${rx[1]} ⊕ ${rx[3]} ⊕ ${rx[5]} ⊕ ${rx[7]} = <span class="g">${c1}</span><br>c2 = b2 ⊕ b3 ⊕ b6 ⊕ b7 = ${rx[2]} ⊕ ${rx[3]} ⊕ ${rx[6]} ⊕ ${rx[7]} = <span class="g">${c2}</span><br>c3 = b4 ⊕ b5 ⊕ b6 ⊕ b7 = ${rx[4]} ⊕ ${rx[5]} ⊕ ${rx[6]} ⊕ ${rx[7]} = <span class="g">${c3}</span></p><p class="m">c3 c2 c1 = ${c3}${c2}${c1}<sub>2</sub> = ${e} → ${e?`<span class="warn">error en el bit b${e}</span>: se corrige invirtiéndolo.`:'sin errores.'}</p>`);
+ add('Tabla de la guía: Hamming a partir de BCD natural',`<div class="scroll"><table><thead><tr><th>N°</th>${pos.map(p=>`<th>b${p}</th>`).join('')}</tr></thead><tbody>${[...Array(10).keys()].map(k=>{const q={7:k>>3&1,6:k>>2&1,5:k>>1&1,3:k&1};q[1]=q[3]^q[5]^q[7];q[2]=q[3]^q[6]^q[7];q[4]=q[5]^q[6]^q[7];return `<tr${k==dec?' class="cur"':''}><td>${k}</td>${pos.map(p=>`<td>${q[p]}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`);
+ return{res:tx.join(''),sub:`Dato ${H.d.join('')} (${dec}) codificado en Hamming de 7 bits · ${e?`la recepción tiene un error en b${e}`:'recepción sin errores'}`}}
+
+function inputs(){const t=ST.tab;let h='',ex=[];
+ if(t=='bcd'){const B=ST.bcd;h=`<div class="row"><div class="seg" id="bdir"><button data-d="enc" class="${B.dir=='enc'?'on':''}">Decimal → BCD</button><button data-d="dec" class="${B.dir=='dec'?'on':''}">BCD → decimal</button></div></div>`+(B.dir=='enc'?`<div class="row" style="margin-top:10px"><label class="fld grow"><span>Número decimal</span><input id="bx" value="${esc(B.x)}" inputmode="numeric"></label></div>`:`<div class="row" style="margin-top:10px"><label class="fld grow"><span>Bits (grupos de 4)</span><input id="by" value="${esc(B.y)}" inputmode="numeric"></label><label class="fld"><span>Código</span><select id="bc">${Object.entries(CODES).map(([k,c])=>`<option value="${k}"${k==B.code?' selected':''}>${c.t}</option>`).join('')}</select></label></div>`);
+  ex=B.dir=='enc'?[['2026','2026'],['749','749'],['13','13']]:[['0100 1000 1001 (natural)','0100 1000 1001','n'],['0101 1100 0011 (XS3)','0101 1100 0011','x'],['1111 0010 1110 (Aiken)','1111 0010 1110','a'],['1100 0100 (Aiken)','1100 0100','a']]}
+ if(t=='sbcd'){const S=ST.sbcd;h=`<div class="row"><label class="fld grow"><span>A</span><input id="sa" value="${esc(S.a)}" inputmode="numeric"></label><div class="seg" id="sop"><button data-o="+" class="${S.op=='+'?'on':''}">+</button><button data-o="-" class="${S.op=='-'?'on':''}">−</button></div><label class="fld grow"><span>B</span><input id="sb" value="${esc(S.b)}" inputmode="numeric"></label></div>`;ex=[['6 + 7','6','7','+'],['349 + 478','349','478','+'],['95 + 5','95','5','+'],['45 − 27','45','27','-'],['27 − 45','27','45','-']]}
+ if(t=='gray'){const G=ST.gray;h=`<div class="row"><div class="seg" id="gdir"><button data-d="b2g" class="${G.dir=='b2g'?'on':''}">Binario → Gray</button><button data-d="g2b" class="${G.dir=='g2b'?'on':''}">Gray → binario</button></div><label class="fld grow"><span>Bits</span><input id="gx" value="${esc(G.x)}" inputmode="numeric"></label></div>`;ex=[['1011','1011'],['0111','0111'],['110100','110100']]}
+ if(t=='ascii'){const A=ST.ascii;h=`<div class="row"><div class="seg" id="adir"><button data-d="enc" class="${A.dir=='enc'?'on':''}">Texto → ASCII</button><button data-d="dec" class="${A.dir=='dec'?'on':''}">ASCII → texto</button></div></div><div class="row" style="margin-top:10px">`+(A.dir=='enc'?`<label class="fld grow"><span>Texto</span><input id="ax" value="${esc(A.x)}"></label>`:`<label class="fld grow"><span>Bytes en hexa o binario</span><input id="ay" value="${esc(A.y)}"></label>`)+`</div>`;ex=A.dir=='enc'?[['UTN ACO','UTN ACO'],['Hola 2026','Hola 2026'],['a vs A','a A']]:[['48 6F 6C 61','48 6F 6C 61'],['01000001 01000011 01001111','01000001 01000011 01001111']]}
+ if(t=='ham'){const H=ST.ham;h=`<div class="row"><span style="color:#a9cdbb;font-weight:500">Dato de 4 bits (tocá)</span></div><div class="bitrow">${H.d.map((v,i)=>`<button class="bit dk${v?' on':''}" data-d="${i}">${v}<small>${['b7','b6','b5','b3'][i]}</small></button>`).join('')}</div><p class="help" style="margin-top:24px">O elegí un dígito BCD:</p>`;ex=[...Array(10).keys()].map(k=>[String(k),k])}
+ return{h,ex}}
+const EXH={bcd:e=>{const B=ST.bcd;if(B.dir=='enc')B.x=e[1];else{B.y=e[1];B.code=e[2]}},sbcd:e=>{const S=ST.sbcd;S.a=e[1];S.b=e[2];S.op=e[3]},gray:e=>{ST.gray.x=e[1]},ascii:e=>{const A=ST.ascii;if(A.dir=='enc')A.x=e[1];else A.y=e[1]},ham:e=>{const k=e[1];ST.ham.d=[k>>3&1,k>>2&1,k>>1&1,k&1];ST.ham.flip=-1}};
+let EX=[];
+function renderInputs(){const{h,ex}=inputs();EX=ex;$('#tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k==ST.tab}">${n}</button>`).join('');
+ $('#inp').innerHTML=h+`<div class="chips">${ex.map((e,i)=>`<button class="chip" data-ex="${i}">${esc(e[0])}</button>`).join('')}</div><p class="err" id="er" role="status"></p><div class="res" id="res"></div>`;bind()}
+function renderOut(){let r;try{r=({bcd,sbcd,gray,ascii,ham})[ST.tab]();$('#er').textContent=''}catch(e){$('#er').textContent=e.message;$('#res').innerHTML='';$('#steps').innerHTML='';return}
+ $('#res').innerHTML=`${r.res}${r.sub?`<small>${r.sub}</small>`:''}`;$('#steps').innerHTML=L.join('');
+ document.querySelectorAll('[data-flip]').forEach(b=>b.onclick=()=>{const p=+b.dataset.flip;ST.ham.flip=ST.ham.flip==p?-1:p;renderOut()})}
+function bind(){const T=ST[ST.tab],on=(id,f)=>{const e=$(id);if(e)e.addEventListener('input',f)};
+ [['#bx','x'],['#by','y'],['#sa','a'],['#sb','b'],['#gx','x'],['#ax','x'],['#ay','y']].forEach(([id,k])=>on(id,e=>{T[k]=e.target.value;renderOut()}));
+ if($('#bc'))$('#bc').onchange=e=>{T.code=e.target.value;renderOut()};
+ document.querySelectorAll('#bdir [data-d],#gdir [data-d],#adir [data-d]').forEach(b=>b.onclick=()=>{T.dir=b.dataset.d;renderInputs();renderOut()});
+ document.querySelectorAll('#sop [data-o]').forEach(b=>b.onclick=()=>{T.op=b.dataset.o;renderInputs();renderOut()});
+ document.querySelectorAll('.dk[data-d]').forEach(b=>b.onclick=()=>{ST.ham.d[+b.dataset.d]^=1;ST.ham.flip=-1;renderInputs();renderOut()});
+ document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{EXH[ST.tab](EX[+b.dataset.ex]);renderInputs();renderOut()})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ST.tab=b.dataset.tab;history.replaceState(null,'','#'+ST.tab);renderInputs();renderOut()}});
+const h0=location.hash.slice(1);if(TABS.some(([k])=>k==h0))ST.tab=h0;
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(([k])=>k==h)&&h!=ST.tab){ST.tab=h;renderInputs();renderOut()}});
+renderInputs();renderOut();
+}
+</script>
+</body>
+</html>

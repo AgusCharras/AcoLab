@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sumadores, restadores y paridad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: didáctico y preciso, como un apunte de cátedra bien hecho
+   IDEA: la placa entrenadora: cada circuito aritmético armado con compuertas sobre el PCB verde
+   PICTURE: el circuito de compuertas vivo, con los bits que viajan por los cables
+   COLOUR and TYPE: verde PCB de la serie, dorado para el 1, LED rojo; Plex Sans Condensed, Plex Sans, Plex Mono
+   LAYOUT: cabecera con pestañas por circuito; placa grande + ficha con ecuaciones y tabla de verdad */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ea,#0d1411);--ink:light-dark(#13201a,#e4ede7);--mute:light-dark(#56655d,#9db0a5);--card:light-dark(#fff,#16211c);--line:light-dark(#d9ddd3,#26352e);--pcb:#0b3b2c;--trace:#2c7a5e;--silk:#e8f1ea;--hi:#ffc93c;--led:#ff3b30;--hot:light-dark(#fff1c4,#3a3110);--acc:light-dark(#0b3b2c,#8fd3b4);--bad:light-dark(#b3261e,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:auto}
+header{background:var(--pcb);color:var(--silk);background-image:radial-gradient(#ffffff14 1px,transparent 1.6px);background-size:18px 18px}
+h1{font:700 clamp(30px,5vw,46px)/1.05 'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;text-wrap:balance}
+header p{margin:0;max-width:64ch;color:#cfe3d7;font-size:17px}
+h2,h3{font-family:'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;line-height:1.15}
+h3{font-size:20px}
+.tabs{display:flex;gap:8px;margin-top:20px;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:none;font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid #5f9c84;background:transparent;color:var(--silk);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--hi);border-color:var(--hi);color:#2b1f00}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--pcb);color:var(--silk);border-radius:18px;padding:18px clamp(12px,2.5vw,24px);background-image:radial-gradient(#ffffff10 1px,transparent 1.6px);background-size:16px 16px}
+.board h3{color:#fff}.board p{color:#cfe3d7;margin:0 0 6px}
+.board svg{display:block;width:100%;height:auto;margin:6px auto 0}
+.wide{overflow-x:auto;margin:10px 0 0}.wide svg{min-width:520px}
+.hint{font-size:14px;color:#a9cdbb!important;margin-top:8px!important}
+.big{font:600 clamp(20px,3vw,26px)/1.4 'IBM Plex Mono',monospace;color:#fff;text-align:center;margin:8px 0 0!important}
+.rd{font:600 18px/1.5 'IBM Plex Sans',sans-serif;color:#fff!important;text-align:center;margin:10px 0 0!important}
+.board .badc{color:#ffb4a6}.board .ok{color:#7be0a8}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px clamp(14px,2.5vw,22px)}
+.card+.card{margin-top:16px}
+.eq{font:500 17px/2 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.ov{display:inline-block;border-top:1.6px solid currentColor;line-height:1.15;padding-top:1px}
+sub{font-size:.72em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font:500 15px 'IBM Plex Mono',monospace;margin-top:6px}
+th,td{padding:6px 11px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-family:'IBM Plex Sans',sans-serif;font-weight:600}
+.sep{border-left:2px solid var(--acc)}
+.click tbody tr{cursor:pointer}.click tbody tr:hover{background:color-mix(in srgb,var(--hot) 55%,transparent)}
+tbody tr.cur{background:var(--hot);font-weight:600}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.ctrl label{display:flex;flex-direction:column;gap:3px;font-size:14px;color:#a9cdbb;font-weight:500}
+.ctrl input,.ctrl select{font:500 17px 'IBM Plex Mono',monospace;min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid #2f6b55;background:#072a1f;color:#fff;width:110px}
+.seg{display:inline-flex;border:1.5px solid #5f9c84;border-radius:12px;overflow:hidden}
+.seg button{font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:6px 14px;border:0;background:transparent;color:var(--silk);cursor:pointer}
+.seg button+button{border-left:1.5px solid #5f9c84}.seg button.on{background:var(--silk);color:var(--pcb)}
+.ops{font:500 clamp(15px,2.2vw,18px)/1.7 'IBM Plex Mono',monospace;border-collapse:collapse;margin:8px auto 0;color:#fff}
+.ops td{padding:0 5px;border:0;text-align:center}.ops td.l{text-align:right;color:#a9cdbb;font-family:'IBM Plex Sans',sans-serif;font-size:14px;padding-right:12px}
+.ops tr.c td{color:var(--hi);font-size:.8em}.ops tr.r td{border-top:2px solid #cfe3d7}
+.ok{color:light-dark(#1a7f4b,#7be0a8);font-weight:600}.badc{color:var(--bad);font-weight:600}
+.bitrow{display:flex;gap:24px 6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.bit{width:44px;height:44px;border-radius:10px;border:2px solid #9cc9b4;background:#082c21;color:#fff;font:600 18px 'IBM Plex Mono',monospace;cursor:pointer;position:relative}
+.bit.on{background:var(--hi);color:#2b1f00;border-color:#fff3c4}
+.bit.p{border-style:dashed}.bit.err{box-shadow:0 0 0 3px var(--led)}
+.bit small{position:absolute;bottom:-18px;left:0;right:0;font:500 11px 'IBM Plex Sans',sans-serif;color:#a9cdbb}
+.lbl{min-width:92px;font-size:14px;color:#a9cdbb;font-weight:500}
+/* SVG */
+.gb{fill:#072a1f;stroke:#9cc9b4;stroke-width:2.5}.gb.hot{fill:#14523d}
+.gx{fill:none;stroke:#9cc9b4;stroke-width:2.5}.bub{fill:#072a1f;stroke:#9cc9b4;stroke-width:2.5}
+.gt{fill:#a9d4c0;font:700 13px 'IBM Plex Sans Condensed',sans-serif;text-anchor:middle}
+.w{fill:none;stroke:var(--trace);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.w.on{stroke:var(--hi)}
+.dot{fill:var(--trace)}.dot.on{fill:var(--hi)}
+.sw{cursor:pointer;outline:none}.sw .hit{fill:transparent}
+.sw circle:not(.hit){fill:#082c21;stroke:#9cc9b4;stroke-width:2}.sw.on circle:not(.hit){fill:var(--hi);stroke:#fff3c4}
+.sw:focus-visible circle:not(.hit){stroke:#fff;stroke-width:4}
+.bv{font:600 15px 'IBM Plex Mono',monospace;text-anchor:middle;pointer-events:none;fill:var(--silk)}.sw.on .bv{fill:#2b1f00}
+.lab{fill:var(--silk);font:500 17px 'IBM Plex Sans',sans-serif}
+.led circle{fill:#3b1412;stroke:#8a3129;stroke-width:2}.led .bv{fill:#f0b4ae}
+.led.on circle{fill:var(--led);stroke:#ffc2bb;filter:drop-shadow(0 0 7px #ff3b30)}.led.on .bv{fill:#fff}
+.blk{fill:#072a1f;stroke:#9cc9b4;stroke-width:2}.bt{fill:#cfe3d7;font:600 14px 'IBM Plex Sans',sans-serif;text-anchor:middle}
+.sv{fill:#fff;font:600 15px 'IBM Plex Mono',monospace;text-anchor:middle}.sv.on{fill:var(--hi)}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<a href="index.html" style="display:inline-flex;align-items:center;min-height:44px;color:#cfe3d7;font-weight:600;text-decoration:none;margin:-6px 0 6px">← Volver al inicio</a>
+<h1>Sumadores, restadores y generador de paridad</h1>
+<p>Los circuitos combinacionales que hacen cuentas. Tocá las entradas y seguí los bits por las compuertas: cada pestaña tiene su tabla de verdad, sus ecuaciones y cómo se arma.</p>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+</div></header>
+<main class="band"><div class="wrap" id="main"></div></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const ov=s=>`<span class="ov">${s}</span>`;
+const TABS=[['ha','Semisumador'],['fa','Sumador completo'],['hs','Semirrestador'],['fs','Restador completo'],['as','Sumador-restador 4 bits'],['par','Generador de paridad']];
+const ST={tab:'ha',in:{A:1,B:1,C:1},as:{A:11,B:6,R:0},par:{n:7,data:[1,0,1,1,0,0,1],odd:0,flip:-1}};
+
+function shape(t,x,y,w,h){const K={AND:'AND',NAND:'AND',OR:'OR',NOR:'OR',XOR:'XOR',XNOR:'XOR',NOT:'NOT'}[t],bub=/^N|^XN/.test(t);let d,ex='',ix=x;
+ if(K=='AND')d=`M${x} ${y-h}H${x+w-h}A${h} ${h} 0 0 1 ${x+w-h} ${y+h}H${x}Z`;
+ else if(K=='NOT')d=`M${x} ${y-h}L${x+w} ${y}L${x} ${y+h}Z`;
+ else{d=`M${x} ${y-h}Q${x+w*.35} ${y} ${x} ${y+h}Q${x+w*.65} ${y+h} ${x+w} ${y}Q${x+w*.65} ${y-h} ${x} ${y-h}Z`;ix=x+w*.13;if(K=='XOR'){ex=`M${x-8} ${y-h}Q${x-8+w*.35} ${y} ${x-8} ${y+h}`;ix=x-8+w*.13}}
+ const r=bub?5:0;return{d,ex,bub:bub?[x+w+r,y,r]:null,out:[x+w+2*r,y],ins:K=='NOT'?[[x,y]]:[[ix,y-h/2],[ix,y+h/2]]}}
+const gate=(S,hot,lab,x,y)=>`<path class="gb${hot?' hot':''}" d="${S.d}"/>${S.ex?`<path class="gx" d="${S.ex}"/>`:''}${S.bub?`<circle class="bub" cx="${S.bub[0]}" cy="${S.bub[1]}" r="${S.bub[2]}"/>`:''}`;
+const SW=(x,y,v,lab,a)=>`<g class="sw${v?' on':''}" data-a="${a}" tabindex="0" role="button" aria-label="${lab} vale ${v}, tocar para cambiar"><circle class="hit" cx="${x}" cy="${y}" r="20"/><circle cx="${x}" cy="${y}" r="15"/><text class="bv" x="${x}" y="${y+5}">${v}</text><text class="lab" x="${x-22}" y="${y+6}" text-anchor="end">${lab}</text></g>`;
+const LED=(x,y,v,lab)=>`<g class="led${v?' on':''}"><circle cx="${x}" cy="${y}" r="14"/><text class="bv" x="${x}" y="${y+5}">${v}</text><text class="lab" x="${x+22}" y="${y+6}">${lab}</text></g>`;
+const W=(d,on)=>`<path class="w${on?' on':''}" d="${d}"/>`;
+
+// Circuitos de compuertas: entradas con bus vertical, compuertas en columnas
+const COLX=[200,290,380,470];
+const CIR={
+ ha:{t:'Semisumador (half adder)',ins:['A','B'],outs:[['S','x'],['C','a']],W:590,H:250,
+  g:[{id:'x',t:'XOR',c:0,y:70,i:['A','B']},{id:'a',t:'AND',c:0,y:180,i:['A','B']}],
+  eq:()=>`S = A ⊕ B<br>C = A · B`,
+  read:v=>`${v.A} + ${v.B} = ${v.C}${v.S}<sub>2</sub>: S es el bit de suma y C el acarreo que pasa a la columna siguiente.`,
+  info:'Suma dos bits. Como no recibe acarreo de una columna anterior, solo sirve para el bit menos significativo.'},
+ fa:{t:'Sumador completo (full adder)',ins:['A','B','C'],names:{A:'A<sub>i</sub>',B:'B<sub>i</sub>',C:'C<sub>i-1</sub>'},svgn:{C:'Cᵢ₋₁'},outs:[['S','x2'],['Co','o']],onames:{S:'S<sub>i</sub>',Co:'C<sub>i</sub>'},svgo:{S:'Sᵢ',Co:'Cᵢ'},W:640,H:300,
+  g:[{id:'x1',t:'XOR',c:0,y:60,i:['A','B']},{id:'x2',t:'XOR',c:1,y:75,i:['x1','C']},{id:'a1',t:'AND',c:0,y:175,i:['A','B']},{id:'a2',t:'AND',c:1,y:235,i:['x1','C']},{id:'o',t:'OR',c:2,y:205,i:['a1','a2']}],
+  eq:()=>`S<sub>i</sub> = A<sub>i</sub> ⊕ B<sub>i</sub> ⊕ C<sub>i-1</sub><br>C<sub>i</sub> = A<sub>i</sub>·B<sub>i</sub> + (A<sub>i</sub> ⊕ B<sub>i</sub>)·C<sub>i-1</sub>`,
+  extra:`En la guía el acarreo aparece simplificado por Karnaugh como C<sub>i</sub> = A<sub>i</sub>B<sub>i</sub> + B<sub>i</sub>C<sub>i-1</sub> + A<sub>i</sub>C<sub>i-1</sub> = A<sub>i</sub>B<sub>i</sub> + (A<sub>i</sub> + B<sub>i</sub>)·C<sub>i-1</sub>. Las tres formas son equivalentes; la del circuito reutiliza el XOR de la suma.`,
+  read:v=>`${v.A} + ${v.B} + ${v.C} = ${v.Co}${v.S}<sub>2</sub> (${v.A+v.B+v.C} en decimal).`,
+  info:'Suma dos bits más el acarreo que viene de la columna anterior. Encadenando sumadores completos se suman números de varios bits.'},
+ hs:{t:'Semirrestador (half subtractor)',ins:['A','B'],outs:[['R','x'],['P','a']],W:590,H:250,
+  g:[{id:'x',t:'XOR',c:0,y:65,i:['A','B']},{id:'n',t:'NOT',c:0,y:160,i:['A']},{id:'a',t:'AND',c:1,y:180,i:['n','B']}],
+  eq:()=>`R = A ⊕ B<br>P = ${ov('A')} · B`,
+  read:v=>`${v.A} − ${v.B}: diferencia R = ${v.R}${v.P?' y se pide prestado 1 a la columna siguiente (P = 1), porque 0 − 1 no alcanza.':' sin préstamo (P = 0).'}`,
+  info:'Resta dos bits: A es el minuendo y B el sustraendo. R es la diferencia y P el préstamo que se pide a la columna siguiente.'},
+ fs:{t:'Restador completo (full subtractor)',ins:['A','B','C'],names:{C:'C<sub>in</sub>'},svgn:{C:'Cᵢₙ'},outs:[['D','x2'],['C0','o']],onames:{C0:'C<sub>0</sub>'},svgo:{C0:'C₀'},W:690,H:320,
+  g:[{id:'x1',t:'XOR',c:0,y:55,i:['A','B']},{id:'x2',t:'XOR',c:1,y:70,i:['x1','C']},{id:'n1',t:'NOT',c:0,y:150,i:['A']},{id:'a1',t:'AND',c:1,y:165,i:['n1','B']},{id:'n2',t:'NOT',c:1,y:250,i:['x1']},{id:'a2',t:'AND',c:2,y:265,i:['n2','C']},{id:'o',t:'OR',c:3,y:215,i:['a1','a2']}],
+  eq:()=>`D = A ⊕ B ⊕ C<sub>in</sub><br>C<sub>0</sub> = ${ov('A')}·B + ${ov('A ⊕ B')}·C<sub>in</sub>`,
+  extra:`Simplificado por Karnaugh, el préstamo también queda C<sub>0</sub> = ${ov('A')}·B + ${ov('A')}·C<sub>in</sub> + B·C<sub>in</sub>.`,
+  read:v=>`${v.A} − ${v.B} − ${v.C} = ${v.A-v.B-v.C}: diferencia D = ${v.D}${v.C0?' y préstamo C₀ = 1 (se pide 1 a la columna siguiente).':' sin préstamo (C₀ = 0).'}`,
+  info:'Resta A − B teniendo en cuenta el préstamo C<sub>in</sub> que pidió la columna anterior. Sus salidas son la diferencia D y el préstamo C<sub>0</sub>.'}};
+const OP={AND:(a,b)=>a&b,OR:(a,b)=>a|b,XOR:(a,b)=>a^b,NOT:a=>1-a};
+function evalC(c,v){const val={...v};c.g.forEach(g=>val[g.id]=OP[g.t](val[g.i[0]],val[g.i[1]]));c.outs.forEach(([n,s])=>val[n]=val[s]);return val}
+
+function drawC(k){const c=CIR[k],v=evalC(c,{A:ST.in.A,B:ST.in.B,C:ST.in.C}),n=c.ins.length;let ws='',gs='',dots='';
+ const busX=i=>100+i*28;c.g.forEach(g=>{const w=g.t=='NOT'?40:56,h=g.t=='NOT'?16:22;g.S=shape(g.t,COLX[g.c],g.y,w,h)});
+ const lowest=Math.max(...c.g.map(g=>g.y))+34;
+ // input switches in a column at left, each bus starts at its switch row
+ c.ins.forEach((nm,i)=>{const bx=busX(i),sy=18+i*34;ws+=W(`M58 ${sy}H${bx}V${lowest}`,v[nm])});
+ const into={};
+ c.g.forEach(g=>{g.i.forEach((src,j)=>{const[tx,ty]=g.S.ins[g.t=='NOT'?0:j];if(g.t=='NOT'&&j>0)return;
+   if(c.ins.includes(src)){const bx=busX(c.ins.indexOf(src));ws+=W(`M${bx} ${ty}H${tx}`,v[src]);dots+=`<circle class="dot${v[src]?' on':''}" cx="${bx}" cy="${ty}" r="4.5"/>`}
+   else{const sg=c.g.find(x=>x.id==src),[sx,sy]=sg.S.out;into[g.c]=(into[g.c]||0)+1;const mx=tx-14-((into[g.c]-1)%3)*7;ws+=W(`M${sx} ${sy}H${mx}V${ty}H${tx}`,v[src])}})});
+ c.g.forEach(g=>{gs+=gate(g.S,v[g.id])});
+ const ledX=c.W-70;
+ c.outs.forEach(([nm,src])=>{const g=c.g.find(x=>x.id==src),[sx,sy]=g.S.out;ws+=W(`M${sx} ${sy}H${ledX-14}`,v[nm]);gs+=LED(ledX,sy,v[nm],(c.svgo||{})[nm]||nm)});
+ c.ins.forEach((nm,i)=>gs+=SW(44,18+i*34,ST.in[nm],(c.svgn||{})[nm]||nm,nm));
+ return{svg:`<svg viewBox="-34 -4 ${c.W+34} ${Math.max(c.H,lowest+10)+4}" role="img" aria-label="${c.t}">${ws}${dots}${gs}</svg>`,v}}
+
+function renderBasic(k){const c=CIR[k],{svg,v}=drawC(k),nm=x=>(c.names||{})[x]||x,on=x=>(c.onames||{})[x]||x;
+ const rows=[];for(let m=0;m<1<<c.ins.length;m++){const e={};c.ins.forEach((x,j)=>e[x]=(m>>(c.ins.length-1-j))&1);const r=evalC(c,e);rows.push({e,r,cur:c.ins.every(x=>e[x]==ST.in[x])})}
+ $('#main').innerHTML=`<div class="grid"><div class="board"><h3>${c.t}</h3><p>${c.info}</p><div class="bitrow"><span class="lbl">Entradas</span>${c.ins.map(x=>`<button class="bit${ST.in[x]?' on':''}" data-in="${x}" aria-label="${x} = ${ST.in[x]}">${ST.in[x]}<small>${nm(x)}</small></button>`).join('')}</div><div class="wide">${svg}</div><p class="rd">${c.read(v)}</p><p class="hint">Tocá los botones de entrada o los círculos del circuito para cambiar entre 0 y 1.</p></div>
+ <div><div class="card"><h3>Ecuaciones</h3><div class="eq">${c.eq()}</div>${c.extra?`<p class="note">${c.extra}</p>`:''}</div>
+ <div class="card"><h3>Tabla de verdad</h3><div class="scroll"><table class="click"><thead><tr>${c.ins.map(x=>`<th>${nm(x)}</th>`).join('')}${c.outs.map(([o],i)=>`<th${i?'':' class="sep"'}>${on(o)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr data-r="${i}"${r.cur?' class="cur"':''}>${c.ins.map(x=>`<td>${r.e[x]}</td>`).join('')}${c.outs.map(([o],j)=>`<td${j?'':' class="sep"'}>${r.r[o]}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">Tocá una fila para cargarla en el circuito.</p></div></div></div>`;
+ $('#main').querySelectorAll('[data-in]').forEach(b=>b.onclick=()=>{ST.in[b.dataset.in]^=1;render()});
+ $('#main').querySelectorAll('tr[data-r]').forEach(tr=>tr.onclick=()=>{const r=rows[+tr.dataset.r];c.ins.forEach(x=>ST.in[x]=r.e[x]);render()})}
+
+// Sumador-restador de 4 bits
+const b4=v=>(v&15).toString(2).padStart(4,'0');
+function renderAS(){const{A,B,R}=ST.as;let c=R,Cs=[R],S=0,Bx=[];
+ for(let i=0;i<4;i++){const a=A>>i&1,b=(B>>i&1)^R,s=a^b^c;Bx.push(b);S|=s<<i;c=(a&b)|(c&(a^b));Cs.push(c)}
+ const C4=Cs[4],V=Cs[4]^Cs[3];
+ // dibujo: 4 sumadores completos, bit 3 a la izquierda
+ let s='';const X=i=>40+(3-i)*150,BW=110;
+ for(let i=3;i>=0;i--){const x=X(i),a=A>>i&1,b=B>>i&1,bx=Bx[i],si=S>>i&1;
+  s+=`<text class="lab" x="${x+28}" y="22" text-anchor="middle">A${i}</text><text class="sv${a?' on':''}" x="${x+28}" y="44">${a}</text>`;
+  s+=`<text class="lab" x="${x+82}" y="22" text-anchor="middle">B${i}</text><text class="sv${b?' on':''}" x="${x+82}" y="44">${b}</text>`;
+  const xs=shape('XOR',x+70,96,26,13);s+=W(`M${x+82} 52V${xs.ins[0][1]}H${xs.ins[0][0]}`,b)+W(`M${x+60} 120H${x+64}V${xs.ins[1][1]}H${xs.ins[1][0]}`,R)+gate(xs,bx);
+  s+=W(`M${xs.out[0]} 96H${x+108}V140H${x+82}V150`,bx)+W(`M${x+28} 52V150`,a);
+  s+=`<rect class="blk" x="${x}" y="150" width="${BW}" height="62" rx="10"/><text class="bt" x="${x+55}" y="176">Sumador</text><text class="bt" x="${x+55}" y="195">completo ${i}</text>`;
+  s+=W(`M${x+55} 212V246`,si)+`<text class="sv${si?' on':''}" x="${x+55}" y="268">${si}</text><text class="lab" x="${x+55}" y="292" text-anchor="middle">S${i}</text>`;
+  const cin=Cs[i],cout=Cs[i+1];
+  s+=W(`M${x+BW} 190H${x+BW+40}`,cin);
+  if(i==3)s+=W(`M${x} 190H${x-26}`,cout)+`<text class="sv${cout?' on':''}" x="${x-14}" y="180">${cout}</text>`;}
+ s+=W(`M60 120H${X(0)+60+40}`,R)+`<text class="lab" x="${X(0)+BW+44}" y="125">R = ${R}</text>`;
+ s+=`<text class="lab" x="${X(0)+BW+44}" y="196">T₋₁ = R</text><text class="lab" x="8" y="214">C₄</text>`;
+ const sv=`<svg viewBox="0 0 640 305" role="img" aria-label="Sumador-restador de 4 bits">${s}</svg>`;
+ const col=(arr)=>arr.map(x=>`<td>${x}</td>`).join('');
+ const carries=[...Cs].reverse().slice(0,4),Bshow=b4(B^ (R?15:0)).split('');
+ let interp;
+ if(!R){interp=`${A} + ${B} = ${A+B}. ${C4?`<span class="badc">Hay acarreo final (C₄ = 1): el resultado no entra en 4 bits</span>, el valor real es 1${b4(S)}₂ = ${A+B}.`:`<span class="ok">Entra en 4 bits</span>: ${b4(S)}₂ = ${S}.`}`}
+ else{const d=A-B;interp=`${A} − ${B} = ${d}. Se sumó el complemento a 2 de B (invertir con los XOR y sumar 1 con T₋₁). ${C4?`<span class="ok">C₄ = 1: el resultado es positivo</span> y se lee directo: ${b4(S)}₂ = ${S}.`:`<span class="badc">C₄ = 0: el resultado es negativo</span> y está en complemento a 2: ${b4(S)}₂ → se complementa → ${b4((16-S)&15)}₂ = ${(16-S)&15}, o sea −${(16-S)&15}.`}`}
+ const sA=(A>7?A-16:A),sB=(B>7?B-16:B),sR=(S>7?S-16:S);
+ $('#main').innerHTML=`<div class="grid"><div class="board"><h3>Sumador-restador de 4 bits</h3><p>Cuatro sumadores completos en cadena. Con R = 0 suma; con R = 1 los XOR invierten B y el 1 de R entra como acarreo inicial: A + ${ov('B')} + 1 = A − B.</p>
+ <div class="ctrl"><label>A (0 a 15)<input id="aA" type="number" min="0" max="15" value="${A}"></label><label>B (0 a 15)<input id="aB" type="number" min="0" max="15" value="${B}"></label><div class="seg" id="aR"><button data-r="0" class="${R?'':'on'}">R = 0: suma</button><button data-r="1" class="${R?'on':''}">R = 1: resta</button></div></div>
+ <div class="wide">${sv}</div>
+ <table class="ops"><tr class="c"><td class="l">acarreos</td><td></td>${col(carries.map(String))}</tr><tr><td class="l">A</td><td></td>${col(b4(A).split(''))}</tr><tr><td class="l">${R?`${ov('B')} (+1 de T₋₁)`:'B'}</td><td>+</td>${col(Bshow)}</tr><tr class="r"><td class="l">resultado</td><td>${C4}</td>${col(b4(S).split(''))}</tr></table>
+ <p class="big" style="font-size:17px;font-family:'IBM Plex Sans',sans-serif;font-weight:500">${interp}</p></div>
+ <div><div class="card"><h3>Cómo funciona</h3><p>Cada bit de B pasa por un XOR con la señal de control R:</p><div class="eq">B'<sub>i</sub> = B<sub>i</sub> ⊕ R</div><p>Con R = 0 el XOR deja pasar B igual. Con R = 1 lo invierte, que es el complemento a 1 (complemento a la base menos uno). Como R también entra como acarreo inicial T<sub>-1</sub>, se suma 1 y queda el complemento a 2: A − B = A + ${ov('B')} + 1.</p></div>
+ <div class="card"><h3>Con signo (complemento a 2)</h3><p>Si interpretás los 4 bits con signo, el rango es de −8 a +7. Acá: A = ${sA}, B = ${sB}, resultado = ${sR}.</p><p>Hay <b>desborde</b> (overflow) cuando C<sub>4</sub> ≠ C<sub>3</sub>: <b class="${V?'badc':'ok'}">${V?`sí, C₄ = ${C4} y C₃ = ${Cs[3]}: el resultado con signo no entra en 4 bits`:`no, C₄ = C₃ = ${C4}`}</b>.</p></div></div></div>`;
+ const up=()=>{ST.as.A=Math.max(0,Math.min(15,+$('#aA').value||0));ST.as.B=Math.max(0,Math.min(15,+$('#aB').value||0));const f=document.activeElement&&document.activeElement.id;render();if(f){const e=$('#'+f);if(e){e.focus();try{e.setSelectionRange(9,9)}catch(_){}}}};
+ $('#aA').oninput=up;$('#aB').oninput=up;$('#aR').querySelectorAll('button').forEach(b=>b.onclick=()=>{ST.as.R=+b.dataset.r;render()})}
+
+// Paridad
+function renderPar(){const P=ST.par,n=P.n,d=P.data.slice(0,n),ones=d.reduce((a,b)=>a+b,0),x=d.reduce((a,b)=>a^b,0),p=P.odd?1-x:x;
+ const tx=[...d,p],rx=tx.map((b,i)=>i==P.flip?1-b:b),chk=rx.reduce((a,b)=>a^b,0),err=P.odd?1-chk:chk;
+ const chain=d.map((b,i)=>`D${n-1-i}`).join(' ⊕ ');
+ let s='';const gx=i=>70+i*Math.min(70,470/Math.max(1,n-1));let acc=d[0];
+ d.forEach((b,i)=>{const x=gx(i);s+=`<text class="sv${b?' on':''}" x="${x}" y="24">${b}</text><text class="bt" x="${x}" y="44">D${n-1-i}</text>`});
+ for(let i=1;i<n;i++){const x=gx(i),S=shape('XOR',x-10,112,30,14),prev=acc;acc^=d[i];
+  s+=W(`M${x} 52V${S.ins[1][1]}H${S.ins[1][0]}`,d[i]);
+  if(i==1)s+=W(`M${gx(0)} 52V${S.ins[0][1]}H${S.ins[0][0]}`,d[0]);else{const pS=shape('XOR',gx(i-1)-10,112,30,14);s+=W(`M${pS.out[0]} 112H${S.ins[0][0]-4}V${S.ins[0][1]}H${S.ins[0][0]}`,prev)}
+  s+=gate(S,acc)}
+ const last=shape('XOR',gx(n-1)-10,112,30,14),lx=last.out[0];
+ if(P.odd){const nS=shape('NOT',lx+14,112,22,11);s+=W(`M${lx} 112H${nS.ins[0][0]}`,x)+gate(nS,p)+W(`M${nS.out[0]} 112H${Math.min(590,nS.out[0]+30)}`,p)+LED(Math.min(606,nS.out[0]+44),112,p,'P')}
+ else s+=W(`M${lx} 112H${lx+40}`,p)+LED(lx+54,112,p,'P');
+ const sv=`<svg viewBox="0 0 660 150" role="img" aria-label="Generador de paridad">${s}</svg>`;
+ const bits=(arr,kind)=>arr.map((b,i)=>{const isP=i==n,lab=isP?'P':`D${n-1-i}`;return `<button class="bit${b?' on':''}${isP?' p':''}${kind=='rx'&&i==P.flip?' err':''}" data-${kind}="${i}" aria-label="${lab} = ${b}">${b}<small>${lab}</small></button>`}).join('');
+ $('#main').innerHTML=`<div class="grid"><div class="board"><h3>Generador y comprobador de paridad</h3><p>El emisor agrega un bit P para que la cantidad total de unos sea ${P.odd?'impar':'par'}. El receptor vuelve a contar: si no da ${P.odd?'impar':'par'}, hubo un error.</p>
+ <div class="ctrl"><label>Bits de datos<select id="pn">${[3,4,5,6,7,8].map(k=>`<option${k==n?' selected':''}>${k}</option>`).join('')}</select></label><div class="seg" id="po"><button data-o="0" class="${P.odd?'':'on'}">Paridad par</button><button data-o="1" class="${P.odd?'on':''}">Paridad impar</button></div></div>
+ <div class="bitrow"><span class="lbl">Datos (tocá)</span>${bits(d,'d')}</div>
+ <div class="wide">${sv}</div>
+ <p class="big" style="font-size:18px">Unos en los datos: ${ones} → P = ${p}</p>
+ <div class="bitrow" style="margin-top:22px"><span class="lbl">Se transmite</span>${bits(tx,'t')}</div>
+ <div class="bitrow" style="margin-top:22px"><span class="lbl">Llega (tocá para meter un error)</span>${bits(rx,'rx')}</div>
+ <p class="big" style="font-size:18px;margin-top:26px!important">${err?'<span style="color:#ff9a8a">Error detectado</span>':'Sin error detectado'}: ${rx.reduce((a,b)=>a+b,0)} unos en total</p></div>
+ <div><div class="card"><h3>Ecuaciones</h3><div class="eq">P = ${P.odd?ov(chain):chain}</div><p class="note">El XOR vale 1 cuando hay una cantidad impar de unos, por eso es la compuerta de la paridad. ${P.odd?'Para paridad impar se invierte la salida.':'Para paridad par, P vale 1 justo cuando los datos tienen una cantidad impar de unos y así el total queda par.'}</p>
+ <div class="eq" style="margin-top:8px">Comprobador: E = ${P.odd?ov('D ⊕ … ⊕ P'):'D ⊕ … ⊕ P'}</div><p class="note">Con E = 1 el receptor sabe que hubo un error, pero no en qué bit. Para corregirlo se usan códigos como Hamming.</p></div>
+ <div class="card"><h3>Para tener en cuenta</h3><p>La paridad detecta cualquier cantidad <b>impar</b> de bits cambiados. Si cambian dos bits, la cantidad de unos vuelve a tener la misma paridad y el error pasa desapercibido. En la fila que llega podés cambiar un bit por vez para ver cómo el comprobador lo detecta.</p></div></div></div>`;
+ $('#pn').onchange=e=>{P.n=+e.target.value;while(P.data.length<P.n)P.data.push(0);P.flip=-1;render()};
+ $('#po').querySelectorAll('button').forEach(b=>b.onclick=()=>{P.odd=+b.dataset.o;render()});
+ $('#main').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{P.data[+b.dataset.d]^=1;render()});
+ $('#main').querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rx;P.flip=P.flip==i?-1:i;render()})}
+
+function render(){const t=ST.tab;
+ $('#tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k==t}">${n}</button>`).join('');
+ if(CIR[t])renderBasic(t);else if(t=='as')renderAS();else renderPar()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ST.tab=b.dataset.tab;history.replaceState(null,'','#'+ST.tab);render();return}
+ const sw=e.target.closest('svg [data-a]');if(sw){ST.in[sw.dataset.a]^=1;render()}});
+document.addEventListener('keydown',e=>{const sw=e.target.closest&&e.target.closest('svg [data-a]');if(sw&&(e.key=='Enter'||e.key==' ')){e.preventDefault();const a=sw.dataset.a;ST.in[a]^=1;render();document.querySelector(`[data-a="${a}"]`)?.focus()}});
+const h=location.hash.slice(1);if(TABS.some(([k])=>k==h))ST.tab=h;
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(([k])=>k==h)&&h!=ST.tab){ST.tab=h;render()}});
+render();
+}
+</script>
+</body>
+</html>

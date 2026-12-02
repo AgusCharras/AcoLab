@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sistemas de numeración</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: didáctico y preciso, la hoja de resolución de un práctico
+   IDEA: la calculadora de la placa: cada cuenta resuelta como en la carpeta, con divisiones, acarreos y préstamos a la vista
+   PICTURE: el resultado grande arriba y la cuenta escrita en columnas, paso a paso
+   COLOUR and TYPE: verde PCB de la serie, dorado para acarreos y resultados; Plex Sans Condensed, Plex Sans, Plex Mono para los números
+   LAYOUT: pestañas por tema; tarjeta verde con la carga y el resultado; debajo los pasos numerados */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ea,#0d1411);--ink:light-dark(#13201a,#e4ede7);--mute:light-dark(#56655d,#9db0a5);--card:light-dark(#fff,#16211c);--line:light-dark(#d9ddd3,#26352e);--pcb:#0b3b2c;--silk:#e8f1ea;--hi:#ffc93c;--hot:light-dark(#fff1c4,#3a3110);--acc:light-dark(#0b3b2c,#8fd3b4);--gold:light-dark(#8a5a00,#ffc93c);--bad:light-dark(#b3261e,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,40px) max(4vw,14px)}
+.wrap{max-width:1100px;margin:auto}
+header{background:var(--pcb);color:var(--silk);background-image:radial-gradient(#ffffff14 1px,transparent 1.6px);background-size:18px 18px}
+h1{font:700 clamp(30px,5vw,46px)/1.05 'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;text-wrap:balance}
+header>.wrap>p{margin:0;max-width:64ch;color:#cfe3d7;font-size:17px}
+h2,h3{font-family:'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;line-height:1.15}
+h3{font-size:20px}
+.tabs{display:flex;gap:8px;margin-top:20px;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:none;font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid #5f9c84;background:transparent;color:var(--silk);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--hi);border-color:var(--hi);color:#2b1f00}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.inp{background:#072a1f;border:1px solid #2f6b55;border-radius:18px;padding:16px;margin-top:20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld span{font-size:14px;color:#a9cdbb;font-weight:500}
+.fld input,.fld select{font:500 17px 'IBM Plex Mono',monospace;min-height:48px;padding:8px 12px;border-radius:12px;border:1.5px solid #2f6b55;background:#0b3b2c;color:#fff}
+.fld input{width:100%}
+.grow{flex:1 1 220px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid #5f9c84;border-radius:12px;overflow:hidden}
+.seg button{font:600 15px 'IBM Plex Sans',sans-serif;min-height:46px;padding:6px 14px;border:0;background:transparent;color:var(--silk);cursor:pointer}
+.seg button+button{border-left:1.5px solid #5f9c84}.seg button.on{background:var(--silk);color:var(--pcb)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font:500 14px 'IBM Plex Mono',monospace;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid #2f6b55;background:transparent;color:#cfe3d7;cursor:pointer}
+.chip:hover{background:#ffffff12}
+.err{color:#ffb4a6;font-weight:600;margin:10px 0 0;min-height:1.4em}
+.res{margin-top:10px;font:600 clamp(20px,3.4vw,30px)/1.35 'IBM Plex Mono',monospace;color:#fff;overflow-wrap:anywhere}
+.res small{display:block;font:500 15px 'IBM Plex Sans',sans-serif;color:#cfe3d7}
+.help{font-size:14px;color:#a9cdbb;margin:10px 0 0}
+sub{font-size:.68em}
+.ov{display:inline-block;border-top:1.6px solid currentColor;line-height:1.15}
+ol.st{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.st>li{counter-increment:s;position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px 14px 58px}
+.st>li::before{content:counter(s);position:absolute;left:14px;top:14px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 14px 'IBM Plex Mono',monospace;background:var(--line)}
+.st b.t{display:block;font:700 18px 'IBM Plex Sans Condensed',sans-serif;margin-bottom:4px}
+.st p{margin:4px 0 0}
+.m{font:500 17px/1.8 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.g{color:var(--gold);font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font:500 16px 'IBM Plex Mono',monospace;margin-top:6px}
+th,td{padding:5px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:14px;color:var(--mute)}
+.col td{border:0;padding:2px 7px;text-align:center;font-size:19px}
+.col td.l{text-align:right;font:500 13px 'IBM Plex Sans',sans-serif;color:var(--mute);padding-right:12px}
+.col tr.c td:not(.l){color:var(--gold);font-size:14px}
+.col tr.r td:not(.l){border-top:2px solid var(--ink);font-weight:600}
+.bits{display:inline-flex;flex-wrap:wrap;gap:3px;font:600 16px 'IBM Plex Mono',monospace}
+.bits span{padding:3px 7px;border-radius:6px}
+.bs{background:color-mix(in srgb,#e8613c 25%,transparent)}.be{background:color-mix(in srgb,#14a38b 25%,transparent)}.bm{background:color-mix(in srgb,#e0a800 25%,transparent)}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.warn{color:var(--bad);font-weight:600}
+.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.cards3 .c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.cards3 .v{font:600 20px 'IBM Plex Mono',monospace;overflow-wrap:anywhere;margin:4px 0}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<a href="index.html" style="display:inline-flex;align-items:center;min-height:44px;color:#cfe3d7;font-weight:600;text-decoration:none;margin:-6px 0 6px">← Volver al inicio</a>
+<h1>Sistemas de numeración</h1>
+<p>Conversiones entre bases, cuentas en binario, octal y hexadecimal, complementos, enteros con signo y punto flotante IEEE 754. Cada resultado viene con la cuenta hecha como en la carpeta.</p>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+<div class="inp" id="inp"></div>
+</div></header>
+<main class="band"><div class="wrap"><ol class="st" id="steps"></ol><div id="extra"></div></div></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DIG='0123456789ABCDEF',BASES=[2,8,10,16];
+const TABS=[['conv','Conversor entre bases'],['ops','Sumas y restas'],['comp','Complementos'],['ca2','Operar en complemento a 2'],['ent','Enteros con signo'],['ieee','IEEE 754']];
+const ST={tab:'conv',
+ conv:{x:'218,25',from:10,to:2,k:8},
+ ops:{a:'25037',b:'17060',base:8,op:'-'},
+ comp:{x:'10101',base:2,n:6},
+ ca2:{a:'35',ab:10,b:'66',bb:8,op:'A-B',n:7,out:16},
+ ent:{x:'-25',n:8,bits:'11100111'},
+ ieee:{dir:'d2i',x:'-57,23',base:10,prec:32,k:'',hex:'C2648000'}};
+const opLab=o=>o.replace(/-/g,' − ').replace('+',' + ').replace(/^ − /,'−');
+const sb=(s,b)=>`${s}<sub>${b}</sub>`;
+const fmt=(i,f)=>f?`${i},${f}`:i;
+
+/* --- utilidades con BigInt --- */
+function parseNum(str,base){let s=String(str).trim().toUpperCase().replace(/\s+/g,'').replace('.',',');let neg=false;
+ if(s.startsWith('-')){neg=true;s=s.slice(1)}else if(s.startsWith('+'))s=s.slice(1);
+ if(!s)throw new Error('Escribí un número.');const parts=s.split(',');if(parts.length>2)throw new Error('Hay más de una coma.');
+ let[i,f='']=parts;if(!i)i='0';
+ for(const c of i+f){const d=DIG.indexOf(c);if(d<0||d>=base)throw new Error(`"${c}" no es un dígito válido en base ${base}${base<16?` (van del 0 al ${DIG[base-1]})`:''}.`)}
+ i=i.replace(/^0+(?=.)/,'');f=f.replace(/0+$/,'');return{neg,i,f}}
+const toBig=(digs,base)=>{let v=0n;const B=BigInt(base);for(const c of digs)v=v*B+BigInt(DIG.indexOf(c));return v};
+const bigTo=(v,base)=>{if(v==0n)return'0';const B=BigInt(base);let s='';while(v>0n){s=DIG[Number(v%B)]+s;v/=B}return s};
+function fracDec(p,q,max=30){let s='';for(let k=0;k<max&&p>0n;k++){p*=10n;s+=String(p/q);p%=q}return{s,exact:p==0n}}
+function fracToBase(p,q,base,k){const B=BigInt(base),rows=[];let s='';for(let j=0;j<k&&p>0n;j++){const before=[p,q];p*=B;const d=p/q;p%=q;rows.push({a:before,d:Number(d),r:[p,q]});s+=DIG[Number(d)]}return{s,rows,exact:p==0n}}
+const decOfFrac=(p,q,max=12)=>{const r=fracDec(p,q,max);return'0,'+(r.s||'0')+(r.exact?'':'…')};
+
+/* --- pestaña: conversor --- */
+function conv(){const C=ST.conv,{from:fb,to:tb}=C,k=Math.max(1,Math.min(40,C.k|0)),N=parseNum(C.x,fb),L=[],sg=N.neg?'−':'';
+ const add=(t,h)=>L.push(`<li><b class="t">${t}</b>${h}</li>`);
+ let ri='',rf='',inexact=false;
+ const groupInfo={8:3,16:4};
+ if(fb==tb){ri=N.i;rf=N.f;add('Misma base','No hay nada que convertir.')}
+ else if(fb==10){const I=BigInt(N.i);
+  // divisiones sucesivas
+  if(I==0n)add('Parte entera','La parte entera es 0.');else{let v=I,rows=[];while(v>0n){rows.push([v,v/BigInt(tb),v%BigInt(tb)]);v/=BigInt(tb)}ri=bigTo(I,tb);
+   add('Parte entera: divisiones sucesivas',`<p>Se divide por ${tb} hasta que el cociente sea 0. Los restos, leídos de abajo hacia arriba, forman el número.</p><div class="scroll"><table><thead><tr><th>Dividendo</th><th>÷ ${tb}</th><th>Cociente</th><th>Resto</th></tr></thead><tbody>${rows.map(([a,q,r])=>`<tr><td>${a}</td><td></td><td>${q}</td><td class="g">${r}${tb==16&&r>9n?` = ${DIG[Number(r)]}`:''}</td></tr>`).join('')}</tbody></table></div><p class="m">Restos de abajo hacia arriba: ${sb(ri,tb)}</p>`)}
+  if(N.f){const q=10n**BigInt(N.f.length),p=BigInt(N.f),r=fracToBase(p,q,tb,k);rf=r.s;inexact=!r.exact;
+   add('Parte fraccionaria: multiplicaciones sucesivas',`<p>Se multiplica la fracción por ${tb}. La parte entera de cada resultado es el próximo dígito y se sigue con la fracción que queda${r.exact?' hasta que dé 0':`, acá hasta ${k} dígitos`}.</p><div class="scroll"><table><thead><tr><th>Fracción</th><th>× ${tb}</th><th>Resultado</th><th>Dígito</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td>${decOfFrac(...x.a)}</td><td></td><td>${x.d},${decOfFrac(...x.r).slice(2)}</td><td class="g">${DIG[x.d]}</td></tr>`).join('')}</tbody></table></div><p class="m">Dígitos de arriba hacia abajo: 0,${rf}${r.exact?'':'… (la fracción no termina: se corta)'}</p>`)}}
+ else if(tb==10){const B=BigInt(fb),I=toBig(N.i,fb);ri=String(I);
+  const terms=[...N.i].map((c,j)=>`${DIG.indexOf(c)}×${fb}<sup>${N.i.length-1-j}</sup>`),vals=[...N.i].map((c,j)=>BigInt(DIG.indexOf(c))*B**BigInt(N.i.length-1-j));
+  add('Parte entera: suma de potencias',`<p>Cada dígito se multiplica por la base elevada a su posición (empezando en 0 a la izquierda de la coma).</p><p class="m">${terms.join(' + ')}<br>= ${vals.join(' + ')}<br>= <span class="g">${I}</span></p>`);
+  if(N.f){const q=B**BigInt(N.f.length),p=toBig(N.f,fb),d=fracDec(p,q,40);rf=d.s;
+   add('Parte fraccionaria: potencias negativas',`<p class="m">${[...N.f].map((c,j)=>`${DIG.indexOf(c)}×${fb}<sup>−${j+1}</sup>`).join(' + ')}<br>= ${[...N.f].map((c,j)=>`${DIG.indexOf(c)}/${B**BigInt(j+1)}`).join(' + ')}<br>= <span class="g">0,${rf}</span></p>`)}}
+ else if(fb==2&&groupInfo[tb]){const g=groupInfo[tb],ip=N.i.padStart(Math.ceil(N.i.length/g)*g,'0'),fp=N.f.padEnd(Math.ceil(N.f.length/g)*g,'0');
+  const gi=ip.match(new RegExp(`.{${g}}`,'g')),gf=fp?fp.match(new RegExp(`.{${g}}`,'g')):[];ri=gi.map(x=>DIG[parseInt(x,2)]).join('').replace(/^0+(?=.)/,'');rf=gf.map(x=>DIG[parseInt(x,2)]).join('').replace(/0+$/,'');
+  add(`Agrupar de a ${g} bits`,`<p>Como ${tb} = 2<sup>${g}</sup>, cada grupo de ${g} bits es un dígito. Se agrupa desde la coma: hacia la izquierda en la parte entera y hacia la derecha en la fraccionaria, completando con ceros.</p><div class="scroll"><table><tbody><tr>${gi.map(x=>`<td>${x}</td>`).join('')}${gf.length?`<td>,</td>${gf.map(x=>`<td>${x}</td>`).join('')}`:''}</tr><tr>${gi.map(x=>`<td class="g">${DIG[parseInt(x,2)]}</td>`).join('')}${gf.length?`<td>,</td>${gf.map(x=>`<td class="g">${DIG[parseInt(x,2)]}</td>`).join('')}`:''}</tr></tbody></table></div>`)}
+ else if(tb==2&&groupInfo[fb]){const g=groupInfo[fb];ri=[...N.i].map(c=>DIG.indexOf(c).toString(2).padStart(g,'0')).join('').replace(/^0+(?=.)/,'');rf=[...N.f].map(c=>DIG.indexOf(c).toString(2).padStart(g,'0')).join('').replace(/0+$/,'');
+  add(`Cada dígito a ${g} bits`,`<p>Como ${fb} = 2<sup>${g}</sup>, cada dígito se reemplaza por sus ${g} bits.</p><div class="scroll"><table><tbody><tr>${[...N.i].map(c=>`<td>${c}</td>`).join('')}${N.f?`<td>,</td>${[...N.f].map(c=>`<td>${c}</td>`).join('')}`:''}</tr><tr>${[...N.i].map(c=>`<td class="g">${DIG.indexOf(c).toString(2).padStart(g,'0')}</td>`).join('')}${N.f?`<td>,</td>${[...N.f].map(c=>`<td class="g">${DIG.indexOf(c).toString(2).padStart(g,'0')}</td>`).join('')}`:''}</tr></tbody></table></div>`)}
+ else{const g1=groupInfo[fb],g2=groupInfo[tb];const bi=[...N.i].map(c=>DIG.indexOf(c).toString(2).padStart(g1,'0')).join(''),bf=[...N.f].map(c=>DIG.indexOf(c).toString(2).padStart(g1,'0')).join('');
+  add(`Paso 1: de base ${fb} a binario`,`<p>Cada dígito se reemplaza por sus ${g1} bits.</p><p class="m">${[...N.i].map(c=>`${c}→${DIG.indexOf(c).toString(2).padStart(g1,'0')}`).join('  ')}${N.f?' , '+[...N.f].map(c=>`${c}→${DIG.indexOf(c).toString(2).padStart(g1,'0')}`).join('  '):''}<br>= ${sb(fmt(bi,bf),2)}</p>`);
+  const ip=bi.replace(/^0+(?=.)/,'').padStart(Math.ceil(bi.replace(/^0+(?=.)/,'').length/g2)*g2,'0'),fp=bf.padEnd(Math.ceil(bf.length/g2)*g2,'0');
+  const gi=ip.match(new RegExp(`.{${g2}}`,'g')),gf=fp?fp.match(new RegExp(`.{${g2}}`,'g')):[];ri=gi.map(x=>DIG[parseInt(x,2)]).join('').replace(/^0+(?=.)/,'');rf=gf.map(x=>DIG[parseInt(x,2)]).join('').replace(/0+$/,'');
+  add(`Paso 2: de binario a base ${tb}`,`<p>Se reagrupa de a ${g2} bits desde la coma.</p><p class="m">${gi.join(' ')}${gf.length?' , '+gf.join(' '):''}<br>= ${gi.map(x=>DIG[parseInt(x,2)]).join(' ')}${gf.length?' , '+gf.map(x=>DIG[parseInt(x,2)]).join(' '):''}</p>`)}
+ // anterior y posterior (enteros)
+ ri=ri||'0';
+ let extra='';if(!N.f){const v=toBig(N.i,fb);extra=`<p class="note" style="color:#a9cdbb">Anterior y posterior en base ${fb}: ${v>0n?sb(bigTo(v-1n,fb),fb):'—'} · ${sb(N.i,fb)} · ${sb(bigTo(v+1n,fb),fb)}</p>`}
+ return{res:`${sg}${sb(fmt(N.i,N.f),fb)} = ${sg}${sb(fmt(ri,rf),tb)}${inexact?'…':''}`,sub:inexact?`La fracción no termina en base ${tb}: se muestran ${k} dígitos (truncado).`:'',L,extra}}
+
+/* --- pestaña: sumas y restas --- */
+function ops(){const O=ST.ops,b=O.base,A=parseNum(O.a,b),B=parseNum(O.b,b);if(A.neg||B.neg||A.f||B.f)throw new Error('Usá números enteros sin signo (la resta directa se hace con el mayor arriba).');
+ const va=toBig(A.i,b),vb=toBig(B.i,b),L=[],add=(t,h)=>L.push(`<li><b class="t">${t}</b>${h}</li>`);let top=A.i,bot=B.i,neg=false;
+ if(O.op=='-'&&vb>va){top=B.i;bot=A.i;neg=true}
+ const n=Math.max(top.length,bot.length)+(O.op=='+'?1:0),ta=top.padStart(n,'0'),tbb=bot.padStart(n,'0');let carry=0;const res=[],car=Array(n+1).fill(''),lines=[];
+ for(let j=n-1;j>=0;j--){const x=DIG.indexOf(ta[j]),y=DIG.indexOf(tbb[j]);
+  if(O.op=='+'){const s=x+y+carry,d=s%b,c=Math.floor(s/b);if(x||y||carry)lines.push(`${ta[j]} + ${tbb[j]}${carry?' + 1':''} = ${s}${b==10?'':' (decimal)'}${c?` = ${c}·${b} + ${d} → escribo ${DIG[d]} y llevo ${c}`:` → escribo ${DIG[d]}`}`);res.unshift(DIG[d]);carry=c;if(c)car[j-1+1]='1'}
+  else{let xx=x-carry,br=0;if(xx<y){xx+=b;br=1}const d=xx-y;lines.push(`${ta[j]}${carry?' − 1 (préstamo)':''} − ${tbb[j]}: ${br?`no alcanza, pido prestado ${b} → ${x-carry} + ${b} = ${xx}; `:''}${xx} − ${y} = ${d} → escribo ${DIG[d]}`);res.unshift(DIG[d]);carry=br;if(br)car[j]='−1'}}
+ const r=res.join('').replace(/^0+(?=.)/,''),vr=toBig(r,b);
+ const cols=k=>[...Array(n)].map((_,j)=>k[j]??'');
+ const crow=O.op=='+'?cols(car.slice(1).concat('')).map((c,j)=>car[j+1]?'1':''):cols(car).map(c=>c?'·':'');
+ add('Cuenta en columnas',`<div class="scroll"><table class="col"><tr class="c"><td class="l">${O.op=='+'?'acarreos':'préstamos'}</td><td></td>${O.op=='+'?[...Array(n)].map((_,j)=>`<td>${car[j]==='1'?'1':''}</td>`).join(''):[...Array(n)].map((_,j)=>`<td>${car[j]?'1':''}</td>`).join('')}</tr><tr><td class="l">${neg?'B':'A'}</td><td></td>${[...ta].map(c=>`<td>${c}</td>`).join('')}</tr><tr><td class="l">${neg?'A':'B'}</td><td>${O.op=='+'?'+':'−'}</td>${[...tbb].map(c=>`<td>${c}</td>`).join('')}</tr><tr class="r"><td class="l">resultado</td><td>${neg?'−':''}</td>${[...res].map(c=>`<td>${c}</td>`).join('')}</tr></table></div>`);
+ add('Columna por columna (de derecha a izquierda)',`<p class="m" style="font-size:15px">${lines.reverse().reverse().join('<br>')}</p>`);
+ if(neg)add('El sustraendo era mayor','<p>Como B es mayor que A, se resta B − A y al resultado se le pone signo negativo.</p>');
+ add('Comprobación en decimal',`<p class="m">${va} ${O.op=='+'?'+':'−'} ${vb} = ${O.op=='+'?va+vb:va-vb}${b!=10?` y ${neg?'−':''}${sb(r,b)} = ${neg?'−':''}${vr}`:''}</p>`);
+ return{res:`${sb(A.i,b)} ${O.op=='+'?'+':'−'} ${sb(B.i,b)} = ${neg?'−':''}${sb(r,b)}`,L}}
+
+/* --- pestaña: complementos --- */
+function comp(){const C=ST.comp,b=C.base,N=parseNum(C.x,b);if(N.neg||N.f)throw new Error('Escribí la magnitud como entero sin signo; el complemento representa al negativo.');const n=C.n|0;
+ if(N.i.length>n)throw new Error(`El número tiene ${N.i.length} dígitos y n = ${n}: hace falta un n mayor.`);
+ const L=[],add=(t,h)=>L.push(`<li><b class="t">${t}</b>${h}</li>`),pad=N.i.padStart(n,'0'),c1=[...pad].map(c=>DIG[b-1-DIG.indexOf(c)]).join(''),v=toBig(N.i,b),Bn=BigInt(b)**BigInt(n),c2=bigTo((Bn-v)%Bn,b).padStart(n,'0');
+ add(`Completar a n = ${n} dígitos`,`<p class="m">${sb(N.i,b)} → ${sb(pad,b)}</p>`);
+ add(`Complemento a la base menos uno (C<sub>${b}−1</sub> = C<sub>${b-1}</sub>)`,`<p>Cada dígito se reemplaza por (${b-1} − dígito)${b==2?', o sea, se invierten los bits':''}.</p><div class="scroll"><table><tbody><tr><td>${b==2?'':`${b-1} − `}</td>${[...pad].map(c=>`<td>${c}</td>`).join('')}</tr><tr><td>=</td>${[...c1].map(c=>`<td class="g">${c}</td>`).join('')}</tr></tbody></table></div>`);
+ add(`Complemento a la base (C<sub>${b}</sub>)`,`<p>Se suma 1 al complemento a la base menos uno. Es lo mismo que calcular ${b}<sup>${n}</sup> − N.</p><p class="m">${sb(c1,b)} + 1 = <span class="g">${sb(c2,b)}</span></p><p class="note">Verificación: ${b}<sup>${n}</sup> − ${v} = ${Bn} − ${v} = ${Bn-v} = ${sb(c2,b)}${v==0n?' (el complemento de 0 da 0 descartando el acarreo)':''}.</p>`);
+ return{res:`C<sub>${b}</sub> = ${sb(c2,b)} · C<sub>${b-1}</sub> = ${sb(c1,b)}`,sub:`Representaciones de −${sb(N.i,b)} con ${n} dígitos.`,L}}
+
+/* --- pestaña: operar en complemento a 2 --- */
+function ca2(){const C=ST.ca2,n=C.n|0;if(n<2||n>32)throw new Error('Usá n entre 2 y 32 bits.');
+ const A=parseNum(C.a,C.ab),B=parseNum(C.b,C.bb);if(A.f||B.f||A.neg||B.neg)throw new Error('Usá A y B enteros sin signo; el signo lo pone la operación.');
+ const va=toBig(A.i,C.ab),vb=toBig(B.i,C.bb),M=1n<<BigInt(n),L=[],add=(t,h)=>L.push(`<li><b class="t">${t}</b>${h}</li>`);
+ const sg={'A-B':[1n,-1n],'B-A':[-1n,1n],'-A-B':[-1n,-1n],'A+B':[1n,1n]}[C.op],x=sg[0]*va,y=sg[1]*vb,real=x+y,lo=-(M/2n),hi=M/2n-1n;
+ const bin=v=>bigTo(v,2).padStart(n,'0'),c2=v=>bin((M-v)%M),inv=s=>[...s].map(c=>c=='0'?'1':'0').join('');
+ if(va>hi||vb>hi)throw new Error(`Con n = ${n} bits los positivos llegan hasta ${hi}. A o B no entra: aumentá n.`);
+ add('Pasar los operandos a binario',`<p class="m">A = ${sb(A.i,C.ab)} = ${va}<sub>10</sub> = ${sb(bin(va),2)}<br>B = ${sb(B.i,C.bb)} = ${vb}<sub>10</sub> = ${sb(bin(vb),2)}</p><p class="note">Con n = ${n} bits el rango en complemento a 2 va de ${lo} a ${hi}.</p>`);
+ const opnd=(v,neg,name)=>neg?{s:c2(v),t:`−${name}: complemento a 2 de ${bin(v)} → invierto ${inv(bin(v))} + 1 = <span class="g">${c2(v)}</span>`}:{s:bin(v),t:`${name} = ${bin(v)} (positivo, queda igual)`};
+ const o1=opnd(va,sg[0]<0n,'A'),o2=opnd(vb,sg[1]<0n,'B');
+ add(`Representar ${opLab(C.op)} como suma`,`<p>La computadora no resta: suma el complemento a 2 del número que se resta.</p><p class="m">${o1.t}<br>${o2.t}</p>`);
+ const s=BigInt('0b'+o1.s)+BigInt('0b'+o2.s),carry=s>=M?1:0,r=bin(s%M);
+ let cs='';{let c=0;const a=o1.s,b2=o2.s,arr=[];for(let j=n-1;j>=0;j--){const t=+a[j]+ +b2[j]+c;c=t>1?1:0;arr.unshift(c)}cs=arr.slice(1).concat(['']).map(x=>x?'1':'').concat([]);cs=[arr[0]?'1':'',...arr.slice(1).map(x=>x?'1':'')]}
+ add('Sumar',`<div class="scroll"><table class="col"><tr class="c"><td class="l">acarreos</td><td></td>${[...Array(n)].map((_,j)=>`<td>${j<n-1&&+cs[j+1]?'1':''}</td>`).join('')}</tr><tr><td class="l"></td><td></td>${[...o1.s].map(c=>`<td>${c}</td>`).join('')}</tr><tr><td class="l"></td><td>+</td>${[...o2.s].map(c=>`<td>${c}</td>`).join('')}</tr><tr class="r"><td class="l">${carry?'<s>1</s> descartado':''}</td><td></td>${[...r].map(c=>`<td>${c}</td>`).join('')}</tr></table></div><p class="note">${carry?'El acarreo que sale del bit más significativo se descarta: el resultado tiene n bits.':'No hay acarreo fuera de los n bits.'}</p>`);
+ const ovf=real<lo||real>hi;
+ if(ovf)add('Desborde',`<p class="warn">El resultado real (${real}) no entra en ${n} bits (rango ${lo} a ${hi}): hay desborde y los ${n} bits no representan el resultado. Aumentá n.</p>`);
+ const neg=r[0]=='1',mag=neg?(M-BigInt('0b'+r))%M:BigInt('0b'+r),ob=C.out;
+ if(!ovf)add('Interpretar el signo',neg?`<p>El bit de signo es 1: <b>el resultado es negativo</b> y está en complemento a 2. Para saber su valor, hay que complementarlo:</p><p class="m">${r} → invierto ${inv(r)} + 1 = ${bin(mag)} = ${mag}<sub>10</sub></p>`:`<p>El bit de signo es 0: <b>el resultado es positivo</b> y se lee directo.</p><p class="m">${r} = ${mag}<sub>10</sub></p>`);
+ if(!ovf)add(`Expresar en base ${ob}`,`<p class="m">R = ${neg?'−':''}${mag}<sub>10</sub> = ${neg?'−':''}${sb(bigTo(mag,ob),ob)}</p><p class="note">Comprobación: ${sg[0]<0n?'−':''}${va} ${sg[1]<0n?'−':'+'} ${vb} = ${real}.</p>`);
+ return{res:ovf?`Desborde con n = ${n}`:`R = ${neg?'−':''}${sb(bigTo(mag,ob),ob)}`,sub:`${opLab(C.op)} con n = ${n} bits en complemento a 2 · resultado en ${n} bits: ${r}`,L}}
+
+/* --- pestaña: enteros con signo --- */
+function ent(){const E=ST.ent,n=E.n|0;if(n<2||n>32)throw new Error('Usá n entre 2 y 32 bits.');const t=E.x.trim();if(!/^[+-]?\d+$/.test(t))throw new Error('Escribí un entero decimal, por ejemplo −25.');
+ const v=BigInt(t),a=v<0n?-v:v,M=1n<<BigInt(n),L=[],add=(t,h)=>L.push(`<li><b class="t">${t}</b>${h}</li>`),mb=bigTo(a,2).padStart(n-1,'0'),inv=s=>[...s].map(c=>c=='0'?'1':'0').join('');
+ const smR=(M/2n)-1n,okSM=a<=smR,okC2=v>=-(M/2n)&&v<=smR;
+ add('Magnitud en binario',`<p class="m">|${v}| = ${a} = ${sb(bigTo(a,2),2)} → con ${n-1} bits de magnitud: ${mb.length>n-1?'<span class="warn">no entra</span>':mb}</p>`);
+ const sm=okSM?(v<0n?'1':'0')+mb:null,c1=okSM?(v<0n?inv('0'+mb):'0'+mb):null,c2=okC2?(v<0n?bigTo(M+v,2).padStart(n,'0'):bigTo(v,2).padStart(n,'0')):null;
+ add('Signo y magnitud',sm?`<p>El primer bit es el signo (0 positivo, 1 negativo) y el resto la magnitud.</p><p class="m"><span class="g">${sm[0]}</span> ${sm.slice(1)}</p>`:'<p class="warn">No entra en signo y magnitud con estos bits.</p>');
+ add('Complemento a 1 (C<sub>b−1</sub>)',c1?`<p>${v<0n?`Para el negativo se invierten todos los bits del positivo: ${'0'+mb} → `:'Los positivos se escriben igual que en signo y magnitud: '}<span class="g">${c1}</span></p>`:'<p class="warn">No entra en complemento a 1 con estos bits.</p>');
+ add('Complemento a 2 (C<sub>b</sub>)',c2?`<p>${v<0n?`Se suma 1 al complemento a 1: ${okSM?c1:'(C1)'} + 1 = `:'Los positivos se escriben igual: '}<span class="g">${c2}</span></p>`:'<p class="warn">No entra en complemento a 2 con estos bits.</p>');
+ // lectura de un patrón
+ const bs=E.bits.trim();let rd='';if(/^[01]+$/.test(bs)){const k=bs.length,Mk=1n<<BigInt(k),u=BigInt('0b'+bs),s=bs[0]=='1',mag=BigInt('0b'+(bs.slice(1)||'0'));
+  rd=`<div class="cards3" style="margin-top:12px"><div class="c">Sin signo<div class="v">${u}</div></div><div class="c">Signo y magnitud<div class="v">${s?'−':'+'}${mag}</div></div><div class="c">Complemento a 1<div class="v">${s?'−'+BigInt('0b'+inv(bs)):'+'+u}</div></div><div class="c">Complemento a 2<div class="v">${s?u-Mk:u}</div></div></div>`}
+ const rng=`<div class="cards3" style="margin-top:12px"><div class="c"><b>Signo y magnitud</b><div class="v">−${smR} a +${smR}</div><p class="note">Rango simétrico, pero tiene dos ceros: +0 y −0.</p></div><div class="c"><b>Complemento a 1</b><div class="v">−${smR} a +${smR}</div><p class="note">También tiene dos ceros.</p></div><div class="c"><b>Complemento a 2</b><div class="v">−${M/2n} a +${smR}</div><p class="note">Un solo cero, por eso alcanza un negativo más. Es el que usan las computadoras.</p></div></div>`;
+ L.push(`<li><b class="t">Rangos con n = ${n} bits</b>${rng}</li>`);
+ L.push(`<li><b class="t">Leer un patrón de bits</b><p>Los mismos bits significan distinto según la representación. Probá uno:</p><div class="row" style="margin-top:6px"><label class="fld"><span style="color:var(--mute)">Bits</span><input id="ebits" value="${esc(E.bits)}" inputmode="numeric" style="background:var(--card);color:var(--ink);border-color:var(--line);width:220px"></label></div>${rd||'<p class="note">Escribí solo ceros y unos.</p>'}</li>`);
+ return{res:`${v} con ${n} bits`,sub:`Signo y magnitud: ${sm||'no entra'} · C1: ${c1||'no entra'} · C2: ${c2||'no entra'}`,L}}
+
+/* --- pestaña: IEEE 754 --- */
+function ieee(){const I=ST.ieee,P=I.prec==32?{e:8,m:23,b:127}:{e:11,m:52,b:1023},L=[],add=(t,h)=>L.push(`<li><b class="t">${t}</b>${h}</li>`);
+ const box=(s,e,m)=>`<div class="bits"><span class="bs">${s}</span><span class="be">${e}</span><span class="bm">${m}</span></div>`;
+ const toHex=bits=>bits.match(/.{4}/g).map(x=>DIG[parseInt(x,2)]).join('');
+ if(I.dir=='d2i'){const N=parseNum(I.x,I.base),S=N.neg?1:0;
+  add('Signo',`<p>${N.neg?'El número es negativo':'El número es positivo'}: <span class="g">S = ${S}</span>.</p>`);
+  let ip,fp,p=0n,q=1n,exact=true;
+  if(I.base==10){ip=bigTo(BigInt(N.i),2);if(N.f){q=10n**BigInt(N.f.length);p=BigInt(N.f)}}else{const B=BigInt(I.base);ip=bigTo(toBig(N.i,I.base),2);if(N.f){q=B**BigInt(N.f.length);p=toBig(N.f,I.base)}}
+  const intZero=ip=='0';let kk=I.k===''?null:Math.max(0,Math.min(60,+I.k|0));
+  // bits fraccionarios necesarios
+  let fbits='';if(p>0n){let pp=p,firstOne=intZero?-1:0,j=0;const lim=kk!==null?kk:200;
+   while(j<lim&&pp>0n){pp*=2n;const d=pp/q;pp%=q;fbits+=d;if(d==1n&&firstOne<0)firstOne=j;j++;if(kk===null&&((!intZero&&j>=P.m+1-ip.length+1)||(intZero&&firstOne>=0&&j-firstOne>P.m)))break}exact=pp==0n}
+  if(I.base!=2)add('Pasar a binario',`<p class="m">Parte entera: ${sb(N.i,I.base)} = ${sb(ip,2)}${N.f?`<br>Parte fraccionaria: 0,${N.f}<sub>${I.base}</sub> = 0,${fbits||'0'}${exact?'':'…'}<sub>2</sub>`:''}</p>${N.f?`<p class="note">${kk!==null?`Se calcularon ${kk} bits fraccionarios, como en las soluciones de la guía.`:exact?'La fracción termina.':'La fracción no termina: se calculan los bits que entran en la mantisa y el resto se corta.'} Las multiplicaciones sucesivas están en la pestaña Conversor.</p>`:''}`);
+  const all=ip+fbits,first=all.indexOf('1');
+  if(first<0){add('Caso especial',`<p>El número es 0: en IEEE 754 se representa con exponente y mantisa en cero.</p>`);const z='0'.repeat(P.e),zm='0'.repeat(P.m);return{res:box(S,z,zm),sub:`Hexadecimal: ${toHex(S+z+zm)}`,L,raw:true}}
+  const e=ip.length-1-first,mant=all.slice(first+1);
+  add('Normalizar',`<p>En IEEE 754 la coma se corre hasta que quede un solo 1 a su izquierda: 1,xxx × 2<sup>e</sup>.</p><p class="m">${sb(fmt(ip,fbits),2)} = 1,${mant||'0'} × 2<sup>${e}</sup></p><p class="note">${e>0?`La coma se corrió ${e} lugar${e>1?'es':''} a la izquierda: e = ${e}.`:e<0?`La coma se corrió ${-e} lugar${e<-1?'es':''} a la derecha: e = ${e}.`:'La coma ya estaba en su lugar: e = 0.'}</p>`);
+  const E=e+P.b;if(E<=0||E>=2**P.e-1){add('Fuera de rango',`<p class="warn">El exponente sesgado (${E}) no entra en ${P.e} bits normales: el número es demasiado ${E<=0?'chico (desnormalizado)':'grande (infinito)'} para este formato.</p>`);return{res:'Fuera de rango',L}}
+  const Eb=E.toString(2).padStart(P.e,'0');
+  add('Exponente en exceso',`<p>Al exponente se le suma el sesgo 2<sup>${P.e}−1</sup> − 1 = ${P.b}.</p><p class="m">${e} + ${P.b} = ${E}<sub>10</sub> = <span class="g">${sb(Eb,2)}</span></p>`);
+  const M=(mant+'0'.repeat(P.m)).slice(0,P.m),cut=mant.length>P.m;
+  add('Mantisa',`<p>Son los bits que quedan a la derecha de la coma (el 1 de la izquierda no se guarda: es el bit implícito). Se completa con ceros hasta ${P.m} bits${cut?' y lo que sobra se corta':''}.</p><p class="m" style="overflow-wrap:anywhere">${M}</p>`);
+  const bits=S+Eb+M;
+  add('Resultado',`${box(S,Eb,M)}<p class="note">Signo (1 bit) · exponente (${P.e} bits) · mantisa (${P.m} bits)</p><p class="m">Agrupando de a 4 bits: ${bits.match(/.{4}/g).join(' ')}<br>= <span class="g">${sb(toHex(bits),16)}</span></p>`);
+  return{res:`${sb(toHex(bits),16)}`,sub:`${N.neg?'−':''}${sb(fmt(N.i,N.f),I.base)} = ${N.neg?'−':''}1,${mant.slice(0,16)||'0'}${mant.length>16?'…':''} × 2<sup>${e}</sup>`,L}}
+ // IEEE -> decimal
+ let h=I.hex.replace(/\s+/g,'').toUpperCase(),bits;
+ if(/^[01]+$/.test(h)&&h.length==I.prec)bits=h;else{if(!/^[0-9A-F]+$/.test(h)||h.length!=I.prec/4)throw new Error(`Escribí ${I.prec/4} dígitos hexadecimales o ${I.prec} bits.`);bits=[...h].map(c=>DIG.indexOf(c).toString(2).padStart(4,'0')).join('')}
+ const S=bits[0],Eb=bits.slice(1,1+P.e),M=bits.slice(1+P.e),E=parseInt(Eb,2);
+ add('Separar los campos',`${box(S,Eb,M)}<p class="m">S = ${S} (${S=='1'?'negativo':'positivo'}) · E = ${Eb} = ${E} · M = ${M.replace(/0+$/,'')||'0'}</p>`);
+ if(E==0&&!/1/.test(M)){add('Caso especial','<p>Exponente y mantisa en cero: es el número 0.</p>');return{res:`${S=='1'?'−':''}0`,L}}
+ if(E==2**P.e-1){add('Caso especial',`<p>Exponente con todos unos: ${/1/.test(M)?'es NaN (no es un número)':'es infinito'}.</p>`);return{res:/1/.test(M)?'NaN':`${S=='1'?'−':'+'}∞`,L}}
+ if(E==0){add('Caso especial','<p>Exponente en cero con mantisa distinta de cero: es un número desnormalizado, fuera de lo que se ve en la materia.</p>');return{res:'Desnormalizado',L}}
+ const e=E-P.b,mt=M.replace(/0+$/,'');
+ add('Exponente real',`<p class="m">e = ${E} − ${P.b} = ${e}</p>`);
+ add('Armar el número normalizado',`<p>Se agrega el 1 implícito delante de la coma.</p><p class="m">${S=='1'?'−':''}1,${mt||'0'} × 2<sup>${e}</sup></p>`);
+ const all='1'+mt;let ip,fp;if(e>=0){const s=all.padEnd(e+1,'0');ip=s.slice(0,e+1);fp=s.slice(e+1)}else{ip='0';fp='0'.repeat(-e-1)+all}
+ add('Desnormalizar',`<p>La coma se corre ${Math.abs(e)} lugar${Math.abs(e)==1?'':'es'} a la ${e>=0?'derecha':'izquierda'}.</p><p class="m">${S=='1'?'−':''}${sb(fmt(ip,fp),2)}</p>`);
+ const iv=BigInt('0b'+ip),q=1n<<BigInt(fp.length),pv=fp?BigInt('0b'+fp):0n,d=fracDec(pv,q,30);
+ const dec=`${S=='1'?'−':''}${iv}${pv>0n?','+d.s+(d.exact?'':'…'):''}`;
+ add('Pasar a decimal',`<p class="m">${sb(ip,2)} = ${iv}${fp?`<br>0,${fp}<sub>2</sub> = ${pv>0n?'0,'+d.s+(d.exact?'':'…'):'0'}`:''}</p><p class="m">Resultado: <span class="g">${dec}</span></p>`);
+ return{res:dec,sub:`${sb(toHex(bits),16)} en ${I.prec==32?'simple':'doble'} precisión`,L}}
+
+/* --- interfaz --- */
+const bsel=(id,v)=>`<select id="${id}">${BASES.map(b=>`<option value="${b}"${b==v?' selected':''}>${b}</option>`).join('')}</select>`;
+function inputs(){const t=ST.tab;let h='',ex=[];
+ if(t=='conv'){const C=ST.conv;h=`<div class="row"><label class="fld grow"><span>Número (con coma para la parte fraccionaria)</span><input id="x" value="${esc(C.x)}" autocomplete="off" spellcheck="false"></label><label class="fld"><span>De base</span>${bsel('fb',C.from)}</label><label class="fld"><span>A base</span>${bsel('tb',C.to)}</label><label class="fld"><span>Dígitos fraccionarios</span><input id="k" type="number" min="1" max="40" value="${C.k}" style="width:110px"></label></div>`;
+  ex=[['218 → 2','218',10,2],['89 → 2','89',10,2],['110010₂ → 10','110010',2,10],['4845 → 16','4845',10,16],['FAD₁₆ → 10','FAD',16,10],['11010011₂ → 8','11010011',2,8],['2E0D₁₆ → 2','2E0D',16,2],['F9D₁₆ → 8','F9D',16,8],['0,25 → 2','0,25',10,2],['57,23 → 2','57,23',10,2]]}
+ if(t=='ops'){const O=ST.ops;h=`<div class="row"><label class="fld grow"><span>A</span><input id="oa" value="${esc(O.a)}" autocomplete="off"></label><div class="seg" id="oop"><button data-o="+" class="${O.op=='+'?'on':''}">+</button><button data-o="-" class="${O.op=='-'?'on':''}">−</button></div><label class="fld grow"><span>B</span><input id="ob" value="${esc(O.b)}" autocomplete="off"></label><label class="fld"><span>Base</span>${bsel('obase',O.base)}</label></div>`;
+  ex=[['25037₈ − 17060₈','25037','17060',8,'-'],['E0009₁₆ − ABCD₁₆','E0009','ABCD',16,'-'],['10111₂ + 1101₂','10111','1101',2,'+'],['7A9₁₆ + 3F8₁₆','7A9','3F8',16,'+']]}
+ if(t=='comp'){const C=ST.comp;h=`<div class="row"><label class="fld grow"><span>Magnitud del número negativo</span><input id="cx" value="${esc(C.x)}" autocomplete="off"></label><label class="fld"><span>Base</span>${bsel('cb',C.base)}</label><label class="fld"><span>n (dígitos)</span><input id="cn" type="number" min="1" max="40" value="${C.n}" style="width:100px"></label></div>`;
+  ex=[['10101₂, n=6','10101',2,6],['1010111₂, n=8','1010111',2,8],['11100011₂, n=9','11100011',2,9],['11001₂, n=6','11001',2,6],['375₈, n=4','375',8,4],['A3₁₆, n=3','A3',16,3]]}
+ if(t=='ca2'){const C=ST.ca2;h=`<div class="row"><label class="fld grow"><span>A</span><input id="aa" value="${esc(C.a)}" autocomplete="off"></label><label class="fld"><span>base de A</span>${bsel('aab',C.ab)}</label><label class="fld grow"><span>B</span><input id="ab" value="${esc(C.b)}" autocomplete="off"></label><label class="fld"><span>base de B</span>${bsel('abb',C.bb)}</label></div>
+  <div class="row" style="margin-top:10px"><div class="seg" id="aop">${['A-B','B-A','-A-B','A+B'].map(o=>`<button data-o="${o}" class="${o==C.op?'on':''}">${opLab(o)}</button>`).join('')}</div><label class="fld"><span>n (bits)</span><input id="an" type="number" min="2" max="32" value="${C.n}" style="width:100px"></label><label class="fld"><span>Resultado en base</span>${bsel('aout',C.out)}</label></div>`;
+  ex=[['I a) 35₁₀, 66₈, A−B, n=7, b16','35',10,'66',8,'A-B',7,16],['I b) B−A, n=7, b8','35',10,'66',8,'B-A',7,8],['I c) −A−B, n=8, b10','35',10,'66',8,'-A-B',8,10],['II a) 64₁₀, 47₈, A−B, n=8, b8','64',10,'47',8,'A-B',8,8],['IV a) B4₁₆, 160₁₀, A−B, n=9, b10','B4',16,'160',10,'A-B',9,10]]}
+ if(t=='ent'){const E=ST.ent;h=`<div class="row"><label class="fld grow"><span>Entero decimal</span><input id="ex" value="${esc(E.x)}" autocomplete="off" inputmode="numeric"></label><label class="fld"><span>n (bits)</span><input id="en" type="number" min="2" max="32" value="${E.n}" style="width:100px"></label></div>`;ex=[['−25, n=8','-25',8],['+25, n=8','25',8],['−128, n=8','-128',8],['−5, n=4','-5',4]]}
+ if(t=='ieee'){const I=ST.ieee;h=`<div class="row"><div class="seg" id="idir"><button data-d="d2i" class="${I.dir=='d2i'?'on':''}">Número → IEEE 754</button><button data-d="i2d" class="${I.dir=='i2d'?'on':''}">IEEE 754 → número</button></div><div class="seg" id="iprec"><button data-p="32" class="${I.prec==32?'on':''}">Simple (32)</button><button data-p="64" class="${I.prec==64?'on':''}">Doble (64)</button></div></div>`+
+  (I.dir=='d2i'?`<div class="row" style="margin-top:10px"><label class="fld grow"><span>Número</span><input id="ix" value="${esc(I.x)}" autocomplete="off"></label><label class="fld"><span>Base</span>${bsel('ib',I.base)}</label><label class="fld"><span>Bits fraccionarios</span><input id="ik" value="${esc(I.k)}" placeholder="todos" inputmode="numeric" style="width:120px"></label></div><p class="help">Dejá "Bits fraccionarios" vacío para calcular todos los que entran en la mantisa. En las soluciones de la guía se calculan pocos (por ejemplo 3): poné ese número para que coincida.</p>`:`<div class="row" style="margin-top:10px"><label class="fld grow"><span>Hexadecimal (${I.prec/4} dígitos) o ${I.prec} bits</span><input id="ih" value="${esc(I.hex)}" autocomplete="off" spellcheck="false"></label></div>`);
+  ex=I.dir=='d2i'?[['5777','5777',10,''],['−57,23 (3 bits)','-57,23',10,'3'],['347,2 (3 bits)','347,2',10,'3'],['−0,8899 (3 bits)','-0,8899',10,'3'],['3E03₁₆','3E03',16,''],['ABCD₁₆','ABCD',16,''],['0,1 exacto','0,1',10,'']]:[['C2648000','C2648000'],['45B48800','45B48800'],['40A9F480','40A9F480'],['3F800000','3F800000']]}
+ return{h,ex}}
+const EXH={conv:e=>{const C=ST.conv;C.x=e[1];C.from=e[2];C.to=e[3]},ops:e=>{const O=ST.ops;O.a=e[1];O.b=e[2];O.base=e[3];O.op=e[4]},comp:e=>{const C=ST.comp;C.x=e[1];C.base=e[2];C.n=e[3]},
+ ca2:e=>{const C=ST.ca2;[,C.a,C.ab,C.b,C.bb,C.op,C.n,C.out]=e},ent:e=>{ST.ent.x=e[1];ST.ent.n=e[2]},ieee:e=>{const I=ST.ieee;if(I.dir=='d2i'){I.x=e[1];I.base=e[2];I.k=e[3]}else I.hex=e[1]}};
+let EX=[];
+function renderInputs(){const{h,ex}=inputs();EX=ex;
+ $('#tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k==ST.tab}">${n}</button>`).join('');
+ $('#inp').innerHTML=h+`<div class="chips">${ex.map((e,i)=>`<button class="chip" data-ex="${i}">${esc(e[0])}</button>`).join('')}</div><p class="err" id="er" role="status"></p><div class="res" id="res"></div>`;
+ bind()}
+function renderOut(){let r;try{r=({conv,ops,comp,ca2,ent,ieee})[ST.tab]();$('#er').textContent=''}catch(e){$('#er').textContent=e.message;$('#res').innerHTML='';$('#steps').innerHTML='';$('#extra').innerHTML='';return}
+ $('#res').innerHTML=`${r.res}${r.sub?`<small>${r.sub}</small>`:''}`+(r.extra||'');$('#steps').innerHTML=r.L.join('');
+ const eb=$('#ebits');if(eb)eb.oninput=e=>{ST.ent.bits=e.target.value;const p=e.target.selectionStart;renderOut();const n=$('#ebits');n.focus();n.setSelectionRange(p,p)}}
+function bind(){const on=(id,ev,f)=>{const e=$(id);if(e)e.addEventListener(ev,f)};const T=ST[ST.tab];
+ const txt=(id,k,num)=>on(id,'input',e=>{T[k]=num?+e.target.value:e.target.value;renderOut()});const sel=(id,k)=>on(id,'change',e=>{T[k]=+e.target.value;renderOut()});
+ txt('#x','x');sel('#fb','from');sel('#tb','to');txt('#k','k',1);
+ txt('#oa','a');txt('#ob','b');sel('#obase','base');
+ txt('#cx','x');sel('#cb','base');txt('#cn','n',1);
+ txt('#aa','a');sel('#aab','ab');txt('#ab','b');sel('#abb','bb');txt('#an','n',1);sel('#aout','out');
+ txt('#ex','x');txt('#en','n',1);
+ txt('#ix','x');sel('#ib','base');txt('#ik','k');txt('#ih','hex');
+ document.querySelectorAll('#oop [data-o]').forEach(b=>b.onclick=()=>{T.op=b.dataset.o;renderInputs();renderOut()});
+ document.querySelectorAll('#aop [data-o]').forEach(b=>b.onclick=()=>{T.op=b.dataset.o;renderInputs();renderOut()});
+ document.querySelectorAll('#idir [data-d]').forEach(b=>b.onclick=()=>{T.dir=b.dataset.d;renderInputs();renderOut()});
+ document.querySelectorAll('#iprec [data-p]').forEach(b=>b.onclick=()=>{T.prec=+b.dataset.p;if(T.dir=='i2d'&&T.hex.length!=T.prec/4)T.hex=T.prec==32?'C2648000':'C04C9D70A3D70A3D';renderInputs();renderOut()});
+ document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{EXH[ST.tab](EX[+b.dataset.ex]);renderInputs();renderOut()})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ST.tab=b.dataset.tab;history.replaceState(null,'','#'+ST.tab);renderInputs();renderOut()}});
+const h0=location.hash.slice(1);if(TABS.some(([k])=>k==h0))ST.tab=h0;
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(([k])=>k==h)&&h!=ST.tab){ST.tab=h;renderInputs();renderOut()}});
+renderInputs();renderOut();
+}
+</script>
+</body>
+</html>

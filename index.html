@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratorio de Arquitectura de Computadoras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un índice de estudio claro y motivador, sin relleno
+   IDEA: el programa de la materia convertido en una placa con zócalos: los chips puestos son simuladores listos, los zócalos vacíos esperan temas
+   PICTURE: la barra de avance hecha de chips encendidos y apagados, y cada unidad como una fila de zócalos
+   COLOUR and TYPE: verde PCB de la serie, dorado para lo listo, contornos punteados para lo pendiente; Plex Sans Condensed, Plex Sans, Plex Mono
+   LAYOUT: cabecera verde con el avance; una sección por unidad (U1 a U6) con tarjetas de temas */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ea,#0d1411);--ink:light-dark(#13201a,#e4ede7);--mute:light-dark(#56655d,#9db0a5);--card:light-dark(#fff,#16211c);--line:light-dark(#cfd5c9,#2b3b33);--pcb:#0b3b2c;--silk:#e8f1ea;--hi:#ffc93c;--acc:light-dark(#0b3b2c,#8fd3b4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:16px;scroll-behavior:smooth}
+.band{padding:clamp(22px,4vw,48px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:auto}
+header{background:var(--pcb);color:var(--silk);background-image:radial-gradient(#ffffff14 1px,transparent 1.6px);background-size:18px 18px}
+.kick{margin:0 0 8px;color:#a9cdbb;font-weight:500}
+h1{font:700 clamp(32px,5.5vw,52px)/1.05 'IBM Plex Sans Condensed',sans-serif;margin:0 0 12px;text-wrap:balance;max-width:20ch}
+header p.lead{margin:0;max-width:60ch;color:#cfe3d7;font-size:17px}
+.prog{margin-top:26px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pin{width:26px;height:34px;border-radius:5px;border:1.5px dashed #5f9c84;position:relative}
+.pin.on{background:var(--hi);border:1.5px solid #fff3c4;box-shadow:0 0 10px #ffc93c66}
+.pin::before,.pin::after{content:'';position:absolute;left:5px;right:5px;height:3px;background:#5f9c84;border-radius:2px}
+.pin::before{top:-5px}.pin::after{bottom:-5px}.pin.on::before,.pin.on::after{background:var(--hi)}
+.prog b{margin-left:12px;font:600 18px 'IBM Plex Mono',monospace;color:#fff}
+.prog span{color:#cfe3d7;font-size:15px}
+.toc{display:flex;gap:6px;margin-top:22px;overflow-x:auto;padding-bottom:2px}
+.toc a{flex:none;color:#cfe3d7;font-weight:500;padding:8px 12px;border-radius:10px;text-decoration:none;border:1px solid #2f6b55;min-height:44px;display:flex;align-items:center}
+.toc a:hover{background:#ffffff14}
+a:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.unit{padding-top:6px}
+.uh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:6px}
+.uh h2{font:700 clamp(24px,3vw,32px)/1.15 'IBM Plex Sans Condensed',sans-serif;margin:0}
+.uh .n{font:600 15px 'IBM Plex Mono',monospace;color:var(--bg);background:var(--acc);padding:2px 10px;border-radius:8px}
+.uh small{color:var(--mute);font-size:15px}
+.unit p.d{margin:0 0 16px;color:var(--mute);max-width:72ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.c{border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.c h3{font:700 19px/1.2 'IBM Plex Sans Condensed',sans-serif;margin:0}
+.c p{margin:0;font-size:15px}
+.c.ok{background:var(--pcb);color:var(--silk);text-decoration:none;border:1px solid #2f6b55;transition:transform .2s}
+.c.ok:hover{transform:translateY(-2px)}
+.c.ok p{color:#cfe3d7}.c.ok .go{margin-top:auto;padding-top:6px;color:var(--hi);font-weight:600}
+.c.ok .tag{align-self:flex-start;font:600 12px 'IBM Plex Sans',sans-serif;background:var(--hi);color:#2b1f00;padding:2px 9px;border-radius:99px}
+.c.todo{border:1.5px dashed var(--line);color:var(--mute)}
+.c.todo h3{color:var(--ink)}
+.c.todo .tag{align-self:flex-start;font:600 12px 'IBM Plex Sans',sans-serif;border:1px solid var(--line);padding:1px 9px;border-radius:99px}
+footer{color:var(--mute);font-size:14px;padding:8px max(4vw,14px) 40px}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<p class="kick">UTN FRC · Arquitectura de Computadoras (ACO) · Final</p>
+<h1>Laboratorio de simuladores para el final de ACO</h1>
+<p class="lead">Herramientas interactivas para practicar cada unidad del programa. Las tarjetas sólidas ya funcionan; las punteadas son temas que se van a ir sumando.</p>
+<div class="prog" id="prog" aria-label="Avance"></div>
+<nav class="toc" id="toc" aria-label="Unidades"></nav>
+</div></header>
+<main id="units"></main>
+<footer><div class="wrap">Temas tomados de las guías teóricas y prácticas de la cátedra, ciclo 2026. Cada simulador es una página HTML independiente.</div></footer>
+<script>
+{
+/* Para sumar un tema nuevo: agregá un objeto a "items" de su unidad.
+   Con href (por ejemplo 'flipflops.html') aparece como listo; sin href queda como pendiente. */
+const UNITS=[
+{u:'U1',t:'Sistemas de numeración',d:'Bases numéricas, operaciones aritméticas, representación de números en la computadora y códigos.',items:[
+ {t:'Conversor entre bases',p:'Decimal, binario, octal y hexadecimal con el paso a paso de divisiones sucesivas, multiplicaciones, potencias y agrupación de bits.',href:'numeracion.html#conv'},
+ {t:'Sumas y restas en otras bases',p:'Operaciones en binario, octal y hexadecimal en columnas, con acarreos, préstamos y comprobación en decimal.',href:'numeracion.html#ops'},
+ {t:'Complementos y enteros con signo',p:'Complemento a la base y a la base menos uno, operaciones en complemento a 2 como en el práctico, y signo y magnitud.',href:'numeracion.html#comp'},
+ {t:'Punto flotante IEEE 754',p:'Normalización, exponente en exceso y mantisa en simple y doble precisión, de ida y de vuelta.',href:'numeracion.html#ieee'},
+ {t:'Códigos: BCD, Gray, ASCII y Hamming',p:'BCD natural, Aiken y exceso 3, sumas y restas en BCD con corrección, Gray, ASCII y Hamming de 7 bits.',href:'codigos.html'}]},
+{u:'U2',t:'Circuitos lógicos',d:'Álgebra de Boole, compuertas, minimización con Karnaugh y circuitos combinacionales y secuenciales.',items:[
+ {t:'Compuertas lógicas',p:'AND, OR, NOT, NAND, NOR, XOR y XNOR: tabla de verdad, versión con transistores CMOS y versión solo con NAND.',href:'compuertas.html'},
+ {t:'Minimización de funciones',p:'Desarrollo algebraico con la regla de cada paso, mapa de Karnaugh de hasta 4 variables e indiferentes.',href:'minimizacion.html'},
+ {t:'MUX, DEMUX, decodificadores y codificadores',p:'Circuitos combinacionales de base con simulación visual, ecuaciones, tabla de verdad y paso a paso.',href:'mux.html'},
+ {t:'Formas canónicas',p:'Desarrollo paso a paso desde una expresión hasta la suma de minitérminos y el producto de maxitérminos, con la regla de cada paso.',href:'minimizacion.html'},
+ {t:'Karnaugh con producto de sumas',p:'Agrupamiento de ceros en el mapa para obtener la forma mínima en producto de sumas (pestaña Mapa de Karnaugh).',href:'minimizacion.html'},
+ {t:'Sumadores y restadores',p:'Semisumador, sumador completo, semirrestador, restador completo y sumador-restador de 4 bits, con compuertas.',href:'aritmetica.html'},
+ {t:'Generador de paridad',p:'Cálculo y verificación del bit de paridad par e impar con una cadena de XOR, simulando errores.',href:'aritmetica.html#par'},
+ {t:'Flip-flops SR, JK, D y T',p:'Pulsos de reloj, tabla de funcionamiento, tabla de excitación, ecuación característica y diagrama de tiempos.',href:'secuenciales.html#ff'},
+ {t:'Contadores síncronos',p:'Diseño completo: ascendente, descendente o secuencia propia con JK, SR, D o T; tabla de transición, mapas y ecuaciones.',href:'secuenciales.html#cont'},
+ {t:'Registros de desplazamiento',p:'Registro de 4 bits en los cuatro modos: serie y paralelo, con recirculación y clear.',href:'secuenciales.html#reg'},
+ {t:'Reconocedores de secuencia',p:'Diagrama de estados editable con ejercicios de la guía, tabla de transición, mapas, ecuaciones y simulación.',href:'secuenciales.html#rec'}]},
+{u:'U3',t:'Arquitectura convencional y avanzada',d:'Von Neumann y Harvard, la CPU, el set de instrucciones, el ciclo de instrucción, CISC y RISC e interrupciones.',items:[
+ {t:'Máquina de Von Neumann',p:'CPU, memoria, E/S y buses: cómo viajan datos e instrucciones entre los componentes.'},
+ {t:'Ciclo de instrucción',p:'Búsqueda, decodificación y ejecución paso a paso, con los registros involucrados.'},
+ {t:'Set de instrucciones y direccionamiento',p:'Formatos de instrucción, cantidad de operandos y formas de ubicar los operandos.'},
+ {t:'CISC frente a RISC e interrupciones',p:'Comparación de ambas filosofías y el manejo de una interrupción.'}]},
+{u:'U4',t:'Programación en Assembler',d:'Registros del procesador Intel, modos de direccionamiento y estructura de un programa x86.',items:[
+ {t:'Registros y banderas',p:'Registros de propósito general, segmento, punteros e índice, y cómo cambian los flags.'},
+ {t:'Modos de direccionamiento',p:'Inmediato, directo, indirecto por registro, registro, implícito y con desplazamiento.'},
+ {t:'Mini emulador de instrucciones x86',p:'Ejecutar instrucciones básicas como MOV, ADD, SUB, CMP y JMP viendo registros y memoria.'}]},
+{u:'U5',t:'Memorias',d:'Organización y capacidad de la memoria principal, lectura y escritura, tipos de memoria y jerarquía.',items:[
+ {t:'Organización y capacidad de memoria',p:'Cálculo de líneas de dirección y datos, y armado de bancos de memoria.'},
+ {t:'Lectura y escritura en memoria',p:'El controlador de memoria, el bus de direcciones y datos y las señales de control.'},
+ {t:'Memoria caché y jerarquía',p:'Niveles L1, L2 y L3, aciertos y fallos, y la pirámide de jerarquía de memorias.'}]},
+{u:'U6',t:'Dispositivos de entrada y salida',d:'Monitores, interfaces hápticas, impresoras, discos rígidos, almacenamiento removible y óptico.',items:[
+ {t:'Tiempo de acceso a disco',p:'Cálculo del tiempo de búsqueda, latencia rotacional y transferencia a partir de las especificaciones.'},
+ {t:'Repaso de periféricos',p:'Tarjetas de repaso sobre monitores, impresoras y dispositivos de almacenamiento.'}]}];
+
+const all=UNITS.flatMap(u=>u.items),done=all.filter(i=>i.href).length;
+const $=s=>document.querySelector(s);
+$('#prog').innerHTML=all.map(i=>`<i class="pin${i.href?' on':''}" title="${i.t}"></i>`).join('')+`<b>${done}/${all.length}</b><span>temas con simulador</span>`;
+$('#toc').innerHTML=UNITS.map(u=>`<a href="#${u.u.toLowerCase()}">${u.u} · ${u.t}</a>`).join('');
+$('#units').innerHTML=UNITS.map(u=>{const k=u.items.filter(i=>i.href).length;
+ return `<section class="band unit" id="${u.u.toLowerCase()}"><div class="wrap"><div class="uh"><span class="n">${u.u}</span><h2>${u.t}</h2><small>${k?`${k} de ${u.items.length} listos`:'por desarrollar'}</small></div><p class="d">${u.d}</p><div class="cards">${
+ u.items.map(i=>i.href?`<a class="c ok" href="${i.href}"><span class="tag">Listo</span><h3>${i.t}</h3><p>${i.p}</p><span class="go">Abrir simulador →</span></a>`:`<div class="c todo"><span class="tag">Próximamente</span><h3>${i.t}</h3><p>${i.p}</p></div>`).join('')}</div></div></section>`}).join('');
+}
+</script>
+</body>
+</html>

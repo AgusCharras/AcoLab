@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minimización de funciones booleanas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: didáctico y preciso, la resolución prolija de un ejercicio de parcial
+   IDEA: la hoja de resolución al lado de la placa: cada paso con su regla, cada grupo con su color
+   PICTURE: el mapa de Karnaugh con los grupos de color y el desarrollo algebraico coloreado igual
+   COLOUR and TYPE: verde PCB de la serie, colores de grupo compartidos entre mapa y álgebra; Plex Sans Condensed, Plex Sans, Plex Mono
+   LAYOUT: cabecera verde con la carga de la función y el resultado; pestañas; reglas de Boole siempre a mano al costado */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ea,#0d1411);--ink:light-dark(#13201a,#e4ede7);--mute:light-dark(#56655d,#9db0a5);--card:light-dark(#fff,#16211c);--line:light-dark(#d9ddd3,#26352e);--pcb:#0b3b2c;--silk:#e8f1ea;--hi:#ffc93c;--hot:light-dark(#fff1c4,#3a3110);--acc:light-dark(#0b3b2c,#8fd3b4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:auto}
+header{background:var(--pcb);color:var(--silk);background-image:radial-gradient(#ffffff14 1px,transparent 1.6px);background-size:18px 18px}
+h1{font:700 clamp(30px,5vw,46px)/1.05 'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;text-wrap:balance}
+header>.wrap>p{margin:0 0 18px;max-width:64ch;color:#cfe3d7;font-size:17px}
+h2,h3{font-family:'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;line-height:1.15}
+h2{font-size:26px}h3{font-size:19px}
+.inp{background:#072a1f;border:1px solid #2f6b55;border-radius:18px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border:1.5px solid #5f9c84;border-radius:12px;overflow:hidden}
+.seg button{font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:6px 14px;border:0;background:transparent;color:var(--silk);cursor:pointer}
+.seg button+button{border-left:1.5px solid #5f9c84}
+.sg2{border-color:var(--line)}.sg2 button{color:var(--mute)}.sg2 button+button{border-left-color:var(--line)}.sg2 button.on{background:var(--acc);color:var(--bg)}.seg button.on{background:var(--silk);color:var(--pcb)}
+.fld{display:flex;flex-direction:column;gap:4px;flex:1 1 220px}
+.fld span{font-size:14px;color:#a9cdbb;font-weight:500}
+.fld input{font:500 17px 'IBM Plex Mono',monospace;min-height:48px;padding:8px 12px;border-radius:12px;border:1.5px solid #2f6b55;background:#0b3b2c;color:#fff;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font:500 14px 'IBM Plex Mono',monospace;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid #2f6b55;background:transparent;color:#cfe3d7;cursor:pointer}
+.chip:hover{background:#ffffff12}
+.pv{margin-top:10px;padding:10px 14px;border-radius:12px;background:#0b3b2c;border:1px dashed #5f9c84}.pv .ov{margin:0 2px;border-top-width:2px}.pv>span{display:block;font-size:13px;color:#a9cdbb;font-weight:500}.pv>div{font:600 clamp(18px,2.6vw,24px)/2 'IBM Plex Mono',monospace;color:#fff;overflow-wrap:anywhere}
+.help{font-size:14px;color:#a9cdbb;margin:10px 0 0}
+.err{color:#ffb4a6;font-weight:600;margin:8px 0 0;min-height:1.4em}
+.res{margin-top:16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+.res .f{font:600 clamp(22px,3.4vw,32px)/1.3 'IBM Plex Mono',monospace;color:#fff;overflow-wrap:anywhere}
+.res small{color:#cfe3d7;font-size:15px}
+button:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start}
+@media(max-width:1060px){.lay{grid-template-columns:minmax(0,1fr)}aside{order:-1}}
+.tabs{display:flex;gap:6px;border-bottom:2px solid var(--line);margin-bottom:18px;overflow-x:auto}
+.tabs button{flex:none;font:600 16px 'IBM Plex Sans',sans-serif;min-height:46px;padding:8px 16px;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;background:none;color:var(--mute);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px clamp(14px,2.5vw,22px)}
+.ctr{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.btn{font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:inherit;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--bg)}.btn:disabled{opacity:.4;cursor:default}
+ol.st{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.st li{counter-increment:s;position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px 14px 58px}
+.st li::before{content:counter(s);position:absolute;left:14px;top:14px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 14px 'IBM Plex Mono',monospace;background:var(--line)}
+.st li.now{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.st li.now::before{background:var(--acc);color:var(--bg)}
+.rn{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;margin-bottom:6px}
+.rn b{font:700 17px 'IBM Plex Sans Condensed',sans-serif}
+.rn code{font:500 14px 'IBM Plex Mono',monospace;color:var(--mute);background:color-mix(in srgb,var(--line) 60%,transparent);padding:1px 8px;border-radius:6px}
+.ex{font:500 17px/2 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.st p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.g{background:color-mix(in srgb,var(--c) 22%,transparent);border-bottom:3px solid var(--c);border-radius:6px;padding:2px 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.csum{display:grid;gap:10px;margin-bottom:22px}.csum div{display:flex;flex-direction:column}.csum span{font-size:14px;color:var(--mute);font-weight:600}.csum b{font:600 clamp(17px,2.4vw,21px) 'IBM Plex Mono',monospace;overflow-wrap:anywhere}.csum .note{margin:0}
+.sh{font-size:22px;margin:22px 0 12px}
+.d{border-bottom:2px dashed var(--mute)}
+.ov{display:inline-block;border-top:1.6px solid currentColor;line-height:1.15;padding-top:1px}
+sub{font-size:.72em}
+.km{display:grid;grid-template-columns:auto auto;width:max-content;margin:6px auto 0;font:600 16px 'IBM Plex Mono',monospace}
+.km .cn{display:flex;align-items:flex-end;justify-content:flex-end;padding:0 8px 6px 0;font-size:14px;color:var(--mute);white-space:nowrap}
+.km .ch,.km .rh{display:grid;color:var(--mute);font-size:14px;text-align:center}
+.km .ch div{padding-bottom:6px}.km .rh div{display:grid;place-items:center;padding-right:8px}
+.cells{position:relative;display:grid;border:2px solid var(--ink);border-radius:6px}
+.cell{width:var(--cs);height:var(--cs);border:1px solid var(--line);display:grid;place-items:center;position:relative;cursor:pointer;background:var(--card);font-size:20px}
+.cell small{position:absolute;left:5px;top:2px;font-size:11px;font-weight:500;color:var(--mute)}
+.cell.one{color:light-dark(#8a5a00,var(--hi))}.cell.x{color:var(--mute)}
+.cell:hover{background:var(--hot)}
+.gr{position:absolute;border:3px solid var(--c);border-radius:14px;background:color-mix(in srgb,var(--c) 14%,transparent);pointer-events:none;transition:opacity .3s}
+.gr.dim{opacity:.12}
+.kl{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.kl li{border-left:5px solid var(--c);padding:6px 12px;background:color-mix(in srgb,var(--c) 9%,transparent);border-radius:0 12px 12px 0}
+.kl li.dim{opacity:.4}
+.kgrid{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.kgrid{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font:500 15px 'IBM Plex Mono',monospace}
+th,td{padding:7px 12px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-family:'IBM Plex Sans',sans-serif;font-weight:600}
+.sep{border-left:2px solid var(--acc)}
+td.fv{cursor:pointer;font-weight:600}td.fv:hover{background:var(--hot)}
+tr.one{background:var(--hot)}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+aside .card{position:sticky;top:14px}
+details summary::after{content:"＋";margin-left:auto;font-size:22px;color:var(--mute)}details[open] summary::after{content:"−"}details summary::-webkit-details-marker{display:none}
+details summary{cursor:pointer;font:700 19px 'IBM Plex Sans Condensed',sans-serif;min-height:40px;display:flex;align-items:center}
+.rl{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.rl li{padding:6px 10px;border-radius:10px;border:1px solid transparent}
+.rl li.u{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.rl b{font-size:15px}.rl em{font-style:normal;font-size:12px;font-weight:600;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--acc);color:var(--bg)}
+.rl div{font:500 14px/1.75 'IBM Plex Mono',monospace;color:var(--mute)}
+.rl li.gh{font:700 13px 'IBM Plex Sans',sans-serif;color:var(--mute);padding:10px 10px 0;border:0;letter-spacing:.02em}
+.rl details{margin-top:4px}.rl details summary{font:600 13px 'IBM Plex Sans',sans-serif;min-height:30px;color:var(--acc)}.rl details summary::after{content:none}
+.rl details p{margin:4px 0 0;font:500 13px/1.8 'IBM Plex Mono',monospace}.rl details small{font-family:'IBM Plex Sans',sans-serif;color:var(--mute)}.rl .tip{display:block;margin-top:6px;font:500 13px/1.45 'IBM Plex Sans',sans-serif;color:var(--ink)}
+
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<a href="index.html" style="display:inline-flex;align-items:center;min-height:44px;color:#cfe3d7;font-weight:600;text-decoration:none;margin:-6px 0 6px">← Volver al inicio</a>
+<h1>Minimización de funciones booleanas</h1>
+<p>Cargá una función de hasta 4 variables y mirá cómo se simplifica: el desarrollo algebraico con la regla de cada paso, el mapa de Karnaugh y la tabla de verdad.</p>
+<div class="inp">
+<div class="row"><div class="seg" id="md" role="group" aria-label="Forma de cargar"><button data-m="ex">Expresión</button><button data-m="mt">Minitérminos</button></div>
+<div class="seg" id="nv" role="group" aria-label="Cantidad de variables"><button data-n="2">2 var.</button><button data-n="3">3 var.</button><button data-n="4">4 var.</button></div></div>
+<div class="row" id="rex" style="margin-top:12px"><label class="fld"><span>Función F (variables A, B, C, D)</span><input id="ex" autocomplete="off" spellcheck="false"></label></div>
+<div class="pv" id="pvw"><span>Así se ve en el papel</span><div id="pv"></div></div>
+<div class="row" id="rmt" style="margin-top:12px"><label class="fld"><span>Minitérminos donde F = 1: Σm(…)</span><input id="mt" autocomplete="off" inputmode="numeric"></label><label class="fld"><span>Indiferentes (opcional): d(…)</span><input id="dc" autocomplete="off" inputmode="numeric"></label></div>
+<p class="help" id="hp"></p>
+<div class="chips" id="exs"></div>
+<p class="err" id="er" role="status"></p>
+<div class="res"><span class="f" id="rf"></span><small id="rs"></small></div>
+</div>
+</div></header>
+
+<main class="band"><div class="wrap lay">
+<section>
+<div class="tabs" role="tablist"><button role="tab" data-t="canon">Formas canónicas</button><button role="tab" data-t="pasos">Minimización algebraica</button><button role="tab" data-t="kmap">Mapa de Karnaugh</button><button role="tab" data-t="tabla">Tabla de verdad</button></div>
+<div id="canon" role="tabpanel" hidden>
+<div class="card csum" id="csum"></div>
+<h2 class="sh">Suma de productos canónica (minitérminos)</h2>
+<ol class="st" id="cl1"></ol>
+<h2 class="sh">Producto de sumas canónico (maxitérminos)</h2>
+<ol class="st" id="cl2"></ol>
+</div>
+<div id="pasos" role="tabpanel" hidden>
+<div class="ctr"><button class="btn pri" id="sn"></button><button class="btn" id="sp">Anterior</button><button class="btn" id="sa">Ver todo</button></div>
+<ol class="st" id="sl"></ol>
+<p class="note">Cada vuelta de <b>distributiva → complemento → identidad</b> es la regla de adyacencia (X·Y + X·<span class="ov">Y</span> = X). Es lo mismo que hace un grupo del mapa de Karnaugh. Los colores coinciden con los grupos del mapa.</p>
+</div>
+<div id="kmap" role="tabpanel" hidden>
+<div class="row" style="margin-bottom:14px"><div class="seg sg2" id="kmd" role="group" aria-label="Qué agrupar"><button data-k="sop" class="on">Agrupar unos: suma de productos</button><button data-k="pos">Agrupar ceros: producto de sumas</button></div></div>
+<div class="kgrid"><div><div id="km"></div><p class="note" style="text-align:center">Tocá una casilla para cambiarla: 0 → 1 → X → 0.</p></div>
+<div><div class="ctr"><button class="btn pri" id="kn">Ver grupos de a uno</button><button class="btn" id="kp">Anterior</button><button class="btn" id="ka">Ver todos</button></div><div id="kt"></div><ul class="kl" id="kl"></ul>
+<p class="note">Reglas para agrupar: solo unos (o solo ceros, para producto de sumas) y X si ayudan, grupos rectangulares de 1, 2, 4, 8 o 16 casillas, lo más grandes posible y la menor cantidad de grupos. Los bordes se tocan: la primera y la última fila o columna son vecinas.</p></div></div>
+</div>
+<div id="tabla" role="tabpanel" hidden><div class="card"><div class="scroll"><table id="tt"></table></div><p class="note">Tocá un valor de F para cambiarlo (0 → 1 → X). X es una condición indiferente.</p></div></div>
+</section>
+<aside><div class="card"><details id="rd"><summary>Reglas de Boole</summary><ul class="rl" id="rl"></ul></details></div></aside>
+</div></main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const ov=s=>`<span class="ov">${s}</span>`;
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL=['#e0a800','#14a38b','#e8613c','#8b5cf6','#3b82f6','#db2777','#65a30d','#0891b2'];
+const ST={mode:'ex',ex:"(A·B' + (B·C)')·C'",n:4,mt:'0, 2, 5, 7, 8, 10, 13, 15',dc:'',names:null,tab:'canon',step:-1,kg:-1,km:'sop'};
+let N,NM,ONES,DCS,PR,SOL,TIES,STEPS,USED,ZER,PRP,SOLP;
+const pc=x=>{let c=0;while(x){c+=x&1;x>>=1}return c};
+const lits=p=>N-pc(p.x);
+const TS=t=>{const L=[];for(let i=0;i<N;i++){const b=1<<(N-1-i);if(t.x&b)continue;L.push(t.v&b?ov(NM[i]):NM[i])}return L.length>1?'('+L.join(' + ')+')':L.length?L[0]:'0'};
+const T=t=>{const L=[];for(let i=0;i<N;i++){const b=1<<(N-1-i);if(t.x&b)continue;L.push(t.v&b?NM[i]:ov(NM[i]))}return L.length?L.join('·'):'1'};
+
+function parse(src){const s=src.replace(/\s+/g,'');let i=0;const vars=new Set();
+ const pk=()=>s[i],err=m=>{throw new Error(m)},isU=c=>c!==undefined&&/[A-Da-d01(!~¬]/.test(c);
+ const or=()=>{const xs=[xr()];while(pk()=='+'||pk()=='|'){i++;xs.push(xr())}return xs.length>1?{t:'or',xs}:xs[0]};
+ const xr=()=>{let l=and();while(pk()=='^'||pk()=='⊕'){i++;l={t:'xor',a:l,b:and()}}return l};
+ const and=()=>{const xs=[un()];for(;;){const c=pk();if(c!==undefined&&'·*&.'.includes(c))i++;else if(!isU(c))break;xs.push(un())}return xs.length>1?{t:'and',xs}:xs[0]};
+ const un=()=>{const c=pk();if(c=='!'||c=='~'||c=='¬'){i++;return{t:'not',a:un()}}let p=prim();while(pk()=="'"||pk()=='’'){i++;p={t:'not',a:p}}return p};
+ const prim=()=>{const c=pk();if(c===undefined)err('La expresión termina antes de tiempo: falta algo después del último operador.');
+  if(c=='('){i++;const a=or();if(pk()!=')')err('Falta cerrar un paréntesis.');i++;return a}
+  if(c=='0'||c=='1'){i++;return{t:'c',v:+c}}
+  if(/[A-Da-d]/.test(c)){i++;const V=c.toUpperCase();vars.add(V);return{t:'v',n:V}}
+  err(`No entiendo el símbolo "${c}". Usá solo A, B, C, D, 0, 1 y los operadores.`)};
+ if(!s)err('Escribí una función.');const ast=or();if(i<s.length)err(`Sobra algo desde "${s.slice(i,i+6)}".`);
+ return{ast,f:e=>ev(ast,e),vars:[...vars].sort()}}
+function ev(n,e){switch(n.t){case 'v':return e[n.n];case 'c':return n.v;case 'not':return 1-ev(n.a,e);case 'xor':return ev(n.a,e)^ev(n.b,e);
+ case 'and':return n.xs.every(x=>ev(x,e))?1:0;case 'or':return n.xs.some(x=>ev(x,e))?1:0}}
+function pr(n,p=0,j='·'){let s,q;switch(n.t){case 'v':return n.n;case 'c':return ''+n.v;case 'not':return ov(pr(n.a,0,j));
+ case 'or':q=1;s=n.xs.map(x=>pr(x,1,j)).join(' + ');break;case 'xor':q=2;s=pr(n.a,2,j)+' ⊕ '+pr(n.b,3,j);break;case 'and':q=3;s=n.xs.map(x=>pr(x,3,j)).join(j);break}
+ return q<p?`(${s})`:s}
+function flat(n){if(n.t=='and'||n.t=='or'){const xs=[];n.xs.map(flat).forEach(x=>x.t==n.t?xs.push(...x.xs):xs.push(x));return xs.length>1?{t:n.t,xs}:xs[0]}
+ if(n.t=='not')return{t:'not',a:flat(n.a)};if(n.t=='xor')return{t:'xor',a:flat(n.a),b:flat(n.b)};return n}
+const has=(n,t)=>n.t==t||(n.xs||[]).some(x=>has(x,t))||(n.a?has(n.a,t):false)||(n.b?has(n.b,t):false);
+function rx(n){if(n.t=='xor'){const a=rx(n.a),b=rx(n.b);return{t:'or',xs:[{t:'and',xs:[a,{t:'not',a:b}]},{t:'and',xs:[{t:'not',a},b]}]}}
+ if(n.xs)return{t:n.t,xs:n.xs.map(rx)};if(n.t=='not')return{t:'not',a:rx(n.a)};return n}
+function pn(n,u){if(n.t=='not'){const a=n.a;if(a.t=='not'){u.dn=1;return a.a}
+  if(a.t=='and'||a.t=='or'){u.dm=1;return{t:a.t=='and'?'or':'and',xs:a.xs.map(x=>({t:'not',a:x}))}}
+  if(a.t=='c'){u.cc=1;return{t:'c',v:1-a.v}}return n}
+ if(n.xs)return{t:n.t,xs:n.xs.map(x=>pn(x,u))};return n}
+function dist(n,u){if(n.t=='or')return{t:'or',xs:n.xs.map(x=>dist(x,u))};
+ if(n.t=='and'){if(!n.xs.some(x=>x.t=='or'))return{t:'and',xs:n.xs.map(x=>dist(x,u))};u.d=1;let acc=[[]];
+  for(const x of n.xs){const o=x.t=='or'?x.xs:[x],nx=[];for(const a of acc)for(const y of o)nx.push([...a,y]);acc=nx;if(acc.length>256)throw new Error('larga')}
+  return{t:'or',xs:acc.map(xs=>xs.length>1?{t:'and',xs}:xs[0])}}
+ return n}
+const lit=l=>l.c!==undefined?''+l.c:l.neg?ov(l.n):l.n,prod=p=>p.length?p.map(lit).join('·'):'1',sumP=P=>P.length?P.map(prod).join(' + '):'0';
+const evP=P=>e=>P.some(p=>p.every(l=>l.c!==undefined?l.c:(l.neg?1-e[l.n]:e[l.n])))?1:0;
+function canonSOP(){const S=[],U=new Set();if(ST.mode!='ex'||!ST.ast)return{S,U};
+ const add=(k,n,f,e,p,chk)=>{S.push({n,f,e:'F = '+e,p,chk});k&&k.split(',').forEach(x=>U.add(x))};
+ const A0=ST.ast;add('','Función original','',esc(ST.ex),'La función tal como la escribiste.',e=>ev(A0,e));
+ try{let t=flat(A0);
+ if(has(t,'xor')){t=flat(rx(t));const s=t;add('xor','Definición de XOR',`X ⊕ Y = X·${ov('Y')} + ${ov('X')}·Y`,pr(s),'Cada ⊕ se reemplaza por su definición como suma de productos.',e=>ev(s,e))}
+ for(let k=0;k<40;k++){const u={},nx=flat(pn(t,u));if(!Object.keys(u).length)break;t=nx;const s=t;
+  add([u.dm&&'dm',u.dn&&'dn',u.cc&&'comp'].filter(Boolean).join(','),[u.dm&&'De Morgan',u.dn&&'Involución (doble negación)',u.cc&&'Complemento de constantes'].filter(Boolean).join(' y '),
+   [u.dm&&`${ov('X·Y')} = ${ov('X')} + ${ov('Y')} ; ${ov('X + Y')} = ${ov('X')}·${ov('Y')}`,u.dn&&`${ov(ov('X'))} = X`,u.cc&&`${ov('0')} = 1`].filter(Boolean).join(' ; '),pr(s),
+   u.dm?'La negación se mete adentro del paréntesis: el producto negado pasa a suma de negados y la suma negada pasa a producto de negados.':'Dos negaciones seguidas se cancelan.',e=>ev(s,e))}
+ for(let k=0;k<40;k++){const u={},nx=flat(dist(t,u));if(!u.d)break;t=nx;const s=t;add('dist','Distributiva','X·(Y + Z) = X·Y + X·Z',pr(s),'Se multiplica término a término para que quede una suma de productos.',e=>ev(s,e))}
+ let P=(t.t=='or'?t.xs:[t]).map(x=>(x.t=='and'?x.xs:[x]).map(f=>f.t=='v'?{n:f.n,neg:0}:f.t=='not'&&f.a.t=='v'?{n:f.a.n,neg:1}:{c:f.v}));
+ const key=P=>JSON.stringify(P),addP=(k,n,f,p)=>{const s=P.map(x=>x.slice());add(k,n,f,sumP(s),p,evP(s))};let o;
+ o=key(P);P=P.map(p=>p.some(l=>l.c===0)?[{c:0}]:p.filter(l=>l.c!==1));if(key(P)!=o)addP('ident,anul','Identidad y acotación','X·1 = X ; X·0 = 0','Las constantes se resuelven: multiplicar por 1 no cambia nada y multiplicar por 0 da 0.');
+ o=key(P);P=P.map(p=>p.filter((l,i)=>l.c!==undefined||p.findIndex(m=>m.n==l.n&&m.neg==l.neg)==i));if(key(P)!=o)addP('idem','Idempotencia','X·X = X','Una variable repetida dentro de un producto se escribe una sola vez.');
+ o=key(P);P=P.map(p=>p.some(l=>l.c===undefined&&p.some(m=>m.n==l.n&&m.neg!=l.neg))?[{c:0}]:p);if(key(P)!=o)addP('comp,anul','Inversión y acotación',`X·${ov('X')} = 0 ; X·0 = 0`,'Un producto que tiene una variable y su negada vale 0.');
+ if(P.some(p=>p[0]&&p[0].c===0)){P=P.filter(p=>!(p[0]&&p[0].c===0));addP('ident','Identidad','X + 0 = X','Los términos que valen 0 no suman nada y se borran.');
+  if(!P.length){S.push({n:'Resultado',f:'',e:'F = 0',p:'La función vale 0 siempre: no tiene minitérminos.',chk:()=>0});return{S,U}}}
+ if(P.length>1&&P.some(p=>!p.length)){P=[[]];addP('anul','Acotación','X + 1 = 1','Si un término vale 1, toda la suma vale 1.')}
+ o=key(P);P=P.filter((p,i)=>P.findIndex(q=>key(q.slice().sort((a,b)=>a.n<b.n?-1:1))==key(p.slice().sort((a,b)=>a.n<b.n?-1:1)))==i);if(key(P)!=o)addP('idem','Idempotencia','X + X = X','Los productos repetidos se escriben una sola vez.');
+ o=key(P);P=P.map(p=>p.slice().sort((a,b)=>NM.indexOf(a.n)-NM.indexOf(b.n)));const ord=key(P)!=o;
+ const miss=p=>NM.filter(v=>!p.some(l=>l.n==v));
+ if(P.some(p=>miss(p).length)){const s=P.map(x=>x.slice());
+  add('ident,comp'+(ord?',conm':''),'Identidad e inversión',`X = X·1 = X·(Y + ${ov('Y')})`,P.map(p=>{const m=miss(p);return (p.length?prod(p)+(m.length?'·':''):'')+m.map(v=>`(${v} + ${ov(v)})`).join('·')}).join(' + '),
+   `A cada producto le faltan variables: se multiplica por (V + ${ov('V')}), que vale 1, para que aparezcan todas${ord?'. También se ordenan las variables (conmutativa)':''}.`,evP(s));
+  P=P.flatMap(p=>{let acc=[p];miss(p).forEach(v=>{acc=acc.flatMap(q=>[[...q,{n:v,neg:0}],[...q,{n:v,neg:1}]])});return acc.map(q=>q.sort((a,b)=>NM.indexOf(a.n)-NM.indexOf(b.n)))});
+  if(P.length>600)throw new Error('larga');addP('dist','Distributiva','X·(Y + Z) = X·Y + X·Z','Al distribuir, cada producto se abre en minitérminos.')}
+ else if(ord)addP('conm','Conmutativa','X·Y = Y·X','Se ordenan las variables de cada producto.');
+ const idx=p=>p.reduce((s,l)=>s|(l.neg?0:1<<(N-1-NM.indexOf(l.n))),0),ms=P.map(idx),uq=[...new Set(ms)].sort((a,b)=>a-b);
+ if(uq.length<ms.length||uq.join()!=ms.join()){const dup=uq.length<ms.length;P=uq.map(m=>NM.map((v,j)=>({n:v,neg:(m>>(N-1-j))&1?0:1})));
+  addP(dup?'idem,conm':'conm',dup?'Idempotencia y conmutativa':'Conmutativa',dup?'X + X = X ; X + Y = Y + X':'X + Y = Y + X',dup?'Los minitérminos repetidos quedan una sola vez y se ordenan por su número.':'Se ordenan los minitérminos por su número.')}
+ S.push({n:'Resultado: forma canónica',f:'',e:'F = '+sumP(P),p:`Suma de minitérminos: F = Σm(${uq.join(', ')}). Cada término tiene todas las variables, negadas o no.`,chk:evP(P.map(x=>x.slice()))})}
+ catch(e){S.push({n:'Desarrollo muy largo',f:'',e:'F = Σm('+[...ONES].sort((a,b)=>a-b).join(', ')+')',p:'La expresión se abre en demasiados términos para mostrarla a mano. La forma canónica se obtiene directo de la tabla de verdad.'})}
+ return{S,U}}
+function canonPOS(){const Z=[...Array(1<<N).keys()].filter(m=>!ONES.has(m)&&!DCS.has(m)),mT=m=>T({v:m,x:0}),MT=m=>'('+NM.map((v,j)=>(m>>(N-1-j))&1?ov(v):v).join(' + ')+')';
+ if(!Z.length)return[{n:'Resultado',f:'',e:'F = 1',p:'F nunca vale 0, así que no tiene maxitérminos: el producto de sumas es 1.'}];
+ return[{n:'Complemento de la función',f:`${ov('F')} vale 1 donde F vale 0`,e:`${ov('F')} = `+Z.map(mT).join(' + '),p:`Se suman los minitérminos de los renglones donde F = 0: m${Z.join(', m')}.`},
+ {n:'Involución (doble negación)',f:`${ov(ov('X'))} = X`,e:`F = ${ov(ov('F'))} = `+ov(Z.map(mT).join(' + ')),p:'Negar dos veces no cambia nada, así que F es la negación de esa suma.'},
+ {n:'De Morgan',f:`${ov('X + Y')} = ${ov('X')}·${ov('Y')}`,e:'F = '+Z.map(m=>ov(mT(m))).join('·'),p:'La negación de una suma es el producto de las negaciones.'},
+ {n:'De Morgan e involución',f:`${ov('X·Y')} = ${ov('X')} + ${ov('Y')}`,e:'F = '+Z.map(MT).join('·'),p:`Cada minitérmino negado se convierte en una suma con todas las variables: el maxitérmino. Resultado: F = ΠM(${Z.join(', ')}).`}]}
+const stHTML=L=>L.map(s=>`<li><div class="rn"><b>${s.n}</b>${s.f?`<code>${s.f}</code>`:''}</div><div class="ex">${s.e}</div><p>${s.p}</p></li>`).join('');
+let CU=new Set();
+function renderC(){const C=canonSOP();CU=C.U;const on=[...ONES].sort((a,b)=>a-b),Z=[...Array(1<<N).keys()].filter(m=>!ONES.has(m)&&!DCS.has(m)),d=[...DCS].sort((a,b)=>a-b);
+ $('#csum').innerHTML=`<div><span>Suma de productos canónica</span><b>F = Σm(${on.join(', ')})${d.length?` + d(${d.join(', ')})`:''}</b></div><div><span>Producto de sumas canónico</span><b>F = ΠM(${Z.join(', ')})${d.length?` · D(${d.join(', ')})`:''}</b></div><p class="note">Las dos formas describen la misma función: los minitérminos son los renglones donde F = 1 y los maxitérminos los renglones donde F = 0.${d.length?' Las indiferentes se anotan aparte en las dos.':''}</p>`;
+ $('#cl1').innerHTML=C.S.length?stHTML(C.S):`<li><div class="rn"><b>Desde la tabla de verdad</b></div><div class="ex">F = ${on.length?on.map(m=>T({v:m,x:0})).join(' + '):'0'}</div><p>Cargaste minitérminos, así que la suma canónica sale directo. Pasá a "Expresión" para ver el desarrollo algebraico desde una función escrita.</p></li>`;
+ $('#cl2').innerHTML=stHTML(canonPOS())}
+
+function primes(ON=ONES,DC=DCS){let cur=new Map();[...ON,...DC].forEach(m=>cur.set(m+'|0',{v:m,x:0,ms:[m]}));const P=[];
+ while(cur.size){const nx=new Map(),used=new Set(),a=[...cur.values()];
+  for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i],q=a[j],d=p.v^q.v;
+   if(p.x==q.x&&pc(d)==1){const k=(p.v&~d)+'|'+(p.x|d);if(!nx.has(k))nx.set(k,{v:p.v&~d,x:p.x|d,ms:[...p.ms,...q.ms].sort((x,y)=>x-y)});used.add(p);used.add(q)}}
+  a.forEach(t=>{if(!used.has(t))P.push(t)});cur=nx}
+ return P.filter(p=>p.ms.some(m=>ON.has(m)))}
+function cover(PP=PR,ON=ONES){let best=null;const sols=new Set();
+ const rec=(ch,unc)=>{if(!unc.length){const c=[ch.length,ch.reduce((s,p)=>s+lits(p),0)],key=ch.map(p=>p.v+'|'+p.x).sort().join();
+   if(!best||c[0]<best.c[0]||(c[0]==best.c[0]&&c[1]<best.c[1])){best={s:ch,c};sols.clear();sols.add(key)}else if(c[0]==best.c[0]&&c[1]==best.c[1])sols.add(key);return}
+  if(best&&ch.length>=best.c[0])return;
+  let m=unc[0],op=null;for(const u of unc){const o=PP.filter(p=>p.ms.includes(u));if(!op||o.length<op.length){op=o;m=u}}
+  for(const p of op)rec([...ch,p],unc.filter(x=>!p.ms.includes(x)))};
+ rec([],[...ON]);return{s:best?best.s:[],ties:sols.size}}
+
+function compute(){$('#er').textContent='';
+ try{if(ST.mode=='ex'){const P=parse(ST.ex);ST.ast=P.ast;if(!P.vars.length)throw new Error('Usá al menos una variable (A, B, C o D).');
+   NM=P.vars;N=NM.length;ONES=new Set();DCS=new Set();
+   for(let m=0;m<1<<N;m++){const e={};NM.forEach((v,j)=>e[v]=(m>>(N-1-j))&1);if(P.f(e))ONES.add(m)}}
+  else{N=ST.n;NM=ST.names&&ST.names.length==N?ST.names:['A','B','C','D'].slice(0,N);
+   const pl=(s,lab)=>{const o=new Set();s.replace(/[Σmd()]/g,' ').split(/[\s,;]+/).filter(Boolean).forEach(x=>{
+     if(!/^\d+$/.test(x))throw new Error(`En ${lab} hay algo que no es un número: "${x}".`);const v=+x;
+     if(v>=1<<N)throw new Error(`En ${lab} aparece ${v}, pero con ${N} variables van del 0 al ${(1<<N)-1}.`);o.add(v)});return o};
+   ONES=pl(ST.mt,'los minitérminos');DCS=pl(ST.dc,'las indiferentes');
+   const both=[...DCS].filter(m=>ONES.has(m));both.forEach(m=>DCS.delete(m));
+   if(both.length)$('#er').textContent=`${both.join(', ')} estaba como minitérmino y como indiferente; lo tomo como minitérmino.`}}
+ catch(e){$('#er').textContent=e.message;return false}
+ PR=primes();const c=cover();
+ SOL=c.s.slice().sort((a,b)=>pc(b.x)-pc(a.x)||a.ms[0]-b.ms[0]);TIES=c.ties;
+ ZER=new Set([...Array(1<<N).keys()].filter(m=>!ONES.has(m)&&!DCS.has(m)));PRP=primes(ZER,DCS);SOLP=cover(PRP,ZER).s.slice().sort((a,b)=>pc(b.x)-pc(a.x)||a.ms[0]-b.ms[0]);
+ STEPS=derive();return true}
+
+const RU={ini:['Función original',''],canon:['Forma canónica','F = Σ minitérminos con F = 1'],dc:['Condiciones indiferentes','X puede valer 0 o 1'],idem:['Idempotencia','X = X + X'],
+ conm:['Conmutativa y asociativa','X + Y = Y + X'],dist:['Distributiva','X·Y + X·Z = X·(Y + Z)'],comp:['Inversión o complemento',`Y + ${ov('Y')} = 1`],ident:['Identidad','X·1 = X'],res:['Resultado','']};
+function derive(){const S=[],add=(r,e,p)=>S.push({r,e:'F = '+e,p});USED=new Set();
+ const can=[...ONES].sort((a,b)=>a-b),mT=m=>T({v:m,x:0});
+ if(ST.mode=='ex')add('ini',esc(ST.ex),'La función tal como la escribiste.');
+ if(!can.length){add('canon','0','Ningún renglón de la tabla de verdad da 1, así que F vale 0 siempre.');return S}
+ add('canon',can.map(mT).join(' + '),`Se suman los minitérminos donde F = 1: Σm(${can.join(', ')}). ${ST.mode=='ex'?'Para eso se evalúa la expresión en cada renglón de la tabla de verdad. ':''}Es el punto de partida estándar.`);
+ USED.add('canon');let line=can.map(mT);
+ const ud=[...new Set(SOL.flatMap(p=>p.ms))].filter(m=>DCS.has(m)).sort((a,b)=>a-b);
+ if(ud.length){line=line.concat(ud.map(m=>`<span class="d">${mT(m)}</span>`));add('dc',line.join(' + '),`Se suman las indiferentes d(${ud.join(', ')}) que sirven para agrandar grupos (subrayadas). Esas combinaciones nunca ocurren, así que no cambian la función.`);USED.add('dc')}
+ const cnt={};SOL.forEach(p=>p.ms.forEach(m=>cnt[m]=(cnt[m]||0)+1));
+ const dup=Object.keys(cnt).map(Number).filter(m=>cnt[m]>1).sort((a,b)=>a-b);
+ if(dup.length){const ex=[];dup.forEach(m=>{for(let k=1;k<cnt[m];k++)ex.push(mT(m))});add('idem',line.concat(ex).join(' + '),`Se repite ${dup.map(m=>'m'+m).join(', ')} porque se usa en más de un grupo. Sumar un término que ya está no cambia nada.`);USED.add('idem')}
+ const G=SOL.map((p,i)=>{const fr=[];for(let b=0;b<N;b++)if(p.x>>b&1)fr.push(1<<b);return{i,fr,t:p.ms.map(m=>({v:m,x:0}))}});
+ const wrapG=(g,html)=>`<span class="g" style="--c:${COL[g.i%8]}">${html}</span>`;
+ const vn=b=>NM[N-1-Math.log2(b)];
+ const R=Math.max(0,...G.map(g=>g.fr.length));
+ for(let r=0;r<R;r++){
+  const pairs=G.map(g=>{if(r>=g.fr.length)return null;const b=g.fr[r],mp=new Map();g.t.forEach(t=>{const k=t.v&~b;if(!mp.has(k))mp.set(k,[]);mp.get(k)[t.v&b?1:0]=t});return{b,ps:[...mp.values()]}});
+  const show=f=>G.map((g,gi)=>wrapG(g,pairs[gi]?pairs[gi].ps.map(pq=>f(pq,pairs[gi].b)).join(' + '):g.t.map(T).join(' + '))).join(' + ');
+  const who=G.map((g,gi)=>pairs[gi]?`${vn(pairs[gi].b)} en el grupo ${gi+1}`:null).filter(Boolean).join(', ');
+  add('conm',show(([a,b])=>`(${T(a)} + ${T(b)})`),r==0?`Se juntan los términos de cada grupo (cada color es un grupo del mapa) y dentro de cada grupo se arman pares que difieren en una sola variable: ${who}.`:`Se vuelven a armar pares que difieren en una sola variable: ${who}.`);
+  const X=(a,b)=>{const x=T({v:a.v,x:a.x|b});return x=='1'?'':x+'·'};
+  add('dist',show(([a],b)=>`${X(a,b)}(${ov(vn(b))} + ${vn(b)})`),'En cada par se saca factor común lo que comparten los dos términos.');
+  add('comp',show(([a],b)=>X(a,b)?X(a,b)+'1':'1'),`Una variable más su negada siempre da 1: ${[...new Set(pairs.filter(Boolean).map(p=>`${ov(vn(p.b))} + ${vn(p.b)} = 1`))].join(', ')}.`);
+  G.forEach((g,gi)=>{if(pairs[gi])g.t=pairs[gi].ps.map(([a])=>({v:a.v,x:a.x|pairs[gi].b}))});
+  add('ident',G.map(g=>wrapG(g,g.t.map(T).join(' + '))).join(' + '),`Multiplicar por 1 no cambia nada, así que se elimina ${who}.`);
+  ['conm','dist','comp','ident','adj'].forEach(x=>USED.add(x))}
+ const L=SOL.reduce((s,p)=>s+lits(p),0);
+ add('res',G.map(g=>wrapG(g,g.t.map(T).join(' + '))).join(' + '),R?`Expresión mínima en suma de productos: ${SOL.length} término${SOL.length>1?'s':''} y ${L} literal${L==1?'':'es'}, contra ${can.length} término${can.length>1?'s':''} y ${can.length*N} literales de la forma canónica.${TIES>1?' Hay otra solución igual de corta; esta es una de ellas.':''}`:'No hay minitérminos vecinos (que difieran en una sola variable), así que la forma canónica ya es la mínima.');
+ return S}
+
+function renderSteps(){const st=ST.step,L=STEPS.length;
+ $('#sl').innerHTML=STEPS.map((s,i)=>{if(st>=0&&i>st)return '';const[nm,fm]=RU[s.r];
+  return `<li class="${i==st?'now':''}"><div class="rn"><b>${nm}</b>${fm?`<code>${fm}</code>`:''}</div><div class="ex">${s.e}</div><p>${s.p}</p></li>`}).join('');
+ $('#sn').textContent=st<0?'Paso a paso':'Siguiente';$('#sn').disabled=st==L-1;$('#sp').disabled=st<=0;$('#sa').disabled=st<0}
+
+const GRAY={1:[0,1],2:[0,1,3,2]};
+function layout(){const rb=N>>1,cb=N-rb;return{rb,cb,ro:GRAY[rb]||[0],co:GRAY[cb]}}
+function segs(ix,len){ix=[...ix].sort((a,b)=>a-b);if(ix.length==len)return[[0,len-1,0,0]];const runs=[];
+ ix.forEach(i=>{const r=runs[runs.length-1];if(r&&r[1]==i-1)r[1]=i;else runs.push([i,i,0,0])});
+ if(runs.length==2&&runs[0][0]==0&&runs[1][1]==len-1){runs[0][2]=1;runs[1][3]=1}return runs}
+function renderK(){const PO=ST.km=='pos',GS=PO?SOLP:SOL,GP=PO?PRP:PR,GO=PO?ZER:ONES,TT=PO?TS:T;
+ document.querySelectorAll('#kmd button').forEach(b=>b.classList.toggle('on',b.dataset.k==ST.km));
+ const{rb,cb,ro,co}=layout(),R=ro.length,Cn=co.length,bits=(v,n)=>v.toString(2).padStart(n,'0');
+ const rn=rb?NM.slice(0,rb).join(''):'',cn=NM.slice(rb).join('');
+ const cs=`min(72px,calc((100vw - 150px) / ${Cn}))`;
+ let cells='';ro.forEach(r=>co.forEach(c=>{const m=(r<<cb)|c,v=ONES.has(m)?'1':DCS.has(m)?'X':'0';cells+=`<div class="cell ${v=='1'?(PO?'':'one'):v=='X'?'x':(PO?'one':'')}" data-m="${m}" tabindex="0" role="button" aria-label="m${m} vale ${v}, tocar para cambiar"><small>${m}</small>${v}</div>`}));
+ let ovl='';GS.forEach((p,gi)=>{const rs=new Set(),cl=new Set();ro.forEach((r,ri)=>co.forEach((c,ci)=>{const m=(r<<cb)|c;if((m&~p.x)==p.v){rs.add(ri);cl.add(ci)}}));
+  const ins=3+(gi%4)*4;
+  segs(rs,R).forEach(([r0,r1,ot,ob])=>segs(cl,Cn).forEach(([c0,c1,ol,or])=>{
+   const st=`--c:${COL[gi%8]};top:calc(${r0/R*100}% + ${ot?-3:ins}px);bottom:calc(${(R-1-r1)/R*100}% + ${ob?-3:ins}px);left:calc(${c0/Cn*100}% + ${ol?-3:ins}px);right:calc(${(Cn-1-c1)/Cn*100}% + ${or?-3:ins}px);${ot?'border-top:0;border-top-left-radius:0;border-top-right-radius:0;':''}${ob?'border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;':''}${ol?'border-left:0;border-top-left-radius:0;border-bottom-left-radius:0;':''}${or?'border-right:0;border-top-right-radius:0;border-bottom-right-radius:0;':''}`;
+   ovl+=`<div class="gr${ST.kg>=0&&ST.kg!=gi?' dim':''}" style="${st}"></div>`}))});
+ $('#km').innerHTML=`<div class="km" style="--cs:${cs}"><div class="cn">${rn?rn+' \\ ':''}${cn}</div><div class="ch" style="grid-template-columns:repeat(${Cn},var(--cs))">${co.map(c=>`<div>${bits(c,cb)}</div>`).join('')}</div><div class="rh" style="grid-template-rows:repeat(${R},var(--cs))">${ro.map(r=>`<div>${rb?bits(r,rb):''}</div>`).join('')}</div><div class="cells" style="grid-template-columns:repeat(${Cn},var(--cs))">${cells}${ovl}</div></div>`;
+ const ess=GS.map(p=>p.ms.some(m=>GO.has(m)&&GP.filter(q=>q.ms.includes(m)).length==1));
+ $('#kt').innerHTML=GS.length?`<h3>${GS.length} grupo${GS.length>1?'s':''} de ${PO?'ceros':'unos'}: F = ${GS.map((p,i)=>`<span class="g" style="--c:${COL[i%8]}">${TT(p)}</span>`).join(PO?'·':' + ')}</h3>`:(PO?'<h3>F = 1: no hay ceros para agrupar.</h3>':'<h3>F = 0: no hay unos para agrupar.</h3>');
+ $('#kl').innerHTML=GS.map((p,i)=>{const fr=[],fx=[];for(let j=0;j<N;j++){const b=1<<(N-1-j);if(p.x&b)fr.push(NM[j]);else fx.push(`${NM[j]} = ${p.v&b?1:0}`)}
+  return `<li class="${ST.kg>=0&&ST.kg!=i?'dim':''}" style="--c:${COL[i%8]}"><b>Grupo ${i+1}</b> de ${p.ms.length} casilla${p.ms.length>1?'s':''} (${p.ms.map(m=>(DCS.has(m)?'d':PO?'M':'m')+m).join(', ')})${ess[i]?', esencial':''}.<br>${fr.length?`Cambia${fr.length>1?'n':''} ${fr.join(' y ')}: se elimina${fr.length>1?'n':''}. `:'No cambia ninguna variable. '}${fx.length?(PO?`Quedan fijas ${fx.join(', ')}. En producto de sumas cada variable que vale 0 va sin negar y la que vale 1 va negada: <b>${TS(p)}</b>.`:`Quedan fijas ${fx.join(', ')}, así que el término es <b>${T(p)}</b>.`):(PO?'Ocupa todo el mapa: F = 0.':'Ocupa todo el mapa: F = 1.')}</li>`}).join('');
+ $('#kn').textContent=ST.kg<0?'Ver grupos de a uno':'Siguiente';$('#kn').disabled=ST.kg>=GS.length-1;$('#kp').disabled=ST.kg<=0;$('#ka').disabled=ST.kg<0}
+
+function renderT(){const rows=[];for(let m=0;m<1<<N;m++){const v=ONES.has(m)?'1':DCS.has(m)?'X':'0';
+  rows.push(`<tr class="${v=='1'?'one':''}"><td>${m}</td>${NM.map((_,j)=>`<td>${(m>>(N-1-j))&1}</td>`).join('')}<td class="sep fv" data-m="${m}" tabindex="0" role="button" aria-label="F en m${m} vale ${v}">${v}</td></tr>`)}
+ $('#tt').innerHTML=`<thead><tr><th>m</th>${NM.map(n=>`<th>${n}</th>`).join('')}<th class="sep">F</th></tr></thead><tbody>${rows.join('')}</tbody>`}
+
+const a_=ov('a'),b_=ov('b');
+const RL=[['g','Postulados'],
+ ['conm','Conmutativa',['a + b = b + a','a·b = b·a']],
+ ['ident','Identidad (elemento neutro)',['a + 0 = a','a·1 = a']],
+ ['dist','Distributiva',['a·(b + c) = a·b + a·c','a + b·c = (a + b)·(a + c)']],
+ ['comp','Inversión o complemento',[`a + ${a_} = 1`,`a·${a_} = 0`]],
+ ['g','Teoremas'],
+ ['dual','Dualidad',['Se cambian + por · y 0 por 1: la igualdad sigue valiendo']],
+ ['anul','Acotación',['a + 1 = 1','a·0 = 0']],
+ ['idem','Idempotencia',['a + a = a','a·a = a']],
+ ['abs','Absorción',['a + a·b = a','a·(a + b) = a'],'a + a·b = a·1 + a·b = a·(1 + b) = a·1 = a<br><small>identidad, distributiva, acotación, identidad</small>'],
+ ['asoc','Asociatividad',['a + (b + c) = (a + b) + c','a·(b·c) = (a·b)·c']],
+ ['dn','Involución (doble negación)',[`${ov(a_)} = a`]],
+ ['dm','De Morgan',[`${ov('a + b + c + …')} = ${a_}·${b_}·${ov('c')}·…`,`${ov('a·b·c·…')} = ${a_} + ${b_} + ${ov('c')} + …`]],
+ ['g','Derivadas (las que más aparecen al simplificar)'],
+ ['absd','Absorción derivada (o del complemento)',[`a + ${a_}·b = a + b`,`a·(${a_} + b) = a·b`,`${a_} + a·b = ${a_} + b`,`${a_}·(a + b) = ${a_}·b`],`a + ${a_}·b = (a + ${a_})·(a + b) = 1·(a + b) = a + b<br><small>distributiva de la suma, inversión, identidad</small><br>a·(${a_} + b) = a·${a_} + a·b = 0 + a·b = a·b<br><small>distributiva, inversión, identidad</small><br><span class="tip">Cuándo aparece: una variable sola se suma con un producto que tiene esa misma variable negada. La negada se borra.</span>`],
+ ['adj','Adyacencia (combinación)',[`a·b + a·${b_} = a`,`(a + b)·(a + ${b_}) = a`],`a·b + a·${b_} = a·(b + ${b_}) = a·1 = a<br><small>distributiva, inversión, identidad</small><br><span class="tip">Es lo que hace cada grupo del mapa de Karnaugh: la variable que cambia se elimina.</span>`],
+ ['cons','Consenso',[`a·b + ${a_}·c + b·c = a·b + ${a_}·c`,`(a + b)·(${a_} + c)·(b + c) = (a + b)·(${a_} + c)`],`b·c = b·c·(a + ${a_}) = a·b·c + ${a_}·b·c, y cada parte queda absorbida: a·b·c por a·b y ${a_}·b·c por ${a_}·c.<br><span class="tip">Cuándo aparece: dos términos tienen una variable y su negada (a y ${a_}); el término formado por "lo que les sobra" (b·c) está de más.</span>`],
+ ['trans','Transposición',[`(a + b)·(${a_} + c) = a·c + ${a_}·b`],`(a + b)·(${a_} + c) = a·${a_} + a·c + ${a_}·b + b·c = a·c + ${a_}·b + b·c = a·c + ${a_}·b<br><small>distributiva, inversión e identidad, consenso</small>`],
+ ['xor','O exclusiva (XOR y XNOR)',[`a ⊕ b = a·${b_} + ${a_}·b`,`${ov('a ⊕ b')} = a·b + ${a_}·${b_}`]]];
+function renderR(){const u=new Set([...USED,...CU]);if(u.has('conm'))u.add('asoc');
+ $('#rl').innerHTML=RL.map(([k,n,fs,demo])=>k=='g'?`<li class="gh">${n}</li>`:`<li class="${u.has(k)?'u':''}"><b>${n}</b>${u.has(k)?'<em>usada</em>':''}${fs.map(f=>`<div>${f}</div>`).join('')}${demo?`<details><summary>Demostración</summary><p>${demo}</p></details>`:''}</li>`).join('')}
+
+function renderIn(){$('#md').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m==ST.mode));
+ $('#nv').style.display=ST.mode=='mt'?'':'none';$('#nv').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n==ST.n));
+ $('#rex').style.display=$('#pvw').style.display=ST.mode=='ex'?'':'none';$('#rmt').style.display=ST.mode=='mt'?'':'none';
+ $('#hp').innerHTML=ST.mode=='ex'?"Usá <b>+</b> para OR, <b>·</b> o <b>*</b> para AND (o AB juntas), <b>'</b> después o <b>!</b> antes para negar, <b>^</b> para XOR y paréntesis. Una barra larga del papel se escribe con paréntesis: <b>(BC)'</b>; dos barras cortas son <b>B'C'</b>.":'Escribí los números separados por comas. El minitérmino m es el renglón m de la tabla de verdad (A es el bit más significativo).';
+ const E=ST.mode=='ex'?[["(A·B' + (B·C)')·C'",'ex'],["A·B + A·B'·C",'ex'],["(A ^ B)·C + (A + C')'",'ex'],["A'·B'·C + A'·B·C + A·B'·C + A·B·C'",'ex'],["(A + B)·(A' + C)",'ex'],["A'B'C'D' + A'B'CD' + AB'C'D' + AB'CD'",'ex']]:[['Σm(0,2,5,7,8,10,13,15)','4|0,2,5,7,8,10,13,15|'],['Σm(1,3,7,11,15) + d(0,2,5)','4|1,3,7,11,15|0,2,5'],['Σm(0,1,2,4,6)','3|0,1,2,4,6|'],['Σm(1,2,4,7)','3|1,2,4,7|']];
+ $('#exs').innerHTML=E.map(([l,v])=>`<button class="chip" data-x="${esc(v)}">${esc(l)}</button>`).join('');
+ $('#ex').value=ST.ex;$('#mt').value=ST.mt;$('#dc').value=ST.dc}
+function render(){const ok=compute();if(ST.mode=='ex')$('#pv').innerHTML=ok?'F = '+pr(ST.ast,0,''):'<small style="font-size:14px;color:#ffb4a6">Corregí la expresión para ver la vista previa.</small>';if(!ok)return;
+ $('#rf').innerHTML='F = '+(SOL.length?SOL.map((p,i)=>`<span class="g" style="--c:${COL[i%8]}">${T(p)}</span>`).join(' + '):'0');
+ const L=SOL.reduce((s,p)=>s+lits(p),0);$('#rs').textContent=SOL.length?`forma mínima: ${SOL.length} término${SOL.length>1?'s':''}, ${L} literal${L==1?'':'es'} · variables ${NM.join(', ')}`:'la función nunca vale 1';
+ document.querySelectorAll('[data-t]').forEach(b=>{const on=b.dataset.t==ST.tab;b.setAttribute('aria-selected',on);$('#'+b.dataset.t).hidden=!on});
+ renderC();renderSteps();renderK();renderT();renderR()}
+
+const cyc=m=>{if(ST.mode=='ex'){ST.names=NM;ST.n=N;ST.mode='mt'}else ST.names=NM;
+ if(ONES.has(m)){ONES.delete(m);DCS.add(m)}else if(DCS.has(m))DCS.delete(m);else ONES.add(m);
+ const s=x=>[...x].sort((a,b)=>a-b).join(', ');ST.mt=s(ONES);ST.dc=s(DCS);ST.step=-1;ST.kg=-1;renderIn();render();
+ document.querySelector(`#${ST.tab} [data-m="${m}"]`)?.focus({preventScroll:true})};
+document.addEventListener('click',e=>{const t=e.target;let b;
+ if(b=t.closest('#md [data-m]')){ST.mode=b.dataset.m;ST.step=-1;ST.kg=-1;renderIn();render()}
+ else if(b=t.closest('#nv [data-n]')){ST.n=+b.dataset.n;ST.names=null;ST.step=-1;ST.kg=-1;renderIn();render()}
+ else if(b=t.closest('[data-x]')){const v=b.dataset.x;if(ST.mode=='ex')ST.ex=v;else{const[n,m,d]=v.split('|');ST.n=+n;ST.mt=m.replace(/,/g,', ');ST.dc=d.replace(/,/g,', ');ST.names=null}ST.step=-1;ST.kg=-1;renderIn();render()}
+ else if(b=t.closest('[data-t]')){ST.tab=b.dataset.t;render()}
+ else if(b=t.closest('#kmd [data-k]')){ST.km=b.dataset.k;ST.kg=-1;renderK()}
+ else if(b=t.closest('[data-m]'))cyc(+b.dataset.m)});
+document.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('.cell[data-m],td[data-m]');if(b&&(e.key=='Enter'||e.key==' ')){e.preventDefault();cyc(+b.dataset.m)}});
+const inp=(id,k)=>$(id).addEventListener('input',e=>{ST[k]=e.target.value;ST.step=-1;ST.kg=-1;render()});
+inp('#ex','ex');inp('#mt','mt');inp('#dc','dc');
+$('#sn').onclick=()=>{ST.step++;renderSteps()};$('#sp').onclick=()=>{if(ST.step>0)ST.step--;renderSteps()};$('#sa').onclick=()=>{ST.step=-1;renderSteps()};
+$('#kn').onclick=()=>{ST.kg++;renderK()};$('#kp').onclick=()=>{if(ST.kg>0)ST.kg--;renderK()};$('#ka').onclick=()=>{ST.kg=-1;renderK()};
+try{if(matchMedia('(min-width:1061px)').matches)$('#rd').open=true}catch(e){}
+renderIn();render();
+}
+</script>
+</body>
+</html>

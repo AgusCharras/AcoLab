@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circuitos secuenciales</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: didáctico y preciso, como la resolución prolija de un ejercicio de parcial
+   IDEA: la placa entrenadora con reloj: cada pulso hace avanzar los flip-flops y queda dibujado en el diagrama de tiempos
+   PICTURE: los flip-flops y el diagrama de estados vivos, con el estado actual encendido
+   COLOUR and TYPE: verde PCB de la serie, dorado para el 1 y el estado actual, LED rojo; Plex Sans Condensed, Plex Sans, Plex Mono
+   LAYOUT: pestañas por tema; placa con controles y simulación + fichas con tablas, mapas y ecuaciones */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ea,#0d1411);--ink:light-dark(#13201a,#e4ede7);--mute:light-dark(#56655d,#9db0a5);--card:light-dark(#fff,#16211c);--line:light-dark(#d9ddd3,#26352e);--pcb:#0b3b2c;--trace:#2c7a5e;--silk:#e8f1ea;--hi:#ffc93c;--led:#ff3b30;--hot:light-dark(#fff1c4,#3a3110);--acc:light-dark(#0b3b2c,#8fd3b4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:auto}
+header{background:var(--pcb);color:var(--silk);background-image:radial-gradient(#ffffff14 1px,transparent 1.6px);background-size:18px 18px}
+h1{font:700 clamp(30px,5vw,46px)/1.05 'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;text-wrap:balance}
+header p{margin:0;max-width:64ch;color:#cfe3d7;font-size:17px}
+h2,h3{font-family:'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;line-height:1.15}
+h3{font-size:20px}
+.tabs{display:flex;gap:8px;margin-top:20px;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:none;font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid #5f9c84;background:transparent;color:var(--silk);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--hi);border-color:var(--hi);color:#2b1f00}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:940px){.grid{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--pcb);color:var(--silk);border-radius:18px;padding:18px clamp(12px,2.5vw,24px);background-image:radial-gradient(#ffffff10 1px,transparent 1.6px);background-size:16px 16px}
+.board h3{color:#fff}.board p{color:#cfe3d7;margin:0 0 6px}
+.board svg{display:block;width:100%;height:auto;margin:6px auto 0}
+.wide{overflow-x:auto;margin:10px 0 0}.wide svg{min-width:480px}.wide.dg svg{min-width:0;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px clamp(14px,2.5vw,22px)}
+.card+.card,.board+.card{margin-top:16px}
+.eq{font:500 17px/2 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.ov{display:inline-block;border-top:1.6px solid currentColor;line-height:1.15;padding-top:1px}
+sub{font-size:.72em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font:500 15px 'IBM Plex Mono',monospace;margin-top:6px}
+th,td{padding:5px 9px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-family:'IBM Plex Sans',sans-serif;font-weight:600}
+th.grp{font-size:13px;color:var(--mute);border-bottom:0;padding-bottom:0}
+.sep{border-left:2px solid var(--acc)}
+tbody tr.cur{background:var(--hot);font-weight:600}
+td.x{color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:10px 0}
+.ctrl label{display:flex;flex-direction:column;gap:3px;font-size:14px;color:#a9cdbb;font-weight:500}
+.ctrl input,.ctrl select{font:500 16px 'IBM Plex Mono',monospace;min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid #2f6b55;background:#072a1f;color:#fff}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid #5f9c84;border-radius:12px;overflow:hidden}
+.seg button{font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:6px 14px;border:0;background:transparent;color:var(--silk);cursor:pointer}
+.seg button+button{border-left:1.5px solid #5f9c84}.seg button.on{background:var(--silk);color:var(--pcb)}
+.btn{font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border-radius:12px;border:1.5px solid #9cc9b4;background:transparent;color:var(--silk);cursor:pointer}
+.btn.pri{background:var(--hi);border-color:var(--hi);color:#2b1f00}
+.bitrow{display:flex;gap:24px 8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.bit{width:46px;height:46px;border-radius:10px;border:2px solid #9cc9b4;background:#082c21;color:#fff;font:600 18px 'IBM Plex Mono',monospace;cursor:pointer;position:relative}
+.bit.on{background:var(--hi);color:#2b1f00;border-color:#fff3c4}
+.bit small{position:absolute;bottom:-19px;left:-6px;right:-6px;font:500 12px 'IBM Plex Sans',sans-serif;color:#a9cdbb}
+.lbl{min-width:84px;font-size:14px;color:#a9cdbb;font-weight:500}
+.mode{font:600 18px/1.4 'IBM Plex Sans',sans-serif;color:#fff;margin:10px 0 0!important}
+.warn{color:#ffb4a6!important}
+.ed select{font:500 15px 'IBM Plex Mono',monospace;min-height:40px;padding:4px 6px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.ed td{padding:4px 6px}
+.ed .bit{width:40px;height:40px;font-size:16px;border-color:var(--line);background:var(--card);color:var(--ink)}.ed .bit.on{background:var(--hi);color:#2b1f00}
+.cbtn{font:600 14px 'IBM Plex Sans',sans-serif;min-height:40px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.kms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px;margin-top:8px}
+.km{font:600 14px 'IBM Plex Mono',monospace}
+.km .t{font:600 15px 'IBM Plex Sans',sans-serif;margin-bottom:4px}
+.km .g{display:grid;width:max-content}
+.km .h{color:var(--mute);font-size:12px;display:grid;place-items:center}
+.km .cells{position:relative;display:grid;border:2px solid var(--ink);border-radius:4px}
+.km .c{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line)}
+.km .c.one{color:light-dark(#8a5a00,var(--hi))}.km .c.x{color:var(--mute)}
+.gr{position:absolute;border:2.5px solid var(--c);border-radius:10px;background:color-mix(in srgb,var(--c) 14%,transparent);pointer-events:none}
+.km .e{font:600 15px 'IBM Plex Mono',monospace;margin-top:4px;overflow-wrap:anywhere}
+.hist{font:500 14px 'IBM Plex Mono',monospace}
+/* SVG */
+.w{fill:none;stroke:var(--trace);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.w.on{stroke:var(--hi)}
+.ffb{fill:#072a1f;stroke:#9cc9b4;stroke-width:2.5}.ffb.on{fill:#14523d}
+.pin{fill:#cfe3d7;font:600 16px 'IBM Plex Mono',monospace}
+.tt{fill:#cfe3d7;font:600 15px 'IBM Plex Sans',sans-serif}
+.led circle{fill:#3b1412;stroke:#8a3129;stroke-width:2}.led .bv{fill:#f0b4ae}
+.led.on circle{fill:var(--led);stroke:#ffc2bb;filter:drop-shadow(0 0 7px #ff3b30)}.led.on .bv{fill:#fff}
+.bv{font:600 16px 'IBM Plex Mono',monospace;text-anchor:middle;pointer-events:none;fill:var(--silk)}
+.lab{fill:var(--silk);font:500 16px 'IBM Plex Sans',sans-serif}
+.wv{fill:none;stroke:var(--hi);stroke-width:2.5;stroke-linejoin:round}.wv.clk{stroke:#9cc9b4}.wv.q{stroke:#ff7a6b}
+.grid-l{stroke:#ffffff18;stroke-width:1}
+.st circle{fill:#072a1f;stroke:#9cc9b4;stroke-width:2.5}.st.on circle{fill:var(--hi);stroke:#fff3c4}
+.st text{fill:#fff;font:600 17px 'IBM Plex Mono',monospace;text-anchor:middle}.st.on text{fill:#2b1f00}
+.st text.s{font:500 13px 'IBM Plex Sans',sans-serif}
+.ed2{fill:none;stroke:#9cc9b4;stroke-width:2}.ed2.on{stroke:var(--hi);stroke-width:3}
+.el{fill:#cfe3d7;font:600 17px 'IBM Plex Mono',monospace;text-anchor:middle}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<a href="index.html" style="display:inline-flex;align-items:center;min-height:44px;color:#cfe3d7;font-weight:600;text-decoration:none;margin:-6px 0 6px">← Volver al inicio</a>
+<h1>Circuitos secuenciales</h1>
+<p>Circuitos con memoria: su salida depende de las entradas y del estado anterior. Mandá pulsos de reloj, mirá cómo cambian los flip-flops y diseñá contadores y reconocedores de secuencia paso a paso.</p>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+</div></header>
+<main class="band"><div class="wrap" id="main"></div></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const ov=s=>`<span class="ov">${s}</span>`;
+const COL=['#e0a800','#14a38b','#e8613c','#8b5cf6','#3b82f6','#db2777','#65a30d','#0891b2'];
+const TABS=[['ff','Flip-flops'],['reg','Registros de desplazamiento'],['cont','Contadores'],['rec','Reconocedores de secuencia']];
+const ST={tab:'ff',
+ ff:{t:'JK',in:{S:0,R:0,J:1,K:1,D:1,T:1},q:0,h:[]},
+ reg:{mode:'ss',q:[0,0,0,0],sin:1,par:[1,0,1,1],rec:0,h:[]},
+ cont:{ff:'JK',kind:'up',mod:5,seq:'0, 1, 3, 5, 7, 2, 4, 6',cur:0},
+ rec:{ff:'JK',preset:'p82',states:null,cur:0,h:[]}};
+
+/* ---------- Minimización (Quine-McCluskey) ---------- */
+const pc=x=>{let c=0;while(x){c+=x&1;x>>=1}return c};
+function minimize(n,ON,DC){ON=new Set(ON);DC=new Set(DC);if(!ON.size)return[];
+ let cur=new Map();[...ON,...DC].forEach(m=>cur.set(m+'|0',{v:m,x:0,ms:[m]}));const P=[];
+ while(cur.size){const nx=new Map(),used=new Set(),a=[...cur.values()];
+  for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i],q=a[j],d=p.v^q.v;
+   if(p.x==q.x&&pc(d)==1){const k=(p.v&~d)+'|'+(p.x|d);if(!nx.has(k))nx.set(k,{v:p.v&~d,x:p.x|d,ms:[...p.ms,...q.ms]});used.add(p);used.add(q)}}
+  a.forEach(t=>{if(!used.has(t))P.push(t)});cur=nx}
+ const PR=P.filter(p=>p.ms.some(m=>ON.has(m)));let best=null;
+ const rec=(ch,unc)=>{if(!unc.length){const c=[ch.length,ch.reduce((s,p)=>s+n-pc(p.x),0)];if(!best||c[0]<best.c[0]||(c[0]==best.c[0]&&c[1]<best.c[1]))best={s:ch,c};return}
+  if(best&&ch.length>=best.c[0])return;let op=null;for(const u of unc){const o=PR.filter(p=>p.ms.includes(u));if(!op||o.length<op.length)op=o}
+  for(const p of op)rec([...ch,p],unc.filter(x=>!p.ms.includes(x)))};
+ rec([],[...ON]);return best.s.sort((a,b)=>pc(b.x)-pc(a.x)||a.v-b.v)}
+const term=(t,n,NM)=>{const L=[];for(let i=0;i<n;i++){const b=1<<(n-1-i);if(t.x&b)continue;L.push(t.v&b?NM[i]:ov(NM[i]))}return L.length?L.join('·'):'1'};
+const sop=(G,n,NM)=>G.length?G.map(t=>term(t,n,NM)).join(' + '):'0';
+const GRAY={1:[0,1],2:[0,1,3,2]};
+function segs(ix,len){ix=[...ix].sort((a,b)=>a-b);if(ix.length==len)return[[0,len-1,0,0]];const runs=[];ix.forEach(i=>{const r=runs[runs.length-1];if(r&&r[1]==i-1)r[1]=i;else runs.push([i,i,0,0])});if(runs.length==2&&runs[0][0]==0&&runs[1][1]==len-1){runs[0][2]=1;runs[1][3]=1}return runs}
+function kmap(title,n,NM,ON,DC,G){const rb=n>>1,cb=n-rb,ro=GRAY[rb]||[0],co=GRAY[cb],R=ro.length,C=co.length,bits=(v,k)=>v.toString(2).padStart(k,'0');
+ let cells='';ro.forEach(r=>co.forEach(c=>{const m=(r<<cb)|c,v=ON.includes(m)?'1':DC.includes(m)?'X':'0';cells+=`<div class="c ${v=='1'?'one':v=='X'?'x':''}">${v}</div>`}));
+ let ovl='';G.forEach((p,gi)=>{const rs=new Set(),cl=new Set();ro.forEach((r,ri)=>co.forEach((c,ci)=>{const m=(r<<cb)|c;if((m&~p.x)==p.v){rs.add(ri);cl.add(ci)}}));const ins=2+(gi%3)*3;
+  segs(rs,R).forEach(([r0,r1,ot,ob])=>segs(cl,C).forEach(([c0,c1,ol,or])=>{ovl+=`<div class="gr" style="--c:${COL[gi%8]};top:calc(${r0/R*100}% + ${ot?-3:ins}px);bottom:calc(${(R-1-r1)/R*100}% + ${ob?-3:ins}px);left:calc(${c0/C*100}% + ${ol?-3:ins}px);right:calc(${(C-1-c1)/C*100}% + ${or?-3:ins}px);${ot?'border-top:0;':''}${ob?'border-bottom:0;':''}${ol?'border-left:0;':''}${or?'border-right:0;':''}"></div>`}))});
+ return `<div class="km"><div class="t">${title}</div><div class="g" style="grid-template-columns:auto auto"><div class="h" style="justify-content:end;padding:0 4px 2px 0">${rb?NM.slice(0,rb).join(''):''}\\${NM.slice(rb).join('')}</div><div class="h" style="grid-template-columns:repeat(${C},34px);display:grid">${co.map(c=>`<div>${bits(c,cb)}</div>`).join('')}</div><div class="h" style="grid-template-rows:repeat(${R},34px);display:grid;padding-right:4px">${ro.map(r=>`<div style="display:grid;place-items:center">${rb?bits(r,rb):''}</div>`).join('')}</div><div class="cells" style="grid-template-columns:repeat(${C},34px)">${cells}${ovl}</div></div><div class="e">${title} = ${sop(G,n,NM)}</div></div>`}
+
+/* ---------- Flip-flops ---------- */
+const FF={
+ SR:{ins:['S','R'],next:(i,q)=>i.S&&i.R?null:i.S?1:i.R?0:q,mode:i=>i.S&&i.R?'Prohibido: S = R = 1 deja la salida indeterminada':i.S?'Set: Q pasa a 1':i.R?'Reset: Q pasa a 0':'Mantenimiento: Q no cambia',
+  tab:[['0','0','Q(t)','Mantenimiento'],['0','1','0','Reset'],['1','0','1','Set'],['1','1','?','Prohibido']],row:i=>i.S*2+i.R,
+  exc:['0 X','1 0','0 1','X 0'],eh:'S R',car:`Q(t+1) = S + ${ov('R')}·Q(t), con S·R = 0`},
+ JK:{ins:['J','K'],next:(i,q)=>i.J&&i.K?1-q:i.J?1:i.K?0:q,mode:i=>i.J&&i.K?'Conmutación: Q se invierte':i.J?'Set: Q pasa a 1':i.K?'Reset: Q pasa a 0':'Mantenimiento: Q no cambia',
+  tab:[['0','0','Q(t)','Mantenimiento'],['0','1','0','Reset'],['1','0','1','Set'],['1','1',ov('Q(t)'),'Conmutación']],row:i=>i.J*2+i.K,
+  exc:['0 X','1 X','X 1','X 0'],eh:'J K',car:`Q(t+1) = J·${ov('Q(t)')} + ${ov('K')}·Q(t)`},
+ D:{ins:['D'],next:(i,q)=>i.D,mode:i=>`Q copia la entrada: pasa a ${i.D}`,tab:[['0','0','Q copia D'],['1','1','Q copia D']],row:i=>i.D,exc:['0','1','0','1'],eh:'D',car:'Q(t+1) = D'},
+ T:{ins:['T'],next:(i,q)=>i.T?1-q:q,mode:i=>i.T?'Conmutación: Q se invierte':'Mantenimiento: Q no cambia',tab:[['0','Q(t)','Mantenimiento'],['1',ov('Q(t)'),'Conmutación']],row:i=>i.T,exc:['0','1','1','0'],eh:'T',car:'Q(t+1) = T ⊕ Q(t)'}};
+function ffSymbol(t,ins,q){const H=ins.length==1?130:150,y0=20;let s=`<rect class="ffb${q?' on':''}" x="170" y="${y0}" width="130" height="${H}" rx="10"/>`;
+ const ys=ins.length==1?[y0+40]:[y0+35,y0+H-35];
+ ins.forEach((n,i)=>{const v=ST.ff.in[n];s+=`<path class="w${v?' on':''}" d="M110 ${ys[i]}H170"/><text class="pin" x="180" y="${ys[i]+6}">${n}</text><text class="bv" x="92" y="${ys[i]+6}">${v}</text>`});
+ const cy=ins.length==1?y0+95:y0+H/2;s+=`<path class="w" d="M110 ${cy}H170"/><path d="M170 ${cy-9}L184 ${cy}L170 ${cy+9}" fill="none" stroke="#9cc9b4" stroke-width="2.5"/><text class="pin" x="188" y="${cy+6}">CLK</text>`;
+ const qs=q===null?'?':q,qn=q===null?'?':1-q,qy=y0+35,qny=y0+H-35;
+ s+=`<text class="pin" x="270" y="${qy+6}">Q</text><text class="pin" x="270" y="${qny+6}">${'Q̄'}</text><path class="w${q===1?' on':''}" d="M300 ${qy}H352"/><path class="w${q===0?' on':''}" d="M300 ${qny}H352"/>`;
+ s+=`<g class="led${q===1?' on':''}"><circle cx="366" cy="${qy}" r="14"/><text class="bv" x="366" y="${qy+5}">${qs}</text></g><g class="led${q===0?' on':''}"><circle cx="366" cy="${qny}" r="14"/><text class="bv" x="366" y="${qny+5}">${qn}</text></g>`;
+ s+=`<text class="tt" x="235" y="${y0+H+28}" text-anchor="middle">Flip-flop ${t}</text>`;
+ return `<svg viewBox="40 0 380 ${H+60}" role="img" aria-label="Flip-flop ${t}">${s}</svg>`}
+function timing(){const F=ST.ff,h=F.h,ins=FF[F.t].ins,N=Math.max(8,h.length),sx=60,dx=Math.min(56,540/N),rows=[['CLK','clk'],...ins.map(n=>[n,'']),['Q','q']],RH=46;let s='';
+ for(let k=0;k<=N;k++)s+=`<line class="grid-l" x1="${sx+k*dx}" y1="6" x2="${sx+k*dx}" y2="${rows.length*RH}"/>`;
+ rows.forEach(([n,cl],ri)=>{const y0=ri*RH+10,hi=y0+6,lo=y0+30;s+=`<text class="lab" x="8" y="${y0+24}">${n}</text>`;let d='';
+  if(cl=='clk'){d=`M${sx} ${lo}`;for(let k=0;k<h.length;k++){const x=sx+k*dx;d+=`H${x+dx*.25}V${hi}H${x+dx*.75}V${lo}H${x+dx}`}}
+  else{let prev=null;const val=k=>{const e=h[k];if(!e)return null;return n=='Q'?e.q:e.i[n]};
+   const q0=n=='Q'?(h.length?h[0].q0:F.q):null;
+   for(let k=0;k<h.length;k++){const e=h[k];let segs=[];
+    if(n=='Q'){segs=[[0,.25,e.q0],[.25,1,e.q]]}else segs=[[0,1,e.i[n]]];
+    segs.forEach(([a,b,v])=>{const y=v===null?(hi+lo)/2:v?hi:lo,x1=sx+(k+a)*dx,x2=sx+(k+b)*dx;d+=d?`V${y}H${x2}`:`M${x1} ${y}H${x2}`;if(v===null)s+=`<text class="lab" x="${(x1+x2)/2}" y="${y+5}" text-anchor="middle" style="font-size:12px">?</text>`})}}
+  if(d)s+=`<path class="wv ${cl}" d="${d}"/>`});
+ return `<svg viewBox="0 0 ${sx+N*dx+10} ${rows.length*RH+6}" role="img" aria-label="Diagrama de tiempos">${s}</svg>`}
+function renderFF(){const F=ST.ff,D=FF[F.t],ins=D.ins,i=F.in,r=D.row(i),qq=F.q;
+ const tb=D.tab.map((row,k)=>`<tr${k==r?' class="cur"':''}>${row.map((c,j)=>`<td${j==ins.length?' class="sep"':''}>${c}</td>`).join('')}</tr>`).join('');
+ const ex=[[0,0],[0,1],[1,0],[1,1]].map(([a,b],k)=>`<tr${qq!==null&&a==(F.h.length?F.h[F.h.length-1].q0:-1)&&b==qq?' class="cur"':''}><td>${a}</td><td>${b}</td><td class="sep">${D.exc[k]}</td></tr>`).join('');
+ $('#main').innerHTML=`<div class="grid"><div><div class="board"><h3>Flip-flop ${F.t}</h3><p>Elegí las entradas y mandá un pulso de reloj: el flip-flop solo cambia en el flanco ascendente.</p>
+ <div class="ctrl"><div class="seg" id="fft">${Object.keys(FF).map(k=>`<button data-f="${k}" class="${k==F.t?'on':''}">${k}</button>`).join('')}</div></div>
+ <div class="bitrow" style="margin-top:14px"><span class="lbl">Entradas</span>${ins.map(n=>`<button class="bit${i[n]?' on':''}" data-in="${n}">${i[n]}<small>${n}</small></button>`).join('')}<button class="btn pri" id="clk" style="margin-left:8px">Pulso de reloj ↑</button><button class="btn" id="rst">Reiniciar</button></div>
+ <div class="wide" style="margin-top:20px"><div style="max-width:440px;margin:auto">${ffSymbol(F.t,ins,qq)}</div></div>
+ <p class="mode${D.mode(i).startsWith('Prohibido')?' warn':''}">Con estas entradas, en el próximo pulso: ${D.mode(i)}.</p></div>
+ <div class="board" style="margin-top:16px"><h3>Diagrama de tiempos</h3><div class="scroll">${timing()}</div><p class="note" style="color:#a9cdbb">${F.h.length?`${F.h.length} pulso${F.h.length>1?'s':''}. `:''}Cada pulso registra las entradas que había en el flanco y cómo quedó Q.</p></div></div>
+ <div><div class="card"><h3>Tabla de funcionamiento</h3><div class="scroll"><table><thead><tr>${ins.map(n=>`<th>${n}</th>`).join('')}<th class="sep">Q(t+1)</th><th>Modo</th></tr></thead><tbody>${tb}</tbody></table></div></div>
+ <div class="card"><h3>Tabla de excitación</h3><p class="note" style="margin-top:0">Se usa para diseñar: conocés el cambio Q(t) → Q(t+1) y buscás qué entradas lo producen. X = no importa.</p><div class="scroll"><table><thead><tr><th>Q(t)</th><th>Q(t+1)</th><th class="sep">${D.eh}</th></tr></thead><tbody>${ex}</tbody></table></div></div>
+ <div class="card"><h3>Ecuación característica</h3><div class="eq">${D.car}</div>${F.t=='JK'?'<p class="note">El JK es el más usado: resuelve el caso prohibido del SR haciendo que J = K = 1 invierta la salida. El D y el T se pueden obtener a partir de él.</p>':F.t=='D'?'<p class="note">Es el elemento básico de las memorias y los registros: guarda un bit.</p>':F.t=='T'?'<p class="note">Se usa en contadores y divisores de frecuencia: con T = 1 la salida cambia en cada pulso, a la mitad de la frecuencia del reloj.</p>':''}</div></div></div>`;
+ $('#fft').querySelectorAll('button').forEach(b=>b.onclick=()=>{F.t=b.dataset.f;F.h=[];F.q=0;render()});
+ $('#main').querySelectorAll('[data-in]').forEach(b=>b.onclick=()=>{F.in[b.dataset.in]^=1;render()});
+ $('#clk').onclick=()=>{const q0=F.q,n=q0===null?(F.t=='D'||((F.t=='SR'||F.t=='JK')&&(D.row(i)==1||D.row(i)==2))?D.next(i,0):null):D.next(i,q0);F.h.push({i:{...i},q0,q:n});if(F.h.length>12)F.h.shift();F.q=n;render()};
+ $('#rst').onclick=()=>{F.q=0;F.h=[];render()}}
+
+/* ---------- Registros ---------- */
+const RMODES=[['ss','Serie → serie'],['sp','Serie → paralelo'],['pp','Paralelo → paralelo'],['ps','Paralelo → serie']];
+function renderReg(){const G=ST.reg,m=G.mode,serIn=m[0]=='s',parOut=m[1]=='p',q=G.q;
+ const X=i=>60+i*120;let s='';
+ const din=G.rec?q[3]:(serIn?G.sin:0);
+ s+=`<text class="lab" x="8" y="66">${G.rec?'Recircula':'Entrada'}</text><path class="w${din?' on':''}" d="M${G.rec?X(0)-30:20} 90H${X(0)}"/>`;
+ if(G.rec)s+=`<path class="w${q[3]?' on':''}" d="M${X(3)+90} 90H${X(3)+104}V170H${X(0)-30}V90"/>`;
+ for(let i=0;i<4;i++){const x=X(i);s+=`<rect class="ffb${q[i]?' on':''}" x="${x}" y="50" width="90" height="80" rx="10"/><text class="pin" x="${x+10}" y="96">D</text><text class="pin" x="${x+66}" y="96">Q</text><text class="tt" x="${x+45}" y="44" text-anchor="middle">FF ${'ABCD'[i]}</text><path d="M${x} 112L${x+12} 120L${x} 128" fill="none" stroke="#9cc9b4" stroke-width="2"/>`;
+  if(i<3)s+=`<path class="w${q[i]?' on':''}" d="M${x+90} 90H${X(i+1)}"/>`;
+  if(parOut||i==3)s+=`<path class="w${q[i]?' on':''}" d="M${x+78} 130V196"/><g class="led${q[i]?' on':''}"><circle cx="${x+78}" cy="210" r="14"/><text class="bv" x="${x+78}" y="215">${q[i]}</text></g><text class="lab" x="${x+78}" y="246" text-anchor="middle">Q${'ABCD'[i]}${i==3&&!parOut?' (salida serie)':''}</text>`}
+ const sv=`<svg viewBox="0 0 560 260" role="img" aria-label="Registro de desplazamiento de 4 bits">${s}</svg>`;
+ const hist=G.h.map((e,k)=>`<tr${k==G.h.length-1?' class="cur"':''}><td>${e.n}</td><td>${e.in}</td><td class="sep">${e.q.join(' ')}</td><td class="sep">${e.out}</td></tr>`).join('');
+ $('#main').innerHTML=`<div class="grid"><div class="board"><h3>Registro de desplazamiento de 4 bits</h3><p>Cuatro flip-flops D en serie con el mismo reloj: en cada pulso, cada flip-flop copia lo que tiene el de su izquierda.</p>
+ <div class="ctrl"><div class="seg" id="rm">${RMODES.map(([k,n])=>`<button data-m="${k}" class="${k==m?'on':''}">${n}</button>`).join('')}</div></div>
+ ${serIn?`<div class="bitrow"><span class="lbl">Entrada serie</span><button class="bit${G.sin?' on':''}" id="sin">${G.sin}<small>dato</small></button></div>`:`<div class="bitrow"><span class="lbl">Carga paralela</span>${G.par.map((b,i)=>`<button class="bit${b?' on':''}" data-p="${i}">${b}<small>${'ABCD'[i]}</small></button>`).join('')}<button class="btn" id="load">Cargar</button><button class="btn${G.rec?' pri':''}" id="recb">Recircular: ${G.rec?'sí':'no'}</button></div>`}
+ <div class="bitrow" style="margin-top:20px"><button class="btn pri" id="clk">Pulso de reloj ↑</button><button class="btn" id="clr">Clear</button></div>
+ <div class="wide">${sv}</div></div>
+ <div><div class="card"><h3>Qué hace este modo</h3><p>${{ss:'Los bits entran de a uno por la izquierda y salen de a uno por la derecha, cuatro pulsos después. Sirve como línea de retardo.',sp:'Los bits entran de a uno y, después de cuatro pulsos, los cuatro se leen a la vez en las salidas: convierte de serie a paralelo.',pp:'Los cuatro bits se cargan a la vez y se leen a la vez. Con recirculación activada, en cada pulso el bit que sale por la derecha vuelve a entrar por la izquierda.',ps:'Los cuatro bits se cargan a la vez y después salen de a uno por la derecha en cada pulso: convierte de paralelo a serie.'}[m]}</p><p class="note">Clear es asíncrona: pone todas las salidas en 0 sin esperar el reloj.</p></div>
+ <div class="card"><h3>Historial</h3>${G.h.length?`<div class="scroll"><table class="hist"><thead><tr><th>Pulso</th><th>Entra</th><th class="sep">A B C D</th><th class="sep">Sale</th></tr></thead><tbody>${hist}</tbody></table></div>`:'<p class="note">Todavía no hay pulsos. Mandá uno con el botón.</p>'}</div></div></div>`;
+ $('#rm').querySelectorAll('button').forEach(b=>b.onclick=()=>{G.mode=b.dataset.m;G.rec=0;G.h=[];render()});
+ if($('#sin'))$('#sin').onclick=()=>{G.sin^=1;render()};
+ $('#main').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{G.par[+b.dataset.p]^=1;render()});
+ if($('#load'))$('#load').onclick=()=>{G.q=G.par.slice();G.h.push({n:'carga',in:G.par.join(''),q:G.q.slice(),out:'–'});render()};
+ if($('#recb'))$('#recb').onclick=()=>{G.rec^=1;render()};
+ $('#clk').onclick=()=>{const out=G.q[3],inn=G.rec?G.q[3]:(serIn?G.sin:0);G.q=[inn,...G.q.slice(0,3)];G.h.push({n:G.h.filter(e=>e.n!='carga'&&e.n!='clear').length+1,in:inn,q:G.q.slice(),out});if(G.h.length>12)G.h.shift();render()};
+ $('#clr').onclick=()=>{G.q=[0,0,0,0];G.h.push({n:'clear',in:'–',q:[0,0,0,0],out:'–'});render()}}
+
+/* ---------- Diseño con flip-flops (común a contadores y reconocedores) ---------- */
+const EXC={JK:[['J','K'],(a,b)=>[[0,'X'],[1,'X'],['X',1],['X',0]][a*2+b]],SR:[['S','R'],(a,b)=>[[0,'X'],[1,0],[0,1],['X',0]][a*2+b]],D:[['D'],(a,b)=>[b]],T:[['T'],(a,b)=>[a^b]]};
+const FFTXT={JK:'J K: 0→0 = 0X, 0→1 = 1X, 1→0 = X1, 1→1 = X0',SR:'S R: 0→0 = 0X, 0→1 = 10, 1→0 = 01, 1→1 = X0',D:'D: vale lo mismo que Q(t+1)',T:'T: vale 1 cuando Q cambia'};
+function design(n,NM,rows,ffType,FN){ // rows: [{m (índice con todas las variables), q:[bits estado], nq:[bits]|null}]
+ const[ins,ex]=EXC[ffType],fs={};
+ FN.forEach((f,fi)=>ins.forEach((p,pi)=>{const name=p+f,ON=[],DC=[];rows.forEach(r=>{if(!r.nq){DC.push(r.m);return}const v=ex(r.q[fi],r.nq[fi])[pi];if(v==='X')DC.push(r.m);else if(v)ON.push(r.m)});fs[name]={ON,DC,G:minimize(n,ON,DC)}}));
+ return fs}
+const fsOut=(fs,n,NM,names)=>names.map(k=>fs[k]);
+function stateDiagram(S,cur,last,lab){const n=S.length,R=n<=2?70:n<=4?95:n<=6?115:130,cx=170+(n>4?20:0),cy=150+(n>4?10:0),W=cx*2,H=cy*2,r=27;
+ const P=S.map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[cx+R*Math.cos(a),cy+R*Math.sin(a),a]});
+ let s=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9cc9b4"/></marker><marker id="arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffc93c"/></marker></defs>`;
+ const edges={};S.forEach((st,i)=>st.nx.forEach((t,b)=>{if(t==null)return;const k=i+'>'+t;(edges[k]=edges[k]||{i,t,l:[]}).l.push(st.nx.length>1?b:'')}));
+ Object.values(edges).forEach(e=>{const[x1,y1,a]=P[e.i],[x2,y2]=P[e.t],on=last&&last.from==e.i&&last.to==e.t,cls=`ed2${on?' on':''}`,mk=on?'arh':'ar',lab=e.l.join(',');
+  if(e.i==e.t){const ux=Math.cos(a),uy=Math.sin(a),bx=x1+ux*r,by=y1+uy*r,px=-uy,py=ux,c1x=bx+ux*46+px*26,c1y=by+uy*46+py*26,c2x=bx+ux*46-px*26,c2y=by+uy*46-py*26;
+   s+=`<path class="${cls}" d="M${x1+ux*r+px*10} ${y1+uy*r+py*10}C${c1x} ${c1y} ${c2x} ${c2y} ${x1+ux*r-px*10} ${y1+uy*r-py*10}" marker-end="url(#${mk})"/>`;if(lab!=='')s+=`<text class="el" x="${bx+ux*44}" y="${by+uy*44+5}">${lab}</text>`;return}
+  const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,both=edges[e.t+'>'+e.i],off=both?22:0,mx=(x1+x2)/2-uy*off,my=(y1+y2)/2+ux*off;
+  const sx=x1+ux*r-uy*(both?8:0),sy=y1+uy*r+ux*(both?8:0);const vx=x2-mx,vy=y2-my,vl=Math.hypot(vx,vy),ex2=x2-vx/vl*(r+2),ey2=y2-vy/vl*(r+2);
+  s+=`<path class="${cls}" d="M${sx} ${sy}Q${mx} ${my} ${ex2} ${ey2}" marker-end="url(#${mk})"/>`;if(lab!=='')s+=`<text class="el" x="${mx-uy*10}" y="${my+ux*10+5}">${lab}</text>`});
+ S.forEach((st,i)=>{const[x,y]=P[i];s+=`<g class="st${i==cur?' on':''}"><circle cx="${x}" cy="${y}" r="${r}"/><text x="${x}" y="${y+(st.sub?-1:5)}">${st.name}</text>${st.sub?`<text class="s" x="${x}" y="${y+15}">${st.sub}</text>`:''}</g>`});
+ return `<svg viewBox="-55 -55 ${W+110} ${H+110}" role="img" aria-label="Diagrama de estados" style="max-width:${W+110}px">${s}</svg>`}
+
+/* ---------- Contadores ---------- */
+function counterSeq(){const C=ST.cont;let seq;
+ if(C.kind=='custom'){seq=C.seq.split(/[\s,;–-]+/).filter(Boolean).map(Number);if(seq.some(x=>!Number.isInteger(x)||x<0||x>15))throw new Error('Usá números enteros del 0 al 15 separados por comas.');if(new Set(seq).size!=seq.length)throw new Error('Un número aparece dos veces: cada estado tiene que aparecer una sola vez.');if(seq.length<2)throw new Error('Poné al menos dos números.')}
+ else{const N=Math.max(2,Math.min(16,C.mod|0));seq=[...Array(N).keys()];if(C.kind=='down')seq.reverse()}
+ return seq}
+function renderCont(){const C=ST.cont;let seq,err='';try{seq=counterSeq()}catch(e){err=e.message;seq=[0,1]}
+ const n=Math.max(2,Math.ceil(Math.log2(Math.max(...seq)+1))),NM=['A','B','C','D'].slice(0,n),FN=NM;
+ const nxt={};seq.forEach((v,i)=>nxt[v]=seq[(i+1)%seq.length]);
+ const bits=v=>[...Array(n)].map((_,j)=>(v>>(n-1-j))&1);
+ const rows=[...Array(1<<n).keys()].map(m=>({m,q:bits(m),nq:m in nxt?bits(nxt[m]):null}));
+ const fs=design(n,NM,rows,C.ff,FN),[ins,ex]=EXC[C.ff],keys=FN.flatMap(f=>ins.map(p=>p+f));
+ // estado no usado: adónde va con las ecuaciones obtenidas
+ const evalT=(G,m)=>G.some(t=>(m&~t.x)==t.v)?1:0;
+ const nextBy=m=>{let r=0;FN.forEach((f,fi)=>{const q=bits(m)[fi];let nq;
+  if(C.ff=='D')nq=evalT(fs['D'+f].G,m);else if(C.ff=='T')nq=q^evalT(fs['T'+f].G,m);else if(C.ff=='JK'){const J=evalT(fs['J'+f].G,m),K=evalT(fs['K'+f].G,m);nq=J&&K?1-q:J?1:K?0:q}else{const S=evalT(fs['S'+f].G,m),R=evalT(fs['R'+f].G,m);nq=S&&R?null:S?1:R?0:q}
+  r=nq===null||r===null?null:(r|(nq<<(n-1-fi)))});return r};
+ const unused=rows.filter(r=>!r.nq).map(r=>({m:r.m,to:nextBy(r.m)}));
+ if(!seq.includes(C.cur))C.cur=seq[0];
+ const S=seq.map(v=>({name:'E'+seq.indexOf(v),sub:bits(v).join(''),nx:[seq.indexOf(nxt[v])]}));
+ const curI=seq.indexOf(C.cur);
+ const th=`<tr><th class="grp" colspan="${n+1}">t</th><th class="grp sep" colspan="${n}">t+1</th>${FN.map(f=>`<th class="grp sep" colspan="${ins.length}">FF ${f}</th>`).join('')}</tr><tr><th>N°</th>${NM.map(x=>`<th>${x}</th>`).join('')}${NM.map((x,j)=>`<th${j?'':' class="sep"'}>${x}</th>`).join('')}${keys.map((k,j)=>`<th${j%ins.length?'':' class="sep"'}>${k[0]}<sub>${k.slice(1)}</sub></th>`).join('')}</tr>`;
+ const tb=rows.map(r=>{const fv=FN.flatMap((f,fi)=>r.nq?ex(r.q[fi],r.nq[fi]):ins.map(()=>'X'));return `<tr${r.m==C.cur?' class="cur"':''}><td>${r.m}</td>${r.q.map(b=>`<td>${b}</td>`).join('')}${r.nq?r.nq.map((b,j)=>`<td${j?'':' class="sep"'}>${b}</td>`).join(''):NM.map((_,j)=>`<td class="x${j?'':' sep'}">X</td>`).join('')}${fv.map((v,j)=>`<td class="${v==='X'?'x':''}${j%ins.length?'':' sep'}">${v}</td>`).join('')}</tr>`}).join('');
+ const kms=keys.map(k=>kmap(`${k[0]}<sub>${k.slice(1)}</sub>`,n,NM,fs[k].ON,fs[k].DC,fs[k].G)).join('');
+ const eqs=FN.map(f=>ins.map(p=>`${p}<sub>${f}</sub> = ${sop(fs[p+f].G,n,NM)}`).join(' &nbsp;&nbsp; ')).join('<br>');
+ const qb=bits(C.cur);
+ $('#main').innerHTML=`<div class="grid"><div><div class="board"><h3>Contador síncrono</h3><p>Todos los flip-flops reciben el mismo reloj y cambian a la vez. Definí la cuenta, el tipo de flip-flop, y obtené la tabla de transición, los mapas y las ecuaciones.</p>
+ <div class="ctrl"><div class="seg" id="ck">${[['up','Ascendente'],['down','Descendente'],['custom','Secuencia propia']].map(([k,t])=>`<button data-k="${k}" class="${k==C.kind?'on':''}">${t}</button>`).join('')}</div>
+ ${C.kind=='custom'?`<label>Cuenta<input id="cseq" value="${C.seq}" style="width:220px" inputmode="numeric"></label>`:`<label>Módulo<input id="cmod" type="number" min="2" max="16" value="${C.mod}" style="width:90px"></label>`}
+ <label>Flip-flop<select id="cff">${['JK','SR','D','T'].map(k=>`<option${k==C.ff?' selected':''}>${k}</option>`).join('')}</select></label></div>
+ ${err?`<p class="mode warn">${err}</p>`:''}
+ <p style="margin-top:6px">Cuenta: <b style="color:#fff;font-family:'IBM Plex Mono',monospace">${seq.join(' → ')} → ${seq[0]}</b> · ${seq.length} estados (módulo ${seq.length}) · ${n} flip-flops porque 2<sup>${n}</sup> = ${1<<n} ≥ ${Math.max(...seq)+1}</p>
+ <div class="wide dg">${stateDiagram(S,curI,C.last)}</div>
+ <div class="bitrow" style="margin-top:12px"><button class="btn pri" id="clk">Pulso de reloj ↑</button><button class="btn" id="rst">Reiniciar</button><span class="mode" style="margin:0 0 0 8px!important">Estado: ${NM.map((x,j)=>`${x}=${qb[j]}`).join(' ')} → cuenta ${C.cur}</span></div></div>
+ <div class="card"><h3>Ecuaciones de entrada</h3><div class="eq">${eqs}</div><p class="note">${FFTXT[C.ff]}. ${unused.length?`Los estados que no están en la cuenta (${unused.map(u=>u.m).join(', ')}) se toman como X para simplificar más.`:''}</p>
+ ${unused.length?`<p class="note">Con estas ecuaciones, si el contador arrancara en un estado no usado iría a: ${unused.map(u=>`${u.m} → ${u.to===null?'indeterminado':u.to}${u.to!==null&&!seq.includes(u.to)?' (no usado)':''}`).join(', ')}.</p>`:''}</div></div>
+ <div><div class="card"><h3>Tabla de transición de estados</h3><div class="scroll"><table>${th}<tbody>${tb}</tbody></table></div><p class="note">Cada fila sale de la tabla de excitación del flip-flop ${C.ff}: se mira el cambio de cada variable entre t y t+1.</p></div>
+ <div class="card"><h3>Mapas de Karnaugh</h3><div class="kms">${kms}</div></div></div></div>`;
+ $('#ck').querySelectorAll('button').forEach(b=>b.onclick=()=>{C.kind=b.dataset.k;C.last=null;render()});
+ if($('#cmod'))$('#cmod').oninput=e=>{C.mod=+e.target.value;C.last=null;render();const el=$('#cmod');el.focus()};
+ if($('#cseq'))$('#cseq').oninput=e=>{C.seq=e.target.value;C.last=null;render();const el=$('#cseq');el.focus();el.setSelectionRange(el.value.length,el.value.length)};
+ $('#cff').onchange=e=>{C.ff=e.target.value;render()};
+ $('#clk').onclick=()=>{const i=seq.indexOf(C.cur);C.last={from:i,to:(i+1)%seq.length};C.cur=nxt[C.cur];render()};
+ $('#rst').onclick=()=>{C.cur=seq[0];C.last=null;render()}}
+
+/* ---------- Reconocedores (máquina de Moore) ---------- */
+const PRESETS={
+ p82:{t:'Ej. 2.82: dos 1 seguidos, termina con un 0',d:'Salida 1 cuando llegan dos unos consecutivos; vuelve al inicio cuando llega un 0.',s:[[0,1,0],[0,2,0],[0,2,1]]},
+ p83:{t:'Ej. 2.83: cuatro 0 seguidos, se queda hasta un 1',d:'Salida 1 al llegar el cuarto cero seguido; permanece así hasta que llegue un 1.',s:[[1,0,0],[2,0,0],[3,0,0],[4,0,0],[4,0,1]]},
+ p85:{t:'Ej. 2.85: tres 1 seguidos, se queda hasta dos 0',d:'Salida 1 con tres unos seguidos; sigue en 1 hasta que lleguen dos ceros seguidos.',s:[[0,1,0],[0,2,0],[0,3,0],[4,3,1],[0,3,1]]},
+ p86:{t:'Ej. 2.86: secuencia 1, 0, 1, se queda hasta dos 0',d:'Salida 1 al detectar 1, 0, 1; sigue en 1 hasta que lleguen dos ceros seguidos.',s:[[0,1,0],[2,1,0],[0,3,0],[4,3,1],[0,3,1]]},
+ p110:{t:'Detectar 1, 1, 0 (con solapamiento)',d:'Salida 1 justo después de recibir 1, 1, 0; después sigue buscando.',s:[[0,1,0],[0,2,0],[3,2,0],[0,1,1]]}};
+function loadPreset(k){const R=ST.rec;R.preset=k;R.states=PRESETS[k].s.map(([a,b,o])=>({n0:a,n1:b,o}));R.cur=0;R.h=[];R.last=null}
+function renderRec(){const R=ST.rec;if(!R.states)loadPreset(R.preset);const S0=R.states,k=S0.length,nb=Math.max(1,Math.ceil(Math.log2(k))),n=nb+1;
+ const SN=['A','B','C'].slice(0,nb),NM=['X',...SN],bits=v=>[...Array(nb)].map((_,j)=>(v>>(nb-1-j))&1);
+ const rows=[];for(let x=0;x<2;x++)for(let s=0;s<1<<nb;s++){const m=(x<<nb)|s,st=S0[s];rows.push({m,x,s,q:bits(s),nq:st?bits(x?st.n1:st.n0):null,o:st?st.o:'X'})}
+ const fs=design(n,NM,rows,R.ff,SN),[ins,ex]=EXC[R.ff],keys=SN.flatMap(f=>ins.map(p=>p+f));
+ const ON=[],DC=[];for(let s=0;s<1<<nb;s++){if(!S0[s])DC.push(s);else if(S0[s].o)ON.push(s)}const Gs=minimize(nb,ON,DC);
+ if(R.cur>=k)R.cur=0;
+ const Sd=S0.map((st,i)=>({name:'E'+i,sub:`${bits(i).join('')} / ${st.o}`,nx:[st.n0,st.n1]}));
+ const th=`<tr><th class="grp" colspan="${nb+1}">t</th><th class="grp sep" colspan="${nb}">t+1</th>${SN.map(f=>`<th class="grp sep" colspan="${ins.length}">FF ${f}</th>`).join('')}<th class="grp sep"></th></tr><tr><th>X</th>${SN.map(x=>`<th>${x}</th>`).join('')}${SN.map((x,j)=>`<th${j?'':' class="sep"'}>${x}</th>`).join('')}${keys.map((kk,j)=>`<th${j%ins.length?'':' class="sep"'}>${kk[0]}<sub>${kk.slice(1)}</sub></th>`).join('')}<th class="sep">S</th></tr>`;
+ const lastIn=R.h.length?R.h[R.h.length-1]:null;
+ const tb=rows.map(r=>{const fv=SN.flatMap((f,fi)=>r.nq?ex(r.q[fi],r.nq[fi]):ins.map(()=>'X'));const cur=lastIn&&lastIn.from==r.s&&lastIn.x==r.x;
+  return `<tr${cur?' class="cur"':''}><td>${r.x}</td>${r.q.map(b=>`<td>${b}</td>`).join('')}${r.nq?r.nq.map((b,j)=>`<td${j?'':' class="sep"'}>${b}</td>`).join(''):SN.map((_,j)=>`<td class="x${j?'':' sep'}">X</td>`).join('')}${fv.map((v,j)=>`<td class="${v==='X'?'x':''}${j%ins.length?'':' sep'}">${v}</td>`).join('')}<td class="sep${r.o==='X'?' x':''}">${r.o}</td></tr>`}).join('');
+ const kms=keys.map(kk=>kmap(`${kk[0]}<sub>${kk.slice(1)}</sub>`,n,NM,fs[kk].ON,fs[kk].DC,fs[kk].G)).join('')+kmap('S',nb,SN,ON,DC,Gs);
+ const eqs=SN.map(f=>ins.map(p=>`${p}<sub>${f}</sub> = ${sop(fs[p+f].G,n,NM)}`).join(' &nbsp;&nbsp; ')).join('<br>')+`<br>S = ${sop(Gs,nb,SN)}`;
+ const opt=v=>S0.map((_,i)=>`<option value="${i}"${i==v?' selected':''}>E${i}</option>`).join('');
+ const ed=S0.map((st,i)=>`<tr><td><b>E${i}</b></td><td>${bits(i).join('')}</td><td><select data-e="${i}" data-x="0" aria-label="E${i} con X=0">${opt(st.n0)}</select></td><td><select data-e="${i}" data-x="1" aria-label="E${i} con X=1">${opt(st.n1)}</select></td><td><button class="bit${st.o?' on':''}" data-o="${i}" aria-label="Salida de E${i}">${st.o}</button></td></tr>`).join('');
+ const hs=R.h.map(e=>e.x).join(' '),os=R.h.map(e=>e.o).join(' ');
+ $('#main').innerHTML=`<div class="grid"><div><div class="board"><h3>Reconocedor de secuencia</h3><p>Máquina de Moore: la salida S depende solo del estado. Cada flecha muestra adónde se va según la entrada X que llega con el pulso de reloj.</p>
+ <div class="ctrl"><label>Ejemplo<select id="rp" style="max-width:100%">${Object.entries(PRESETS).map(([kk,p])=>`<option value="${kk}"${kk==R.preset?' selected':''}>${p.t}</option>`).join('')}<option value="custom"${R.preset=='custom'?' selected':''}>Diagrama propio (editado)</option></select></label>
+ <label>Flip-flop<select id="rff">${['JK','SR','D','T'].map(kk=>`<option${kk==R.ff?' selected':''}>${kk}</option>`).join('')}</select></label></div>
+ <p>${R.preset!='custom'?PRESETS[R.preset].d+' <i>Es una interpretación del enunciado: podés modificarla en la tabla del diagrama.</i>':'Diagrama modificado a mano.'}</p>
+ <div class="wide dg">${stateDiagram(Sd,R.cur,R.last)}</div>
+ <div class="bitrow" style="margin-top:12px"><span class="lbl">Entra X =</span><button class="btn pri" data-in="0">0 ↑</button><button class="btn pri" data-in="1">1 ↑</button><button class="btn" id="rst">Reiniciar</button></div>
+ <p class="mode">Estado E${R.cur} (${bits(R.cur).join('')}) · salida S = ${S0[R.cur].o}</p>
+ ${R.h.length?`<p style="font-family:'IBM Plex Mono',monospace;margin-top:6px">X: ${hs}<br>S: ${os}</p>`:''}</div>
+ <div class="card"><h3>Diagrama de estados (editable)</h3><p class="note" style="margin-top:0">Elegí el próximo estado para cada entrada y tocá la salida para cambiarla.</p><div class="scroll"><table class="ed"><thead><tr><th>Estado</th><th>${SN.join('')}</th><th>Si X = 0</th><th>Si X = 1</th><th>S</th></tr></thead><tbody>${ed}</tbody></table></div>
+ <div class="bitrow"><button class="cbtn" id="addS"${k>=8?' disabled':''}>Agregar estado</button><button class="cbtn" id="delS"${k<=2?' disabled':''}>Quitar el último</button></div></div></div>
+ <div><div class="card"><h3>Tabla de transición de estados</h3><div class="scroll"><table>${th}<tbody>${tb}</tbody></table></div><p class="note">${k} estados → ${nb} flip-flop${nb>1?'s':''}. ${k<1<<nb?'Las combinaciones que no son estados se toman como X. ':''}${FFTXT[R.ff]}.</p></div>
+ <div class="card"><h3>Ecuaciones</h3><div class="eq">${eqs}</div></div>
+ <div class="card"><h3>Mapas de Karnaugh</h3><div class="kms">${kms}</div></div></div></div>`;
+ $('#rp').onchange=e=>{if(e.target.value!='custom')loadPreset(e.target.value);render()};
+ $('#rff').onchange=e=>{R.ff=e.target.value;render()};
+ $('#main').querySelectorAll('[data-in]').forEach(b=>b.onclick=()=>{const x=+b.dataset.in,from=R.cur,to=x?S0[from].n1:S0[from].n0;R.last={from,to};R.cur=to;R.h.push({x,from,o:S0[to].o});if(R.h.length>24)R.h.shift();render()});
+ $('#rst').onclick=()=>{R.cur=0;R.h=[];R.last=null;render()};
+ $('#main').querySelectorAll('select[data-e]').forEach(s=>s.onchange=()=>{const st=S0[+s.dataset.e];st[s.dataset.x=='1'?'n1':'n0']=+s.value;R.preset='custom';R.h=[];R.last=null;render()});
+ $('#main').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{S0[+b.dataset.o].o^=1;R.preset='custom';render()});
+ $('#addS').onclick=()=>{S0.push({n0:0,n1:0,o:0});R.preset='custom';render()};
+ $('#delS').onclick=()=>{S0.pop();S0.forEach(s=>{if(s.n0>=S0.length)s.n0=0;if(s.n1>=S0.length)s.n1=0});R.preset='custom';R.cur=0;R.h=[];R.last=null;render()}}
+
+function render(){const t=ST.tab;$('#tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k==t}">${n}</button>`).join('');
+ ({ff:renderFF,reg:renderReg,cont:renderCont,rec:renderRec})[t]()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ST.tab=b.dataset.tab;history.replaceState(null,'','#'+ST.tab);render()}});
+const h=location.hash.slice(1);if(TABS.some(([k])=>k==h))ST.tab=h;
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(([k])=>k==h)&&h!=ST.tab){ST.tab=h;render()}});
+render();
+}
+</script>
+</body>
+</html>

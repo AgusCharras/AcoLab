@@ -77,6 +77,7 @@ sub{font-size:.72em}
 .cell:hover{background:var(--hot)}
 .gr{position:absolute;border:3px solid var(--c);border-radius:14px;background:color-mix(in srgb,var(--c) 14%,transparent);pointer-events:none;transition:opacity .3s}
 .gr.dim{opacity:.12}
+.alt{border:1.5px dashed var(--acc);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:15px}.altb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.altb .btn{font:600 15px 'IBM Plex Mono',monospace;text-align:left}
 .kl{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
 .kl li{border-left:5px solid var(--c);padding:6px 12px;background:color-mix(in srgb,var(--c) 9%,transparent);border-radius:0 12px 12px 0}
 .kl li.dim{opacity:.4}
@@ -139,9 +140,9 @@ details summary{cursor:pointer;font:700 19px 'IBM Plex Sans Condensed',sans-seri
 <p class="note">Cada vuelta de <b>distributiva → complemento → identidad</b> es la regla de adyacencia (X·Y + X·<span class="ov">Y</span> = X). Es lo mismo que hace un grupo del mapa de Karnaugh. Los colores coinciden con los grupos del mapa.</p>
 </div>
 <div id="kmap" role="tabpanel" hidden>
-<div class="row" style="margin-bottom:14px"><div class="seg sg2" id="kmd" role="group" aria-label="Qué agrupar"><button data-k="sop" class="on">Agrupar unos: suma de productos</button><button data-k="pos">Agrupar ceros: producto de sumas</button></div></div>
+<div class="row" style="margin-bottom:14px;gap:10px"><div class="seg sg2" id="kor" role="group" aria-label="Orientación del mapa"></div><div class="seg sg2" id="kmd" role="group" aria-label="Qué agrupar"><button data-k="sop" class="on">Agrupar unos: suma de productos</button><button data-k="pos">Agrupar ceros: producto de sumas</button></div></div>
 <div class="kgrid"><div><div id="km"></div><p class="note" style="text-align:center">Tocá una casilla para cambiarla: 0 → 1 → X → 0.</p></div>
-<div><div class="ctr"><button class="btn pri" id="kn">Ver grupos de a uno</button><button class="btn" id="kp">Anterior</button><button class="btn" id="ka">Ver todos</button></div><div id="kt"></div><ul class="kl" id="kl"></ul>
+<div><div class="ctr"><button class="btn pri" id="kn">Ver grupos de a uno</button><button class="btn" id="kp">Anterior</button><button class="btn" id="ka">Ver todos</button></div><div id="ksol"></div><div id="kt"></div><ul class="kl" id="kl"></ul>
 <p class="note">Reglas para agrupar: solo unos (o solo ceros, para producto de sumas) y X si ayudan, grupos rectangulares de 1, 2, 4, 8 o 16 casillas, lo más grandes posible y la menor cantidad de grupos. Los bordes se tocan: la primera y la última fila o columna son vecinas.</p></div></div>
 </div>
 <div id="tabla" role="tabpanel" hidden><div class="card"><div class="scroll"><table id="tt"></table></div><p class="note">Tocá un valor de F para cambiarlo (0 → 1 → X). X es una condición indiferente.</p></div></div>
@@ -155,8 +156,8 @@ const $=s=>document.querySelector(s);
 const ov=s=>`<span class="ov">${s}</span>`;
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COL=['#e0a800','#14a38b','#e8613c','#8b5cf6','#3b82f6','#db2777','#65a30d','#0891b2'];
-const ST={mode:'ex',ex:"(A·B' + (B·C)')·C'",n:4,mt:'0, 2, 5, 7, 8, 10, 13, 15',dc:'',names:null,tab:'canon',step:-1,kg:-1,km:'sop'};
-let N,NM,ONES,DCS,PR,SOL,TIES,STEPS,USED,ZER,PRP,SOLP;
+const ST={mode:'ex',ex:"(A·B' + (B·C)')·C'",n:4,mt:'0, 2, 5, 7, 8, 10, 13, 15',dc:'',names:null,tab:'canon',step:-1,kg:-1,km:'sop',ko:'c'};
+let N,NM,ONES,DCS,PR,SOL,TIES,STEPS,USED,ZER,PRP,SOLP,SOLS,SOLPS,SIG='';
 const pc=x=>{let c=0;while(x){c+=x&1;x>>=1}return c};
 const lits=p=>N-pc(p.x);
 const TS=t=>{const L=[];for(let i=0;i<N;i++){const b=1<<(N-1-i);if(t.x&b)continue;L.push(t.v&b?ov(NM[i]):NM[i])}return L.length>1?'('+L.join(' + ')+')':L.length?L[0]:'0'};
@@ -248,13 +249,13 @@ function primes(ON=ONES,DC=DCS){let cur=new Map();[...ON,...DC].forEach(m=>cur.s
    if(p.x==q.x&&pc(d)==1){const k=(p.v&~d)+'|'+(p.x|d);if(!nx.has(k))nx.set(k,{v:p.v&~d,x:p.x|d,ms:[...p.ms,...q.ms].sort((x,y)=>x-y)});used.add(p);used.add(q)}}
   a.forEach(t=>{if(!used.has(t))P.push(t)});cur=nx}
  return P.filter(p=>p.ms.some(m=>ON.has(m)))}
-function cover(PP=PR,ON=ONES){let best=null;const sols=new Set();
+function cover(PP=PR,ON=ONES){let best=null;const sols=new Map();
  const rec=(ch,unc)=>{if(!unc.length){const c=[ch.length,ch.reduce((s,p)=>s+lits(p),0)],key=ch.map(p=>p.v+'|'+p.x).sort().join();
-   if(!best||c[0]<best.c[0]||(c[0]==best.c[0]&&c[1]<best.c[1])){best={s:ch,c};sols.clear();sols.add(key)}else if(c[0]==best.c[0]&&c[1]==best.c[1])sols.add(key);return}
+   if(!best||c[0]<best.c[0]||(c[0]==best.c[0]&&c[1]<best.c[1])){best={s:ch,c};sols.clear();sols.set(key,ch)}else if(c[0]==best.c[0]&&c[1]==best.c[1]&&!sols.has(key))sols.set(key,ch);return}
   if(best&&ch.length>=best.c[0])return;
   let m=unc[0],op=null;for(const u of unc){const o=PP.filter(p=>p.ms.includes(u));if(!op||o.length<op.length){op=o;m=u}}
   for(const p of op)rec([...ch,p],unc.filter(x=>!p.ms.includes(x)))};
- rec([],[...ON]);return{s:best?best.s:[],ties:sols.size}}
+ rec([],[...ON]);const srt=a=>a.slice().sort((x,y)=>pc(y.x)-pc(x.x)||x.ms[0]-y.ms[0]);const all=[...sols.values()].map(srt);return{s:best?srt(best.s):[],ties:sols.size,all:all.length?all:[[]]}}
 
 function compute(){$('#er').textContent='';
  try{if(ST.mode=='ex'){const P=parse(ST.ex);ST.ast=P.ast;if(!P.vars.length)throw new Error('Usá al menos una variable (A, B, C o D).');
@@ -269,8 +270,9 @@ function compute(){$('#er').textContent='';
    if(both.length)$('#er').textContent=`${both.join(', ')} estaba como minitérmino y como indiferente; lo tomo como minitérmino.`}}
  catch(e){$('#er').textContent=e.message;return false}
  PR=primes();const c=cover();
- SOL=c.s.slice().sort((a,b)=>pc(b.x)-pc(a.x)||a.ms[0]-b.ms[0]);TIES=c.ties;
- ZER=new Set([...Array(1<<N).keys()].filter(m=>!ONES.has(m)&&!DCS.has(m)));PRP=primes(ZER,DCS);SOLP=cover(PRP,ZER).s.slice().sort((a,b)=>pc(b.x)-pc(a.x)||a.ms[0]-b.ms[0]);
+ const sig=N+'|'+[...ONES].sort().join()+'|'+[...DCS].sort().join();if(sig!=SIG){SIG=sig;ST.si=0;ST.sip=0}
+ SOLS=c.all;TIES=c.ties;ST.si=Math.min(ST.si||0,SOLS.length-1);SOL=SOLS[ST.si];
+ ZER=new Set([...Array(1<<N).keys()].filter(m=>!ONES.has(m)&&!DCS.has(m)));PRP=primes(ZER,DCS);SOLPS=cover(PRP,ZER).all;ST.sip=Math.min(ST.sip||0,SOLPS.length-1);SOLP=SOLPS[ST.sip];
  STEPS=derive();return true}
 
 const RU={ini:['Función original',''],canon:['Forma canónica','F = Σ minitérminos con F = 1'],dc:['Condiciones indiferentes','X puede valer 0 o 1'],idem:['Idempotencia','X = X + X'],
@@ -302,7 +304,7 @@ function derive(){const S=[],add=(r,e,p)=>S.push({r,e:'F = '+e,p});USED=new Set(
   add('ident',G.map(g=>wrapG(g,g.t.map(T).join(' + '))).join(' + '),`Multiplicar por 1 no cambia nada, así que se elimina ${who}.`);
   ['conm','dist','comp','ident','adj'].forEach(x=>USED.add(x))}
  const L=SOL.reduce((s,p)=>s+lits(p),0);
- add('res',G.map(g=>wrapG(g,g.t.map(T).join(' + '))).join(' + '),R?`Expresión mínima en suma de productos: ${SOL.length} término${SOL.length>1?'s':''} y ${L} literal${L==1?'':'es'}, contra ${can.length} término${can.length>1?'s':''} y ${can.length*N} literales de la forma canónica.${TIES>1?' Hay otra solución igual de corta; esta es una de ellas.':''}`:'No hay minitérminos vecinos (que difieran en una sola variable), así que la forma canónica ya es la mínima.');
+ add('res',G.map(g=>wrapG(g,g.t.map(T).join(' + '))).join(' + '),R?`Expresión mínima en suma de productos: ${SOL.length} término${SOL.length>1?'s':''} y ${L} literal${L==1?'':'es'}, contra ${can.length} término${can.length>1?'s':''} y ${can.length*N} literales de la forma canónica.${TIES>1?` Esta función tiene ${TIES} soluciones mínimas igual de cortas; esta es la ${ST.si+1}. Podés elegir otra en la pestaña Mapa de Karnaugh.`:''}`:'No hay minitérminos vecinos (que difieran en una sola variable), así que la forma canónica ya es la mínima.');
  return S}
 
 function renderSteps(){const st=ST.step,L=STEPS.length;
@@ -311,17 +313,18 @@ function renderSteps(){const st=ST.step,L=STEPS.length;
  $('#sn').textContent=st<0?'Paso a paso':'Siguiente';$('#sn').disabled=st==L-1;$('#sp').disabled=st<=0;$('#sa').disabled=st<0}
 
 const GRAY={1:[0,1],2:[0,1,3,2]};
-function layout(){const rb=N>>1,cb=N-rb;return{rb,cb,ro:GRAY[rb]||[0],co:GRAY[cb]}}
+function layout(){const C=ST.ko=='c',cb=C?Math.ceil(N/2):N-(N>>1),rb=N-cb;return{rb,cb,ro:GRAY[rb]||[0],co:GRAY[cb]||[0],M:(r,c)=>C?((c<<rb)|r):((r<<cb)|c),rn:C?NM.slice(cb).join(''):NM.slice(0,rb).join(''),cn:C?NM.slice(0,cb).join(''):NM.slice(rb).join('')}}
 function segs(ix,len){ix=[...ix].sort((a,b)=>a-b);if(ix.length==len)return[[0,len-1,0,0]];const runs=[];
  ix.forEach(i=>{const r=runs[runs.length-1];if(r&&r[1]==i-1)r[1]=i;else runs.push([i,i,0,0])});
  if(runs.length==2&&runs[0][0]==0&&runs[1][1]==len-1){runs[0][2]=1;runs[1][3]=1}return runs}
-function renderK(){const PO=ST.km=='pos',GS=PO?SOLP:SOL,GP=PO?PRP:PR,GO=PO?ZER:ONES,TT=PO?TS:T;
+function renderK(){{const L=layout(),F=NM.slice(0,Math.ceil(N/2)).join('');$('#kor').innerHTML=`<button data-ko="c" class="${ST.ko=='c'?'on':''}">${F} en columnas (como la guía)</button><button data-ko="f" class="${ST.ko=='f'?'on':''}">${NM.slice(0,N>>1).join('')||NM[0]} en filas</button>`}
+ const PO=ST.km=='pos',GS=PO?SOLP:SOL,GP=PO?PRP:PR,GO=PO?ZER:ONES,TT=PO?TS:T,ALL=PO?SOLPS:SOLS,SI=PO?ST.sip:ST.si;
+ $('#ksol').innerHTML=ALL.length>1?`<div class="alt"><b>Hay ${ALL.length} soluciones mínimas igual de cortas.</b> Todas son correctas; tocá una para ver sus grupos:<div class="altb">${ALL.map((S,i)=>`<button class="btn${i==SI?' pri':''}" data-sol="${i}" aria-pressed="${i==SI}">F = ${S.map(PO?TS:T).join(PO?'·':' + ')}</button>`).join('')}</div></div>`:'';
  document.querySelectorAll('#kmd button').forEach(b=>b.classList.toggle('on',b.dataset.k==ST.km));
- const{rb,cb,ro,co}=layout(),R=ro.length,Cn=co.length,bits=(v,n)=>v.toString(2).padStart(n,'0');
- const rn=rb?NM.slice(0,rb).join(''):'',cn=NM.slice(rb).join('');
+ const{rb,cb,ro,co,M,rn,cn}=layout(),R=ro.length,Cn=co.length,bits=(v,n)=>v.toString(2).padStart(n,'0');
  const cs=`min(72px,calc((100vw - 150px) / ${Cn}))`;
- let cells='';ro.forEach(r=>co.forEach(c=>{const m=(r<<cb)|c,v=ONES.has(m)?'1':DCS.has(m)?'X':'0';cells+=`<div class="cell ${v=='1'?(PO?'':'one'):v=='X'?'x':(PO?'one':'')}" data-m="${m}" tabindex="0" role="button" aria-label="m${m} vale ${v}, tocar para cambiar"><small>${m}</small>${v}</div>`}));
- let ovl='';GS.forEach((p,gi)=>{const rs=new Set(),cl=new Set();ro.forEach((r,ri)=>co.forEach((c,ci)=>{const m=(r<<cb)|c;if((m&~p.x)==p.v){rs.add(ri);cl.add(ci)}}));
+ let cells='';ro.forEach(r=>co.forEach(c=>{const m=M(r,c),v=ONES.has(m)?'1':DCS.has(m)?'X':'0';cells+=`<div class="cell ${v=='1'?(PO?'':'one'):v=='X'?'x':(PO?'one':'')}" data-m="${m}" tabindex="0" role="button" aria-label="m${m} vale ${v}, tocar para cambiar"><small>${m}</small>${v}</div>`}));
+ let ovl='';GS.forEach((p,gi)=>{const rs=new Set(),cl=new Set();ro.forEach((r,ri)=>co.forEach((c,ci)=>{const m=M(r,c);if((m&~p.x)==p.v){rs.add(ri);cl.add(ci)}}));
   const ins=3+(gi%4)*4;
   segs(rs,R).forEach(([r0,r1,ot,ob])=>segs(cl,Cn).forEach(([c0,c1,ol,or])=>{
    const st=`--c:${COL[gi%8]};top:calc(${r0/R*100}% + ${ot?-3:ins}px);bottom:calc(${(R-1-r1)/R*100}% + ${ob?-3:ins}px);left:calc(${c0/Cn*100}% + ${ol?-3:ins}px);right:calc(${(Cn-1-c1)/Cn*100}% + ${or?-3:ins}px);${ot?'border-top:0;border-top-left-radius:0;border-top-right-radius:0;':''}${ob?'border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;':''}${ol?'border-left:0;border-top-left-radius:0;border-bottom-left-radius:0;':''}${or?'border-right:0;border-top-right-radius:0;border-bottom-right-radius:0;':''}`;
@@ -369,7 +372,7 @@ function renderIn(){$('#md').querySelectorAll('button').forEach(b=>b.classList.t
  $('#ex').value=ST.ex;$('#mt').value=ST.mt;$('#dc').value=ST.dc}
 function render(){const ok=compute();if(ST.mode=='ex')$('#pv').innerHTML=ok?'F = '+pr(ST.ast,0,''):'<small style="font-size:14px;color:#ffb4a6">Corregí la expresión para ver la vista previa.</small>';if(!ok)return;
  $('#rf').innerHTML='F = '+(SOL.length?SOL.map((p,i)=>`<span class="g" style="--c:${COL[i%8]}">${T(p)}</span>`).join(' + '):'0');
- const L=SOL.reduce((s,p)=>s+lits(p),0);$('#rs').textContent=SOL.length?`forma mínima: ${SOL.length} término${SOL.length>1?'s':''}, ${L} literal${L==1?'':'es'} · variables ${NM.join(', ')}`:'la función nunca vale 1';
+ const L=SOL.reduce((s,p)=>s+lits(p),0);$('#rs').textContent=SOL.length?`forma mínima: ${SOL.length} término${SOL.length>1?'s':''}, ${L} literal${L==1?'':'es'} · variables ${NM.join(', ')}${SOLS.length>1?` · una de ${SOLS.length} soluciones mínimas`:''}`:'la función nunca vale 1';
  document.querySelectorAll('[data-t]').forEach(b=>{const on=b.dataset.t==ST.tab;b.setAttribute('aria-selected',on);$('#'+b.dataset.t).hidden=!on});
  renderC();renderSteps();renderK();renderT();renderR()}
 
@@ -382,7 +385,9 @@ document.addEventListener('click',e=>{const t=e.target;let b;
  else if(b=t.closest('#nv [data-n]')){ST.n=+b.dataset.n;ST.names=null;ST.step=-1;ST.kg=-1;renderIn();render()}
  else if(b=t.closest('[data-x]')){const v=b.dataset.x;if(ST.mode=='ex')ST.ex=v;else{const[n,m,d]=v.split('|');ST.n=+n;ST.mt=m.replace(/,/g,', ');ST.dc=d.replace(/,/g,', ');ST.names=null}ST.step=-1;ST.kg=-1;renderIn();render()}
  else if(b=t.closest('[data-t]')){ST.tab=b.dataset.t;render()}
+ else if(b=t.closest('#kor [data-ko]')){ST.ko=b.dataset.ko;try{localStorage.setItem('ko',ST.ko)}catch(e){}renderK()}
  else if(b=t.closest('#kmd [data-k]')){ST.km=b.dataset.k;ST.kg=-1;renderK()}
+ else if(b=t.closest('[data-sol]')){if(ST.km=='pos')ST.sip=+b.dataset.sol;else ST.si=+b.dataset.sol;ST.kg=-1;ST.step=-1;render()}
  else if(b=t.closest('[data-m]'))cyc(+b.dataset.m)});
 document.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('.cell[data-m],td[data-m]');if(b&&(e.key=='Enter'||e.key==' ')){e.preventDefault();cyc(+b.dataset.m)}});
 const inp=(id,k)=>$(id).addEventListener('input',e=>{ST[k]=e.target.value;ST.step=-1;ST.kg=-1;render()});
@@ -390,6 +395,7 @@ inp('#ex','ex');inp('#mt','mt');inp('#dc','dc');
 $('#sn').onclick=()=>{ST.step++;renderSteps()};$('#sp').onclick=()=>{if(ST.step>0)ST.step--;renderSteps()};$('#sa').onclick=()=>{ST.step=-1;renderSteps()};
 $('#kn').onclick=()=>{ST.kg++;renderK()};$('#kp').onclick=()=>{if(ST.kg>0)ST.kg--;renderK()};$('#ka').onclick=()=>{ST.kg=-1;renderK()};
 try{if(matchMedia('(min-width:1061px)').matches)$('#rd').open=true}catch(e){}
+try{const k=localStorage.getItem('ko');if(k=='c'||k=='f')ST.ko=k}catch(e){}
 renderIn();render();
 }
 </script>

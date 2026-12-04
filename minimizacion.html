@@ -40,6 +40,7 @@ h2{font-size:26px}h3{font-size:19px}
 .err{color:#ffb4a6;font-weight:600;margin:8px 0 0;min-height:1.4em}
 .res{margin-top:16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
 .res .f{font:600 clamp(22px,3.4vw,32px)/1.3 'IBM Plex Mono',monospace;color:#fff;overflow-wrap:anywhere}
+.res #rp{font:500 15px 'IBM Plex Sans',sans-serif}.res #rp .g{font-family:'IBM Plex Mono',monospace}
 .res small{color:#cfe3d7;font-size:15px}
 button:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 .lay{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start}
@@ -112,15 +113,15 @@ details summary{cursor:pointer;font:700 19px 'IBM Plex Sans Condensed',sans-seri
 <h1>Minimización de funciones booleanas</h1>
 <p>Cargá una función de hasta 4 variables y mirá cómo se simplifica: el desarrollo algebraico con la regla de cada paso, el mapa de Karnaugh y la tabla de verdad.</p>
 <div class="inp">
-<div class="row"><div class="seg" id="md" role="group" aria-label="Forma de cargar"><button data-m="ex">Expresión</button><button data-m="mt">Minitérminos</button></div>
+<div class="row"><div class="seg" id="md" role="group" aria-label="Forma de cargar"><button data-m="ex">Expresión</button><button data-m="mt">Minitérminos</button><button data-m="mx">Maxitérminos</button></div>
 <div class="seg" id="nv" role="group" aria-label="Cantidad de variables"><button data-n="2">2 var.</button><button data-n="3">3 var.</button><button data-n="4">4 var.</button></div></div>
 <div class="row" id="rex" style="margin-top:12px"><label class="fld"><span>Función F (variables A, B, C, D)</span><input id="ex" autocomplete="off" spellcheck="false"></label></div>
 <div class="pv" id="pvw"><span>Así se ve en el papel</span><div id="pv"></div></div>
-<div class="row" id="rmt" style="margin-top:12px"><label class="fld"><span>Minitérminos donde F = 1: Σm(…)</span><input id="mt" autocomplete="off" inputmode="numeric"></label><label class="fld"><span>Indiferentes (opcional): d(…)</span><input id="dc" autocomplete="off" inputmode="numeric"></label></div>
+<div class="row" id="rmt" style="margin-top:12px"><label class="fld"><span id="mtl">Minitérminos donde F = 1: Σm(…)</span><input id="mt" autocomplete="off" inputmode="numeric"></label><label class="fld"><span>Indiferentes (opcional): d(…)</span><input id="dc" autocomplete="off" inputmode="numeric"></label></div>
 <p class="help" id="hp"></p>
 <div class="chips" id="exs"></div>
 <p class="err" id="er" role="status"></p>
-<div class="res"><span class="f" id="rf"></span><small id="rs"></small></div>
+<div class="res"><span class="f" id="rf"></span><small id="rs"></small><small id="rp" style="flex-basis:100%"></small></div>
 </div>
 </div></header>
 
@@ -156,7 +157,7 @@ const $=s=>document.querySelector(s);
 const ov=s=>`<span class="ov">${s}</span>`;
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COL=['#e0a800','#14a38b','#e8613c','#8b5cf6','#3b82f6','#db2777','#65a30d','#0891b2'];
-const ST={mode:'ex',ex:"(A·B' + (B·C)')·C'",n:4,mt:'0, 2, 5, 7, 8, 10, 13, 15',dc:'',names:null,tab:'canon',step:-1,kg:-1,km:'sop',ko:'c'};
+const ST={mode:'ex',ex:"(A·B' + (B·C)')·C'",n:4,mt:'0, 2, 5, 7, 8, 10, 13, 15',dc:'',names:null,tab:'canon',step:-1,kg:-1,km:'sop',ko:'c',mx:''};
 let N,NM,ONES,DCS,PR,SOL,TIES,STEPS,USED,ZER,PRP,SOLP,SOLS,SOLPS,SIG='';
 const pc=x=>{let c=0;while(x){c+=x&1;x>>=1}return c};
 const lits=p=>N-pc(p.x);
@@ -240,7 +241,7 @@ const stHTML=L=>L.map(s=>`<li><div class="rn"><b>${s.n}</b>${s.f?`<code>${s.f}</
 let CU=new Set();
 function renderC(){const C=canonSOP();CU=C.U;const on=[...ONES].sort((a,b)=>a-b),Z=[...Array(1<<N).keys()].filter(m=>!ONES.has(m)&&!DCS.has(m)),d=[...DCS].sort((a,b)=>a-b);
  $('#csum').innerHTML=`<div><span>Suma de productos canónica</span><b>F = Σm(${on.join(', ')})${d.length?` + d(${d.join(', ')})`:''}</b></div><div><span>Producto de sumas canónico</span><b>F = ΠM(${Z.join(', ')})${d.length?` · D(${d.join(', ')})`:''}</b></div><p class="note">Las dos formas describen la misma función: los minitérminos son los renglones donde F = 1 y los maxitérminos los renglones donde F = 0.${d.length?' Las indiferentes se anotan aparte en las dos.':''}</p>`;
- $('#cl1').innerHTML=C.S.length?stHTML(C.S):`<li><div class="rn"><b>Desde la tabla de verdad</b></div><div class="ex">F = ${on.length?on.map(m=>T({v:m,x:0})).join(' + '):'0'}</div><p>Cargaste minitérminos, así que la suma canónica sale directo. Pasá a "Expresión" para ver el desarrollo algebraico desde una función escrita.</p></li>`;
+ $('#cl1').innerHTML=C.S.length?stHTML(C.S):`<li><div class="rn"><b>Desde la tabla de verdad</b></div><div class="ex">F = ${on.length?on.map(m=>T({v:m,x:0})).join(' + '):'0'}</div><p>${ST.mode=='mx'?'Cargaste maxitérminos: los minitérminos son los renglones que faltan (donde F = 1).':'Cargaste minitérminos, así que la suma canónica sale directo.'} Pasá a "Expresión" para ver el desarrollo algebraico desde una función escrita.</p></li>`;
  $('#cl2').innerHTML=stHTML(canonPOS())}
 
 function primes(ON=ONES,DC=DCS){let cur=new Map();[...ON,...DC].forEach(m=>cur.set(m+'|0',{v:m,x:0,ms:[m]}));const P=[];
@@ -265,9 +266,12 @@ function compute(){$('#er').textContent='';
    const pl=(s,lab)=>{const o=new Set();s.replace(/[Σmd()]/g,' ').split(/[\s,;]+/).filter(Boolean).forEach(x=>{
      if(!/^\d+$/.test(x))throw new Error(`En ${lab} hay algo que no es un número: "${x}".`);const v=+x;
      if(v>=1<<N)throw new Error(`En ${lab} aparece ${v}, pero con ${N} variables van del 0 al ${(1<<N)-1}.`);o.add(v)});return o};
-   ONES=pl(ST.mt,'los minitérminos');DCS=pl(ST.dc,'las indiferentes');
+   if(ST.mode=='mx'){const Z=pl(ST.mx,'los maxitérminos');DCS=pl(ST.dc,'las indiferentes');const both=[...DCS].filter(m=>Z.has(m));both.forEach(m=>DCS.delete(m));
+    if(both.length)$('#er').textContent=`${both.join(', ')} estaba como maxitérmino y como indiferente; lo tomo como maxitérmino.`;
+    ONES=new Set([...Array(1<<N).keys()].filter(m=>!Z.has(m)&&!DCS.has(m)))}
+   else{ONES=pl(ST.mt,'los minitérminos');DCS=pl(ST.dc,'las indiferentes');
    const both=[...DCS].filter(m=>ONES.has(m));both.forEach(m=>DCS.delete(m));
-   if(both.length)$('#er').textContent=`${both.join(', ')} estaba como minitérmino y como indiferente; lo tomo como minitérmino.`}}
+   if(both.length)$('#er').textContent=`${both.join(', ')} estaba como minitérmino y como indiferente; lo tomo como minitérmino.`}}}
  catch(e){$('#er').textContent=e.message;return false}
  PR=primes();const c=cover();
  const sig=N+'|'+[...ONES].sort().join()+'|'+[...DCS].sort().join();if(sig!=SIG){SIG=sig;ST.si=0;ST.sip=0}
@@ -364,26 +368,29 @@ function renderR(){const u=new Set([...USED,...CU]);if(u.has('conm'))u.add('asoc
  $('#rl').innerHTML=RL.map(([k,n,fs,demo])=>k=='g'?`<li class="gh">${n}</li>`:`<li class="${u.has(k)?'u':''}"><b>${n}</b>${u.has(k)?'<em>usada</em>':''}${fs.map(f=>`<div>${f}</div>`).join('')}${demo?`<details><summary>Demostración</summary><p>${demo}</p></details>`:''}</li>`).join('')}
 
 function renderIn(){$('#md').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m==ST.mode));
- $('#nv').style.display=ST.mode=='mt'?'':'none';$('#nv').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n==ST.n));
- $('#rex').style.display=$('#pvw').style.display=ST.mode=='ex'?'':'none';$('#rmt').style.display=ST.mode=='mt'?'':'none';
- $('#hp').innerHTML=ST.mode=='ex'?"Usá <b>+</b> para OR, <b>·</b> o <b>*</b> para AND (o AB juntas), <b>'</b> después o <b>!</b> antes para negar, <b>^</b> para XOR y paréntesis. Una barra larga del papel se escribe con paréntesis: <b>(BC)'</b>; dos barras cortas son <b>B'C'</b>.":'Escribí los números separados por comas. El minitérmino m es el renglón m de la tabla de verdad (A es el bit más significativo).';
- const E=ST.mode=='ex'?[["(A·B' + (B·C)')·C'",'ex'],["A·B + A·B'·C",'ex'],["(A ^ B)·C + (A + C')'",'ex'],["A'·B'·C + A'·B·C + A·B'·C + A·B·C'",'ex'],["(A + B)·(A' + C)",'ex'],["A'B'C'D' + A'B'CD' + AB'C'D' + AB'CD'",'ex']]:[['Σm(0,2,5,7,8,10,13,15)','4|0,2,5,7,8,10,13,15|'],['Σm(1,3,7,11,15) + d(0,2,5)','4|1,3,7,11,15|0,2,5'],['Σm(0,1,2,4,6)','3|0,1,2,4,6|'],['Σm(1,2,4,7)','3|1,2,4,7|']];
+ $('#nv').style.display=ST.mode!='ex'?'':'none';$('#mtl').textContent=ST.mode=='mx'?'Maxitérminos donde F = 0: ΠM(…)':'Minitérminos donde F = 1: Σm(…)';$('#nv').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n==ST.n));
+ $('#rex').style.display=$('#pvw').style.display=ST.mode=='ex'?'':'none';$('#rmt').style.display=ST.mode!='ex'?'':'none';
+ $('#hp').innerHTML=ST.mode=='ex'?"Usá <b>+</b> para OR, <b>·</b> o <b>*</b> para AND (o AB juntas), <b>'</b> después o <b>!</b> antes para negar, <b>^</b> para XOR y paréntesis. Una barra larga del papel se escribe con paréntesis: <b>(BC)'</b>; dos barras cortas son <b>B'C'</b>.":ST.mode=='mx'?'Escribí los números de los maxitérminos separados por comas: son los renglones de la tabla de verdad donde F = 0 (A es el bit más significativo). El maxitérmino M<sub>i</sub> tiene cada variable sin negar si en ese renglón vale 0 y negada si vale 1.':'Escribí los números separados por comas. El minitérmino m es el renglón m de la tabla de verdad (A es el bit más significativo).';
+ const E=ST.mode=='mx'?[['ΠM(0,4,6) · Ej. 9','3|0,4,6|'],['ΠM(0,1,2,5,8,9,10) · Ej. 10','4|0,1,2,5,8,9,10|'],['ΠM(1,3,5,7)','3|1,3,5,7|'],['ΠM(0,2,8,10) + D(5,7)','4|0,2,8,10|5,7']]:ST.mode=='ex'?[["(A·B' + (B·C)')·C'",'ex'],["A·B + A·B'·C",'ex'],["(A ^ B)·C + (A + C')'",'ex'],["A'·B'·C + A'·B·C + A·B'·C + A·B·C'",'ex'],["(A + B)·(A' + C)",'ex'],["A'B'C'D' + A'B'CD' + AB'C'D' + AB'CD'",'ex']]:[['Σm(0,2,5,7,8,10,13,15)','4|0,2,5,7,8,10,13,15|'],['Σm(1,3,7,11,15) + d(0,2,5)','4|1,3,7,11,15|0,2,5'],['Σm(0,1,2,4,6)','3|0,1,2,4,6|'],['Σm(1,2,4,7)','3|1,2,4,7|']];
  $('#exs').innerHTML=E.map(([l,v])=>`<button class="chip" data-x="${esc(v)}">${esc(l)}</button>`).join('');
- $('#ex').value=ST.ex;$('#mt').value=ST.mt;$('#dc').value=ST.dc}
+ $('#ex').value=ST.ex;$('#mt').value=ST.mode=='mx'?ST.mx:ST.mt;$('#dc').value=ST.dc}
 function render(){const ok=compute();if(ST.mode=='ex')$('#pv').innerHTML=ok?'F = '+pr(ST.ast,0,''):'<small style="font-size:14px;color:#ffb4a6">Corregí la expresión para ver la vista previa.</small>';if(!ok)return;
- $('#rf').innerHTML='F = '+(SOL.length?SOL.map((p,i)=>`<span class="g" style="--c:${COL[i%8]}">${T(p)}</span>`).join(' + '):'0');
- const L=SOL.reduce((s,p)=>s+lits(p),0);$('#rs').textContent=SOL.length?`forma mínima: ${SOL.length} término${SOL.length>1?'s':''}, ${L} literal${L==1?'':'es'} · variables ${NM.join(', ')}${SOLS.length>1?` · una de ${SOLS.length} soluciones mínimas`:''}`:'la función nunca vale 1';
+ const sopH='F = '+(SOL.length?SOL.map((p,i)=>`<span class="g" style="--c:${COL[i%8]}">${T(p)}</span>`).join(' + '):'0'),posH='F = '+(SOLP.length?SOLP.map((p,i)=>`<span class="g" style="--c:${COL[i%8]}">${TS(p)}</span>`).join('·'):'1'),MX=ST.mode=='mx';
+ $('#rf').innerHTML=MX?posH:sopH;$('#rp').innerHTML=(MX?'Suma de productos mínima: ':'Producto de sumas mínimo: ')+(MX?sopH:posH).replace(/class="g"/g,'class="g sm"');
+ const L=(MX?SOLP:SOL).reduce((s,p)=>s+lits(p),0),G0=MX?SOLP:SOL,GA=MX?SOLPS:SOLS;$('#rs').textContent=MX?(G0.length?`producto de sumas mínimo: ${G0.length} término${G0.length>1?'s':''}, ${L} literal${L==1?'':'es'} · variables ${NM.join(', ')}${GA.length>1?` · una de ${GA.length} soluciones mínimas`:''}`:'la función nunca vale 0'):SOL.length?`forma mínima: ${SOL.length} término${SOL.length>1?'s':''}, ${L} literal${L==1?'':'es'} · variables ${NM.join(', ')}${SOLS.length>1?` · una de ${SOLS.length} soluciones mínimas`:''}`:'la función nunca vale 1';
  document.querySelectorAll('[data-t]').forEach(b=>{const on=b.dataset.t==ST.tab;b.setAttribute('aria-selected',on);$('#'+b.dataset.t).hidden=!on});
  renderC();renderSteps();renderK();renderT();renderR()}
 
 const cyc=m=>{if(ST.mode=='ex'){ST.names=NM;ST.n=N;ST.mode='mt'}else ST.names=NM;
  if(ONES.has(m)){ONES.delete(m);DCS.add(m)}else if(DCS.has(m))DCS.delete(m);else ONES.add(m);
- const s=x=>[...x].sort((a,b)=>a-b).join(', ');ST.mt=s(ONES);ST.dc=s(DCS);ST.step=-1;ST.kg=-1;renderIn();render();
+ const s=x=>[...x].sort((a,b)=>a-b).join(', ');if(ST.mode=='mx')ST.mx=s([...Array(1<<N).keys()].filter(k=>!ONES.has(k)&&!DCS.has(k)));else ST.mt=s(ONES);ST.dc=s(DCS);ST.step=-1;ST.kg=-1;renderIn();render();
  document.querySelector(`#${ST.tab} [data-m="${m}"]`)?.focus({preventScroll:true})};
 document.addEventListener('click',e=>{const t=e.target;let b;
- if(b=t.closest('#md [data-m]')){ST.mode=b.dataset.m;ST.step=-1;ST.kg=-1;renderIn();render()}
+ if(b=t.closest('#md [data-m]')){const to=b.dataset.m,s2=x=>[...x].sort((a,c)=>a-c).join(', ');
+  if(to!=ST.mode&&to!='ex'&&ONES&&N){if(ST.mode=='ex'){ST.names=NM;ST.n=N}const Z=[...Array(1<<N).keys()].filter(m=>!ONES.has(m)&&!DCS.has(m));if(to=='mx')ST.mx=s2(Z);else ST.mt=s2(ONES);ST.dc=s2(DCS)}
+  if(to=='mx')ST.km='pos';else if(ST.mode=='mx')ST.km='sop';ST.mode=to;ST.step=-1;ST.kg=-1;renderIn();render()}
  else if(b=t.closest('#nv [data-n]')){ST.n=+b.dataset.n;ST.names=null;ST.step=-1;ST.kg=-1;renderIn();render()}
- else if(b=t.closest('[data-x]')){const v=b.dataset.x;if(ST.mode=='ex')ST.ex=v;else{const[n,m,d]=v.split('|');ST.n=+n;ST.mt=m.replace(/,/g,', ');ST.dc=d.replace(/,/g,', ');ST.names=null}ST.step=-1;ST.kg=-1;renderIn();render()}
+ else if(b=t.closest('[data-x]')){const v=b.dataset.x;if(ST.mode=='ex')ST.ex=v;else{const[n,m,d]=v.split('|');ST.n=+n;ST[ST.mode=='mx'?'mx':'mt']=m.replace(/,/g,', ');ST.dc=d.replace(/,/g,', ');ST.names=null}ST.step=-1;ST.kg=-1;renderIn();render()}
  else if(b=t.closest('[data-t]')){ST.tab=b.dataset.t;render()}
  else if(b=t.closest('#kor [data-ko]')){ST.ko=b.dataset.ko;try{localStorage.setItem('ko',ST.ko)}catch(e){}renderK()}
  else if(b=t.closest('#kmd [data-k]')){ST.km=b.dataset.k;ST.kg=-1;renderK()}
@@ -391,7 +398,7 @@ document.addEventListener('click',e=>{const t=e.target;let b;
  else if(b=t.closest('[data-m]'))cyc(+b.dataset.m)});
 document.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('.cell[data-m],td[data-m]');if(b&&(e.key=='Enter'||e.key==' ')){e.preventDefault();cyc(+b.dataset.m)}});
 const inp=(id,k)=>$(id).addEventListener('input',e=>{ST[k]=e.target.value;ST.step=-1;ST.kg=-1;render()});
-inp('#ex','ex');inp('#mt','mt');inp('#dc','dc');
+inp('#ex','ex');$('#mt').addEventListener('input',e=>{ST[ST.mode=='mx'?'mx':'mt']=e.target.value;ST.step=-1;ST.kg=-1;render()});inp('#dc','dc');
 $('#sn').onclick=()=>{ST.step++;renderSteps()};$('#sp').onclick=()=>{if(ST.step>0)ST.step--;renderSteps()};$('#sa').onclick=()=>{ST.step=-1;renderSteps()};
 $('#kn').onclick=()=>{ST.kg++;renderK()};$('#kp').onclick=()=>{if(ST.kg>0)ST.kg--;renderK()};$('#ka').onclick=()=>{ST.kg=-1;renderK()};
 try{if(matchMedia('(min-width:1061px)').matches)$('#rd').open=true}catch(e){}

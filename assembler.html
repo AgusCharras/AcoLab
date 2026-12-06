@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assembler 8086</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: técnico y cercano, como un ayudante de laboratorio al lado de la PC
+   IDEA: la consola de DEBUG del práctico, pero viva: escribís el programa y ves cada registro, bandera y byte cambiar
+   PICTURE: el emulador con el programa, los registros en formato -R y la memoria en formato -D
+   COLOUR and TYPE: verde PCB de la serie, dorado para lo que cambió; Plex Mono para todo lo que es código
+   LAYOUT: pestañas; emulador en dos columnas (programa y memoria | registros, listado y volcado) */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ea,#0d1411);--ink:light-dark(#13201a,#e4ede7);--mute:light-dark(#56655d,#9db0a5);--card:light-dark(#fff,#16211c);--line:light-dark(#d9ddd3,#26352e);--pcb:#0b3b2c;--trace:#2c7a5e;--silk:#e8f1ea;--hi:#ffc93c;--led:#ff3b30;--hot:light-dark(#fff1c4,#3a3110);--acc:light-dark(#0b3b2c,#8fd3b4);--gold:light-dark(#8a5a00,#ffc93c);--bad:light-dark(#b3261e,#ff8a7a);--ok:light-dark(#1a7f4b,#7be0a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:auto}
+header{background:var(--pcb);color:var(--silk);background-image:radial-gradient(#ffffff14 1px,transparent 1.6px);background-size:18px 18px}
+h1{font:700 clamp(30px,5vw,46px)/1.05 'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;text-wrap:balance}
+header>.wrap>p{margin:0;max-width:66ch;color:#cfe3d7;font-size:17px}
+h2,h3{font-family:'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;line-height:1.15;text-wrap:balance}
+h2{font-size:clamp(22px,3vw,28px)}h3{font-size:20px}
+.tabs{display:flex;gap:8px;margin-top:20px;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:none;font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid #5f9c84;background:transparent;color:var(--silk);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--hi);border-color:var(--hi);color:#2b1f00}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:940px){.grid,.g2{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--pcb);color:var(--silk);border-radius:18px;padding:18px clamp(12px,2.5vw,24px);background-image:radial-gradient(#ffffff10 1px,transparent 1.6px);background-size:16px 16px}
+.board h3{color:#fff}.board p{color:#cfe3d7;margin:0 0 6px}
+.board svg{display:block;width:100%;height:auto;margin:6px auto 0}
+.wide{overflow-x:auto;margin:8px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px clamp(14px,2.5vw,22px)}
+.stack>*+*{margin-top:16px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:10px 0}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500;color:var(--mute)}
+.board .fld{color:#a9cdbb}
+.fld input,.fld select,.fld textarea{font:500 16px 'IBM Plex Mono',monospace;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.board .fld input,.board .fld select,.board .fld textarea{border-color:#2f6b55;background:#072a1f;color:#fff}
+.fld textarea{resize:vertical;line-height:1.5}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:6px 14px;border:0;background:transparent;color:inherit;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--line)}.seg button.on{background:var(--acc);color:var(--bg)}
+.board .seg{border-color:#5f9c84}.board .seg button+button{border-left-color:#5f9c84}.board .seg button.on{background:var(--silk);color:var(--pcb)}
+.btn{font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.board .btn{background:transparent;border-color:#9cc9b4;color:var(--silk)}.board .btn.pri{background:var(--hi);border-color:var(--hi);color:#2b1f00}
+.btn:disabled{opacity:.4;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{font:500 14px 'IBM Plex Mono',monospace;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.board .chip{border-color:#2f6b55;color:#cfe3d7}
+.chip.on{background:var(--hot);border-color:#d9a514}
+.board .chip.on{background:var(--hi);color:#2b1f00}
+.mono{font-family:'IBM Plex Mono',monospace}
+.big{font:600 clamp(20px,3vw,28px)/1.35 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.board .note{color:#a9cdbb}
+.warn{color:var(--bad);font-weight:600}.board .warn{color:#ffb4a6}
+.okc{color:var(--ok);font-weight:600}
+.g{color:var(--gold);font-weight:600}
+sub{font-size:.7em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font:500 15px 'IBM Plex Mono',monospace}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:14px;color:var(--mute)}
+tbody tr.cur{background:var(--hot);font-weight:600}
+td.w{white-space:normal;font-family:'IBM Plex Sans',sans-serif}
+.txt td{white-space:normal;font-family:'IBM Plex Sans',sans-serif;vertical-align:top}
+ol.st{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.st>li{counter-increment:s;position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px 54px}
+.st>li::before{content:counter(s);position:absolute;left:12px;top:12px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 14px 'IBM Plex Mono',monospace;background:var(--line)}
+.st>li.now{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.st>li.now::before{background:var(--acc);color:var(--bg)}
+.st>li.fut{opacity:.45}
+.st b.t{display:block;font:700 17px 'IBM Plex Sans Condensed',sans-serif;margin-bottom:2px}
+.st p{margin:4px 0 0}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kv span{display:block;font-size:13px;color:var(--mute)}.kv b{font:600 19px 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.board .kv div{background:#072a1f;border-color:#2f6b55}.board .kv span{color:#a9cdbb}.board .kv b{color:#fff}
+.kv div.ch{border-color:var(--hi);box-shadow:0 0 0 2px var(--hi)}
+details.more{margin-top:10px}details.more summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.board .card{color:var(--ink)}.board .card p{color:var(--ink)}.board .card .note{color:var(--mute)}.board .card h3{color:var(--ink)}
+@media(min-width:941px){.sticky{position:sticky;top:12px}}
+
+.code{font:500 15px/1.6 'IBM Plex Mono',monospace;width:100%}
+pre.regs{margin:0;font:500 14px/1.6 'IBM Plex Mono',monospace;white-space:pre-wrap;word-break:break-all;background:#072a1f;color:#e8f1ea;border-radius:12px;padding:10px 12px}
+.flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.flags span{font:600 13px 'IBM Plex Mono',monospace;padding:4px 8px;border-radius:8px;border:1px solid var(--line)}
+.flags span.on{background:var(--hi);color:#2b1f00;border-color:var(--hi)}.flags span.ch{box-shadow:0 0 0 2px var(--acc)}
+table.lst td{padding:4px 8px}table.lst tr.cur{background:var(--hot)}table.lst td.b{color:var(--mute)}
+table.dump td{padding:3px 5px;text-align:center}table.dump td.a{color:var(--mute);text-align:left}table.dump td.c{background:var(--hot);color:var(--gold);font-weight:600}table.dump td.asc{color:var(--mute);letter-spacing:.04em;text-align:left}
+.chg{font:500 15px/1.7 'IBM Plex Mono',monospace}
+.bits{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}.bits span{width:30px;text-align:center;border-radius:6px;padding:4px 0;font:600 15px 'IBM Plex Mono',monospace;background:var(--line)}.bits span.o{background:var(--hi);color:#2b1f00}.bits small{display:block;font-size:10px;color:var(--mute);font-weight:500}
+.bytes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.bytes div{border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;text-align:center}.bytes b{display:block;font:600 18px 'IBM Plex Mono',monospace}.bytes span{font-size:12px;color:var(--mute)}
+.out{font:500 15px 'IBM Plex Mono',monospace;background:#072a1f;color:#e8f1ea;border-radius:10px;padding:8px 10px;min-height:1.6em;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<a href="index.html" style="display:inline-flex;align-items:center;min-height:44px;color:#cfe3d7;font-weight:600;text-decoration:none;margin:-6px 0 6px">← Volver al inicio</a>
+<h1>Assembler del 8086</h1>
+<p>Escribí el programa como en DEBUG y ejecutalo paso a paso: cada instrucción muestra su código de máquina, su modo de direccionamiento y qué registros, banderas y posiciones de memoria cambia.</p>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+</div></header>
+<main class="band"><div class="wrap" id="main"></div></main>
+<script>
+{
+/* Ensamblador y emulador de un subconjunto del 8086 (modo real, un solo segmento de 64 KB) */
+const R8=['AL','CL','DL','BL','AH','CH','DH','BH'],R16=['AX','CX','DX','BX','SP','BP','SI','DI'],SR=['ES','CS','SS','DS'];
+const hx=(v,n)=>(v>>>0).toString(16).toUpperCase().padStart(n,'0').slice(-n);
+const ALU={ADD:0,OR:1,ADC:2,SBB:3,AND:4,SUB:5,XOR:6,CMP:7};
+const SHF={ROL:0,ROR:1,RCL:2,RCR:3,SHL:4,SAL:4,SHR:5,SAR:7};
+const GRP3={NOT:2,NEG:3,MUL:4,IMUL:5,DIV:6,IDIV:7};
+const JCC={JO:0x70,JNO:0x71,JB:0x72,JC:0x72,JNAE:0x72,JAE:0x73,JNB:0x73,JNC:0x73,JE:0x74,JZ:0x74,JNE:0x75,JNZ:0x75,JBE:0x76,JNA:0x76,JA:0x77,JNBE:0x77,JS:0x78,JNS:0x79,JP:0x7A,JPE:0x7A,JNP:0x7B,JPO:0x7B,JL:0x7C,JNGE:0x7C,JGE:0x7D,JNL:0x7D,JLE:0x7E,JNG:0x7E,JG:0x7F,JNLE:0x7F,LOOP:0xE2,LOOPE:0xE1,LOOPZ:0xE1,LOOPNE:0xE0,LOOPNZ:0xE0,JCXZ:0xE3};
+const SINGLE={NOP:0x90,CLC:0xF8,STC:0xF9,CMC:0xF5,CLD:0xFC,STD:0xFD,CLI:0xFA,STI:0xFB,HLT:0xF4,CBW:0x98,CWD:0x99,PUSHF:0x9C,POPF:0x9D,SAHF:0x9E,LAHF:0x9F,DAA:0x27,DAS:0x2F,AAA:0x37,AAS:0x3F,MOVSB:0xA4,MOVSW:0xA5,CMPSB:0xA6,CMPSW:0xA7,STOSB:0xAA,STOSW:0xAB,LODSB:0xAC,LODSW:0xAD,SCASB:0xAE,SCASW:0xAF,RET:0xC3,IRET:0xCF,XLAT:0xD7};
+class AsmError extends Error{}
+const E=m=>{throw new AsmError(m)};
+function num(t){t=t.trim().toUpperCase();let neg=false;if(t.startsWith('-')){neg=true;t=t.slice(1)}else if(t.startsWith('+'))t=t.slice(1);
+ let v;if(/^0X[0-9A-F]+$/.test(t))v=parseInt(t.slice(2),16);else if(/^[0-9A-F]+H$/.test(t))v=parseInt(t.slice(0,-1),16);
+ else if(/^[0-9]+D$/.test(t))v=parseInt(t.slice(0,-1),10);else if(/^[01]+B$/.test(t)&&t.length>1)v=parseInt(t.slice(0,-1),2);
+ else if(/^[0-9A-F]+$/.test(t))v=parseInt(t,16);else if(/^'.'$/.test(t))v=t.charCodeAt(1);else return null;
+ return neg?-v:v}
+function parseOp(t,labels,lenient){t=t.trim().toUpperCase();let size=0;
+ const m=t.match(/^(BYTE|WORD)(\s+PTR)?\s*(.*)$/);if(m){size=m[1]=='BYTE'?1:2;t=m[3].trim()}
+ if(R8.includes(t))return{k:'r',w:0,r:R8.indexOf(t),n:t};
+ if(R16.includes(t))return{k:'r',w:1,r:R16.indexOf(t),n:t};
+ if(SR.includes(t))return{k:'s',w:1,r:SR.indexOf(t),n:t};
+ if(t.startsWith('[')){if(!t.endsWith(']'))E(`Falta cerrar el corchete en "${t}".`);
+  const inner=t.slice(1,-1).replace(/\s+/g,'');if(!inner)E('Hay corchetes vacíos.');
+  let base=null,idx=null,disp=0,hasDisp=false;
+  const parts=inner.match(/[+-]?[^+-]+/g);
+  for(const p of parts){const sgn=p[0]=='-'?-1:1,q=p.replace(/^[+-]/,'');
+   if(q=='BX'||q=='BP'){if(sgn<0)E('Un registro no puede restarse dentro de los corchetes.');if(base)E('Solo puede haber un registro base (BX o BP).');base=q}
+   else if(q=='SI'||q=='DI'){if(sgn<0)E('Un registro no puede restarse dentro de los corchetes.');if(idx)E('Solo puede haber un registro índice (SI o DI).');idx=q}
+   else if(R8.includes(q)||R16.includes(q))E(`En el 8086 solo BX, BP, SI y DI pueden usarse para direccionar memoria (no ${q}).`);
+   else{let v=num(q);if(v===null&&labels&&q in labels)v=labels[q];if(v===null&&lenient&&/^[A-Z_][A-Z0-9_]*$/.test(q))v=0;if(v===null)E(`No entiendo "${q}" dentro de los corchetes.`);disp+=sgn*v;hasDisp=true}}
+  return{k:'m',w:size?size-1:null,base,idx,disp:disp&0xFFFF,hasDisp,n:t}}
+ let v=num(t);if(v!==null)return{k:'i',v:v&0xFFFF,raw:v,n:t,w:size?size-1:null};
+ if(/^[A-Z_][A-Z0-9_]*$/.test(t))return{k:'l',name:t,n:t};
+ E(`No entiendo el operando "${t}".`)}
+function modrm(op,reg){// op: r o m
+ if(op.k=='r'||op.k=='s')return[0xC0|(reg<<3)|op.r];
+ const{base,idx}=op;let rm;
+ if(!base&&!idx)return[(reg<<3)|6,op.disp&255,op.disp>>8];
+ rm={'BX,SI':0,'BX,DI':1,'BP,SI':2,'BP,DI':3,',SI':4,',DI':5,'BP,':6,'BX,':7}[(base||'')+','+(idx||'')];
+ const d=op.disp,s=d>=0x8000?d-0x10000:d;
+ if(d==0&&rm!=6)return[(reg<<3)|rm];
+ if(s>=-128&&s<=127)return[0x40|(reg<<3)|rm,d&255];
+ return[0x80|(reg<<3)|rm,d&255,d>>8]}
+const imm=(v,w)=>w?[v&255,(v>>8)&255]:[v&255];
+function sizeOf(a,b,mn){let w=null;for(const o of [a,b])if(o&&(o.k=='r'||o.k=='s'))w=o.w;
+ for(const o of [a,b])if(o&&o.k=='m'&&o.w!=null){if(w!=null&&w!=o.w)E('El tamaño indicado (BYTE/WORD) no coincide con el registro.');w=o.w}
+ if(w==null)E(`En ${mn} no se sabe si el dato es de 8 o de 16 bits: escribí BYTE PTR o WORD PTR antes de la memoria.`);
+ if(a&&b&&a.k=='r'&&b.k=='r'&&a.w!=b.w)E(`${a.n} y ${b.n} tienen distinto tamaño (8 y 16 bits).`);
+ return w}
+function fits8(v){return v<=0x7F||v>=0xFF80}
+function encode(ins,addr,labels,pass){const{mn,ops}=ins,[a,b]=ops,n=ops.length;
+ const need=k=>{if(n!=k)E(`${mn} lleva ${k==0?'ningún operando':k==1?'un operando':'dos operandos'}.`)};
+ const tgt=o=>{if(o.k=='i')return o.v;if(o.k=='l'){if(o.name in labels)return labels[o.name];if(pass==2)E(`No existe la etiqueta ${o.name}.`);return null}E(`${mn} necesita una dirección o una etiqueta.`)};
+ const fixI=o=>{if(o&&o.k=='l'){if(o.name in labels)return{k:'i',v:labels[o.name],raw:labels[o.name],n:o.name};if(pass==2)E(`No existe la etiqueta ${o.name}.`);return{k:'i',v:0,raw:0,n:o.name}}return o};
+ if(mn in SINGLE){if(mn=='RET'&&n==1){const v=fixI(a);return[0xC2,...imm(v.v,1)]}need(0);return[SINGLE[mn]]}
+ if(mn=='INT'){need(1);const v=fixI(a);if(v.k!='i')E('INT lleva un número.');return v.v==3?[0xCC]:[0xCD,v.v&255]}
+ if(mn=='AAM'||mn=='AAD'){return[mn=='AAM'?0xD4:0xD5,0x0A]}
+ if(mn in JCC){need(1);const t=tgt(a);if(t==null)return[JCC[mn],0];const rel=t-(addr+2);if(rel<-128||rel>127)E(`${mn} solo puede saltar hasta 127 bytes adelante o 128 atrás (acá son ${rel}).`);return[JCC[mn],rel&255]}
+ if(mn=='JMP'){need(1);if(a.k=='r'&&a.w)return[0xFF,...modrm(a,4)];const t=tgt(a);
+  if(ins.short===undefined)ins.short=t!=null&&Math.abs(t-(addr+2))<=127;
+  if(ins.short){if(t==null)return[0xEB,0];const rel=t-(addr+2);if(rel<-128||rel>127){ins.short=false;return encode(ins,addr,labels,pass)}return[0xEB,rel&255]}
+  const rel=t==null?0:t-(addr+3);return[0xE9,...imm(rel&0xFFFF,1)]}
+ if(mn=='CALL'){need(1);if(a.k=='r'&&a.w)return[0xFF,...modrm(a,2)];const t=tgt(a);const rel=t==null?0:t-(addr+3);return[0xE8,...imm(rel&0xFFFF,1)]}
+ if(mn=='MOV'){need(2);const s=fixI(b);
+  if(a.k=='s'){if(s.k=='i'||s.k=='s')E('A un registro de segmento solo se le puede copiar otro registro de 16 bits o memoria.');return[0x8E,...modrm(s,a.r)]}
+  if(s.k=='s'){if(a.k=='i')E('El destino no puede ser un número.');return[0x8C,...modrm(a,s.r)]}
+  if(a.k=='i')E('El destino de MOV no puede ser un número.');
+  if(a.k=='m'&&s.k=='m')E('El 8086 no puede mover de memoria a memoria en una instrucción: pasá por un registro.');
+  if(s.k=='i'){if(a.k=='r')return[(a.w?0xB8:0xB0)+a.r,...imm(s.v,a.w)];const w=sizeOf(a,null,mn);return[w?0xC7:0xC6,...modrm(a,0),...imm(s.v,w)]}
+  const w=sizeOf(a,s,mn);
+  if(a.k=='r'&&s.k=='r')return[0x88+w,...modrm(a,s.r)];
+  if(a.k=='m'&&s.k=='r'){if(s.r==0&&!a.base&&!a.idx)return[0xA2+w,...imm(a.disp,1)];return[0x88+w,...modrm(a,s.r)]}
+  if(a.k=='r'&&s.k=='m'){if(a.r==0&&!s.base&&!s.idx)return[0xA0+w,...imm(s.disp,1)];return[0x8A+w,...modrm(s,a.r)]}}
+ if(mn in ALU||mn=='TEST'){need(2);const s=fixI(b),T=mn=='TEST',o=ALU[mn];
+  if(a.k=='i')E(`El destino de ${mn} no puede ser un número.`);if(a.k=='m'&&s.k=='m')E(`${mn} no puede operar memoria con memoria: pasá uno a un registro.`);
+  if(s.k=='i'){const w=sizeOf(a,null,mn);
+   if(a.k=='r'&&a.r==0)return T?[0xA8+w,...imm(s.v,w)]:[o*8+4+w,...imm(s.v,w)];
+   if(T)return[0xF6+w,...modrm(a,0),...imm(s.v,w)];
+   if(!w)return[0x80,...modrm(a,o),s.v&255];
+   if(fits8(s.v))return[0x83,...modrm(a,o),s.v&255];return[0x81,...modrm(a,o),...imm(s.v,1)]}
+  const w=sizeOf(a,s,mn);
+  if(T){if(a.k=='m')return[0x84+w,...modrm(a,s.r)];return[0x84+w,...modrm(s.k=='m'?s:a,s.k=='m'?a.r:s.r)]}
+  if(s.k=='r')return[o*8+w,...modrm(a,s.r)];return[o*8+2+w,...modrm(s,a.r)]}
+ if(mn=='INC'||mn=='DEC'){need(1);const d=mn=='DEC'?1:0;if(a.k=='r'&&a.w)return[0x40+8*d+a.r];if(a.k=='i')E(`${mn} no se aplica a un número.`);const w=sizeOf(a,null,mn);return[0xFE+w,...modrm(a,d)]}
+ if(mn in GRP3){need(1);if(a.k=='i')E(`${mn} no se aplica a un número: cargalo antes en un registro.`);const w=sizeOf(a,null,mn);return[0xF6+w,...modrm(a,GRP3[mn])]}
+ if(mn in SHF){if(n==1)return encode({mn,ops:[a,{k:'i',v:1,raw:1,n:'1'}]},addr,labels,pass);need(2);const w=sizeOf(a,null,mn);
+  if(b.k=='r'&&b.n=='CL')return[0xD2+w,...modrm(a,SHF[mn])];if(b.k=='i'&&b.v==1)return[0xD0+w,...modrm(a,SHF[mn])];E('En el 8086 se desplaza de a 1 bit o la cantidad que diga CL (cargá CL antes).')}
+ if(mn=='PUSH'||mn=='POP'){need(1);const P=mn=='PUSH';if(a.k=='r'){if(!a.w)E(`${mn} trabaja con registros de 16 bits.`);return[(P?0x50:0x58)+a.r]}
+  if(a.k=='s'){if(!P&&a.r==1)E('No se puede hacer POP CS.');return[(P?0x06:0x07)+a.r*8]}
+  if(a.k=='m')return P?[0xFF,...modrm(a,6)]:[0x8F,...modrm(a,0)];E(`En el 8086 ${mn} no acepta un número.`)}
+ if(mn=='XCHG'){need(2);if(a.k=='i'||b.k=='i')E('XCHG intercambia registros o memoria, no números.');const w=sizeOf(a,b,mn);
+  if(a.k=='r'&&b.k=='r'&&w&&(a.r==0||b.r==0))return[0x90+(a.r==0?b.r:a.r)];if(a.k=='m'&&b.k=='m')E('XCHG no puede intercambiar memoria con memoria.');
+  const m=a.k=='m'?a:b.k=='m'?b:a,r=m===a?b:a;return[0x86+w,...modrm(m,r.r)]}
+ if(mn=='LEA'){need(2);if(a.k!='r'||!a.w||b.k!='m')E('LEA se usa así: LEA registro16,[dirección].');return[0x8D,...modrm(b,a.r)]}
+ E(`No conozco la instrucción ${mn} (este emulador tiene un subconjunto del 8086).`)}
+function splitOps(s){const out=[];let d=0,cur='';for(const c of s){if(c=='[')d++;if(c==']')d--;if(c==','&&d==0){out.push(cur);cur=''}else cur+=c}if(cur.trim())out.push(cur);return out}
+function assemble(src,org=0x100){const lines=src.split(/\r?\n/),items=[],labels={};
+ lines.forEach((ln,li)=>{let t=ln.replace(/;.*$/,'').trim();if(!t)return;let lab=null;
+  const lm=t.match(/^([A-Za-z_][A-Za-z0-9_]*):\s*(.*)$/);if(lm){lab=lm[1].toUpperCase();t=lm[2].trim()}
+  t=t.replace(/^[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}\s+/,'');
+  if(!t){items.push({li,lab,empty:true});return}
+  let m=t.match(/^(\S+)\s*(.*)$/),mn=m[1].toUpperCase(),rest=m[2],pre=null;
+  if(['REP','REPE','REPZ','REPNE','REPNZ'].includes(mn)){pre=mn;m=rest.match(/^(\S+)\s*(.*)$/);if(!m)E(`Línea ${li+1}: ${mn} va antes de una instrucción de cadena (MOVSB, STOSB, ...).`);mn=m[1].toUpperCase();rest=m[2]}
+  if(mn=='INT3'){mn='INT';rest='3'}
+  items.push({li,lab,mn,pre,src:t,rest})});
+ let err=null;const fail=(it,e)=>{if(e instanceof AsmError){err={line:it.li+1,msg:e.message};throw err}throw e};
+ for(const it of items){if(it.empty)continue;it.raw=splitOps(it.rest)}
+ // dos pasadas para direcciones y etiquetas
+ for(let pass=1;pass<=3;pass++){let addr=org;
+  for(const it of items){if(it.lab){if(pass==1&&it.lab in labels&&labels[it.lab]!==addr&&it._seen)E(`La etiqueta ${it.lab} está repetida.`);labels[it.lab]=addr;it._seen=true}
+   if(it.empty)continue;it.addr=addr;
+   try{const sh=it.ops&&it.ops.short;it.ops=it.raw.map(o=>parseOp(o,labels,pass<3));let by=encode(it,addr,labels,pass==3?2:1);if(it.pre){if(!/^(MOVS|CMPS|STOS|LODS|SCAS)[BW]$/.test(it.mn))E(`${it.pre} solo se usa con instrucciones de cadena.`);by=[it.pre=='REPNE'||it.pre=='REPNZ'?0xF2:0xF3,...by]}it.bytes=by;addr+=by.length}catch(e){fail(it,e)}}}
+ const code=items.filter(i=>!i.empty);
+ return{code,labels,byAddr:Object.fromEntries(code.map(i=>[i.addr,i])),end:code.length?code[code.length-1].addr+code[code.length-1].bytes.length:org}}
+/* texto normalizado al estilo DEBUG */
+function fmtOp(o,w,ins){if(o.k=='r'||o.k=='s')return o.n;
+ if(o.k=='l')return o.name;
+ if(o.k=='i')return hx(o.v,w?4:2);
+ let s='';const parts=[];if(o.base)parts.push(o.base);if(o.idx)parts.push(o.idx);
+ if(!o.base&&!o.idx)s=hx(o.disp,4);else{s=parts.join('+');if(o.hasDisp&&o.disp){const sd=o.disp>=0x8000?o.disp-0x10000:o.disp;s+=(sd<0?'-':'+')+(Math.abs(sd)<=0xFF&&sd>=-128&&sd<=127?hx(Math.abs(sd),2):hx(Math.abs(sd),4))}}
+ return `${o.w!=null&&ins&&!ins.ops.some(x=>x.k=='r')?(o.w?'WORD PTR ':'BYTE PTR '):''}[${s}]`}
+function text(ins,labels){const{mn,ops}=ins;
+ if(mn in JCC||mn=='JMP'||mn=='CALL'){const a=ops[0];if(a.k=='l'&&labels&&a.name in labels)return `${mn} ${hx(labels[a.name],4)}`;if(a.k=='i')return `${mn} ${hx(a.v,4)}`;return `${mn} ${a.n}`}
+ if(mn=='INT')return `INT ${ops[0].v==3?'3':hx(ops[0].v,2)}`;
+ const w=(()=>{for(const o of ops)if(o.k=='r'||o.k=='s')return o.w;for(const o of ops)if(o.k=='m'&&o.w!=null)return o.w;return 1})();
+ return (ins.pre?ins.pre+' ':'')+mn+(ops.length?' '+ops.map((o,i)=>{if(o.k=='i'&&(mn in SHF)&&i==1)return String(o.v);if(o.k=='l'&&labels&&o.name in labels)return hx(labels[o.name],4);return fmtOp(o,w,ins)}).join(','):'')}
+function modeOf(ins){const{mn,ops}=ins;
+ if(mn in JCC||mn=='JMP'||mn=='CALL')return{m:'Relativo',d:'La dirección de salto se calcula sumando un desplazamiento al valor del contador de programa (IP).'};
+ if(!ops.length||mn=='INT')return{m:'Inherente o implícito',d:'El operando está implícito en la propia instrucción.'};
+ const mem=ops.find(o=>o.k=='m');
+ if(mem){let m,d;if(!mem.base&&!mem.idx){m='Directo';d='La dirección del operando está escrita en la instrucción, entre corchetes.'}
+  else if(!mem.disp&&!(mem.base&&mem.idx)){m='Indirecto por registro';d=`La dirección del operando está guardada en ${mem.base||mem.idx}.`}
+  else if(mem.idx&&!mem.base){m='Indexado';d=`Dirección = ${mem.idx} (índice) + desplazamiento.`}
+  else if(mem.base&&!mem.idx){m='Con registro base';d=`Dirección = ${mem.base} (base) + desplazamiento.`}
+  else{m='Base más índice';d=`Dirección = ${mem.base} + ${mem.idx}${mem.disp?' + desplazamiento':''}.`}
+  const other=ops.find(o=>o!==mem);if(other&&other.k=='i')m+=' (con dato inmediato)';else if(other&&other.k=='r')m+=' y por registro';
+  return{m,d}}
+ if(ops.some(o=>o.k=='i'))return{m:ops.some(o=>o.k=='r')?'Inmediato y por registro':'Inmediato',d:'El dato viene escrito en la propia instrucción; el destino es un registro.'};
+ return{m:'Por registro',d:'Los operandos están en registros internos del procesador.'}}
+
+/* ---------------- Emulador ---------------- */
+class CPU{constructor(){this.reset()}
+ reset(){this.r=new Uint16Array(8);this.s=new Uint16Array([0x179A,0x179A,0x179A,0x179A]);this.r[4]=0xFFEE;this.ip=0x100;this.f={O:0,D:0,I:1,S:0,Z:0,A:0,P:0,C:0,T:0};this.mem=new Uint8Array(65536);this.out='';this.halted=false;this.steps=0}
+ g8(i){return i<4?this.r[i]&255:this.r[i-4]>>8}
+ s8(i,v){v&=255;if(i<4)this.r[i]=(this.r[i]&0xFF00)|v;else this.r[i-4]=(this.r[i-4]&0xFF)|(v<<8)}
+ rd(a,w){a&=0xFFFF;return w?this.mem[a]|(this.mem[(a+1)&0xFFFF]<<8):this.mem[a]}
+ wr(a,w,v){a&=0xFFFF;this.mem[a]=v&255;if(w)this.mem[(a+1)&0xFFFF]=(v>>8)&255;this.touched.push(a);if(w)this.touched.push((a+1)&0xFFFF)}
+ ea(o){let a=o.disp;if(o.base)a+=this.r[R16.indexOf(o.base)];if(o.idx)a+=this.r[R16.indexOf(o.idx)];return a&0xFFFF}
+ get(o,w){if(o.k=='r')return w?this.r[o.r]:this.g8(o.r);if(o.k=='s')return this.s[o.r];if(o.k=='i')return w?o.v:o.v&255;return this.rd(this.ea(o),w)}
+ set(o,w,v){if(o.k=='r'){if(w)this.r[o.r]=v;else this.s8(o.r,v)}else if(o.k=='s')this.s[o.r]=v;else this.wr(this.ea(o),w,v)}
+ szp(v,w){const m=w?0xFFFF:0xFF;v&=m;this.f.Z=v==0?1:0;this.f.S=(v>>(w?15:7))&1;let b=v&255,p=0;while(b){p^=b&1;b>>=1}this.f.P=p?0:1}
+ add(a,b,c,w){const m=w?0xFFFF:0xFF,sb=w?0x8000:0x80,r=a+b+c;this.f.C=r>m?1:0;this.f.A=((a^b^r)&0x10)?1:0;this.f.O=((a^r)&(b^r)&sb)?1:0;this.szp(r,w);return r&m}
+ sub(a,b,c,w){const m=w?0xFFFF:0xFF,sb=w?0x8000:0x80,r=(a-b-c)&m;this.f.C=a<b+c?1:0;this.f.A=((a^b^r)&0x10)?1:0;this.f.O=((a^b)&(a^r)&sb)?1:0;this.szp(r,w);return r}
+ logic(r,w){this.f.C=0;this.f.O=0;this.f.A=0;this.szp(r,w);return r&(w?0xFFFF:0xFF)}
+ push(v){this.r[4]=(this.r[4]-2)&0xFFFF;this.wr(this.r[4],1,v)}
+ pop(){const v=this.rd(this.r[4],1);this.r[4]=(this.r[4]+2)&0xFFFF;return v}
+ flagsWord(){const f=this.f;return 0xF002|f.C|(f.P<<2)|(f.A<<4)|(f.Z<<6)|(f.S<<7)|(f.T<<8)|(f.I<<9)|(f.D<<10)|(f.O<<11)}
+ setFlags(v){const f=this.f;f.C=v&1;f.P=v>>2&1;f.A=v>>4&1;f.Z=v>>6&1;f.S=v>>7&1;f.T=v>>8&1;f.I=v>>9&1;f.D=v>>10&1;f.O=v>>11&1}
+ cond(op){const f=this.f;switch(op&0xF){case 0:return f.O;case 1:return!f.O;case 2:return f.C;case 3:return!f.C;case 4:return f.Z;case 5:return!f.Z;case 6:return f.C||f.Z;case 7:return!f.C&&!f.Z;case 8:return f.S;case 9:return!f.S;case 10:return f.P;case 11:return!f.P;case 12:return f.S!=f.O;case 13:return f.S==f.O;case 14:return f.Z||f.S!=f.O;case 15:return!f.Z&&f.S==f.O}}
+ step(prog){if(this.halted)return{stop:'El programa ya terminó.'};const ins=prog.byAddr[this.ip];this.touched=[];
+  if(!ins){this.halted=true;return{stop:`IP = ${hx(this.ip,4)} no apunta a ninguna instrucción del programa (¿falta INT 3 al final?).`}}
+  const{mn,ops}=ins,[a,b]=ops,next=(this.ip+ins.bytes.length)&0xFFFF,info={ins,ip:this.ip};this.ip=next;this.steps++;
+  const W=(()=>{for(const o of ops)if(o.k=='r'||o.k=='s')return o.w;for(const o of ops)if(o.k=='m'&&o.w!=null)return o.w;return 1})();
+  const L=o=>o.k=='l'?prog.labels[o.name]:o.v;
+  if(ops.some(o=>o.k=='m'))info.ea=this.ea(ops.find(o=>o.k=='m'));
+  switch(true){
+   case mn=='MOV':this.set(a,W,this.get(b.k=='l'?{k:'i',v:L(b)}:b,W));break;
+   case mn in ALU:{const x=this.get(a,W),y=this.get(b,W)&(W?0xFFFF:0xFF);let r;
+    if(mn=='ADD')r=this.add(x,y,0,W);else if(mn=='ADC')r=this.add(x,y,this.f.C,W);else if(mn=='SUB'||mn=='CMP')r=this.sub(x,y,0,W);else if(mn=='SBB')r=this.sub(x,y,this.f.C,W);
+    else r=this.logic(mn=='AND'?x&y:mn=='OR'?x|y:x^y,W);if(mn!='CMP')this.set(a,W,r);break}
+   case mn=='TEST':this.logic(this.get(a,W)&this.get(b,W),W);break;
+   case mn=='INC'||mn=='DEC':{const c=this.f.C,x=this.get(a,W),r=mn=='INC'?this.add(x,1,0,W):this.sub(x,1,0,W);this.f.C=c;this.set(a,W,r);break}
+   case mn=='NOT':this.set(a,W,~this.get(a,W)&(W?0xFFFF:0xFF));break;
+   case mn=='NEG':{const x=this.get(a,W),r=this.sub(0,x,0,W);this.f.C=x?1:0;this.set(a,W,r);break}
+   case mn=='MUL'||mn=='IMUL':{const x=this.get(a,W);if(!W){let r;if(mn=='MUL')r=this.g8(0)*x;else{const s=v=>v>127?v-256:v;r=(s(this.g8(0))*s(x))&0xFFFF}this.r[0]=r&0xFFFF;this.f.C=this.f.O=(mn=='MUL'?(r>>8)!=0:((r&0x80)?(r>>8)!=0xFF:(r>>8)!=0))?1:0}
+    else{let r;if(mn=='MUL')r=this.r[0]*x;else{const s=v=>v>32767?v-65536:v;r=s(this.r[0])*s(x);if(r<0)r+=2**32}this.r[0]=r&0xFFFF;this.r[2]=Math.floor(r/65536)&0xFFFF;this.f.C=this.f.O=(mn=='MUL'?this.r[2]!=0:((this.r[0]&0x8000)?this.r[2]!=0xFFFF:this.r[2]!=0))?1:0}break}
+   case mn=='DIV'||mn=='IDIV':{const x=this.get(a,W);if(!x){this.halted=true;return{...info,stop:'División por cero: el 8086 genera la interrupción 0 y el programa se detiene.'}}
+    if(!W){const d=this.r[0];let q,r;if(mn=='DIV'){q=Math.floor(d/x);r=d%x}else{const sd=d>32767?d-65536:d,sx=x>127?x-256:x;q=Math.trunc(sd/sx);r=sd-q*sx}if(mn=='DIV'?q>255:(q>127||q<-128)){this.halted=true;return{...info,stop:'El cociente no entra en AL (desborde de división, interrupción 0).'}}this.s8(0,q);this.s8(4,r)}
+    else{const d=this.r[2]*65536+this.r[0];let q,r;if(mn=='DIV'){q=Math.floor(d/x);r=d%x}else{const sd=d>=2**31?d-2**32:d,sx=x>32767?x-65536:x;q=Math.trunc(sd/sx);r=sd-q*sx}if(mn=='DIV'?q>0xFFFF:(q>32767||q<-32768)){this.halted=true;return{...info,stop:'El cociente no entra en AX (desborde de división, interrupción 0).'}}this.r[0]=q&0xFFFF;this.r[2]=r&0xFFFF}break}
+   case mn in SHF:{let x=this.get(a,W);const cnt=(b.k=='r'?this.g8(1):b.v)&31,bits=W?16:8,m=(1<<bits)-1,top=1<<(bits-1);
+    for(let i=0;i<cnt;i++){const o=SHF[mn];if(o==4){this.f.C=(x&top)?1:0;x=(x<<1)&m}else if(o==5){this.f.C=x&1;x>>=1}else if(o==7){this.f.C=x&1;x=(x>>1)|(x&top)}
+     else if(o==0){this.f.C=(x&top)?1:0;x=((x<<1)|this.f.C)&m}else if(o==1){this.f.C=x&1;x=(x>>1)|(this.f.C?top:0)}else if(o==2){const c=(x&top)?1:0;x=((x<<1)|this.f.C)&m;this.f.C=c}else{const c=x&1;x=(x>>1)|(this.f.C?top:0);this.f.C=c}}
+    if(cnt){if(SHF[mn]>=4)this.szp(x,W);this.f.O=(SHF[mn]==5?((this.get(a,W)&top)?1:0):(((x&top)?1:0)^this.f.C))}this.set(a,W,x);break}
+   case mn in JCC:{const t=L(a),c=this.r[1];let go;if(mn.startsWith('LOOP')){this.r[1]=(c-1)&0xFFFF;go=this.r[1]!=0&&(mn=='LOOP'||((mn=='LOOPE'||mn=='LOOPZ')?this.f.Z:!this.f.Z))}else if(mn=='JCXZ')go=c==0;else go=this.cond(JCC[mn]);if(go)this.ip=t;info.jump=go;break}
+   case mn=='JMP':this.ip=a.k=='r'?this.r[a.r]:L(a);info.jump=true;break;
+   case mn=='CALL':this.push(this.ip);this.ip=a.k=='r'?this.r[a.r]:L(a);break;
+   case mn=='RET':this.ip=this.pop();if(a)this.r[4]=(this.r[4]+a.v)&0xFFFF;break;
+   case mn=='IRET':this.ip=this.pop();this.pop();this.setFlags(this.pop());break;
+   case mn=='PUSH':this.push(this.get(a,1));break;
+   case mn=='POP':this.set(a,1,this.pop());break;
+   case mn=='PUSHF':this.push(this.flagsWord());break;
+   case mn=='POPF':this.setFlags(this.pop());break;
+   case mn=='XCHG':{const x=this.get(a,W),y=this.get(b,W);this.set(a,W,y);this.set(b,W,x);break}
+   case mn=='LEA':this.r[a.r]=this.ea(b);break;
+   case mn=='INT':{const v=a.v;if(v==3){this.halted=true;this.ip=info.ip;return{...info,stop:'INT 3: el programa termina y el control vuelve a DEBUG.'}}
+    if(v==0x20){this.halted=true;return{...info,stop:'INT 20: fin del programa.'}}
+    if(v==0x21){const ah=this.g8(4);if(ah==0x4C){this.halted=true;return{...info,stop:'INT 21 con AH = 4C: fin del programa.'}}
+     if(ah==2){this.out+=String.fromCharCode(this.g8(2));break}if(ah==9){let p=this.r[2],k=0;while(this.mem[p]!=0x24&&k<2000){this.out+=String.fromCharCode(this.mem[p]);p=(p+1)&0xFFFF;k++}break}}
+    this.halted=true;return{...info,stop:`INT ${hx(v,2)} no está simulada: el programa se detiene.`}}
+   case mn=='HLT':this.halted=true;return{...info,stop:'HLT: el procesador se detiene.'};
+   case mn=='CLC':this.f.C=0;break;case mn=='STC':this.f.C=1;break;case mn=='CMC':this.f.C^=1;break;
+   case mn=='CLD':this.f.D=0;break;case mn=='STD':this.f.D=1;break;case mn=='CLI':this.f.I=0;break;case mn=='STI':this.f.I=1;break;
+   case mn=='NOP':break;
+   case mn=='CBW':this.r[0]=(this.r[0]&0x80)?(this.r[0]|0xFF00):(this.r[0]&0xFF);break;
+   case mn=='CWD':this.r[2]=(this.r[0]&0x8000)?0xFFFF:0;break;
+   case mn=='LAHF':this.s8(4,this.flagsWord()&255);break;case mn=='SAHF':this.setFlags((this.flagsWord()&0xFF00)|this.g8(4));break;
+   case mn=='XLAT':this.s8(0,this.rd(this.r[3]+this.g8(0),0));break;
+   case mn=='DAA'||mn=='DAS':{const D=mn=='DAA',old=this.g8(0),oc=this.f.C;let al=old,c=0;
+    if((al&15)>9||this.f.A){al=D?al+6:al-6;c=oc||(D?al>255:al<0)?1:0;this.f.A=1}else this.f.A=0;al&=255;
+    if(old>0x99||oc){al=(D?al+0x60:al-0x60)&255;c=1}else c=c&&0;this.f.C=c?1:0;if(!(old>0x99||oc))this.f.C=0;this.s8(0,al);this.szp(al,0);break}
+   case mn=='AAA'||mn=='AAS':{let al=this.g8(0),ah=this.g8(4);if((al&15)>9||this.f.A){al=mn=='AAA'?al+6:al-6;ah=mn=='AAA'?ah+1:ah-1;this.f.A=this.f.C=1}else this.f.A=this.f.C=0;this.s8(0,al&15);this.s8(4,ah);break}
+   case mn=='AAM':{const al=this.g8(0);this.s8(4,Math.floor(al/10));this.s8(0,al%10);this.szp(this.g8(0),0);break}
+   case mn=='AAD':{const v=(this.g8(4)*10+this.g8(0))&255;this.s8(0,v);this.s8(4,0);this.szp(v,0);break}
+   case /^(MOVS|CMPS|STOS|LODS|SCAS)[BW]$/.test(mn):{const w=mn.endsWith('W')?1:0,d=(this.f.D?-1:1)*(w?2:1),rep=ins.pre;let k=0;
+    const one=()=>{const si=this.r[6],di=this.r[7];
+     if(mn.startsWith('MOVS'))this.wr(di,w,this.rd(si,w));else if(mn.startsWith('STOS'))this.wr(di,w,w?this.r[0]:this.g8(0));else if(mn.startsWith('LODS')){if(w)this.r[0]=this.rd(si,1);else this.s8(0,this.rd(si,0))}
+     else if(mn.startsWith('CMPS'))this.sub(this.rd(si,w),this.rd(di,w),0,w);else this.sub(w?this.r[0]:this.g8(0),this.rd(di,w),0,w);
+     if(!mn.startsWith('STOS')&&!mn.startsWith('SCAS'))this.r[6]=(si+d)&0xFFFF;if(!mn.startsWith('LODS'))this.r[7]=(di+d)&0xFFFF};
+    if(!rep)one();else while(this.r[1]!=0&&k<70000){one();this.r[1]=(this.r[1]-1)&0xFFFF;k++;if((mn.startsWith('CMPS')||mn.startsWith('SCAS'))&&((rep=='REPE'||rep=='REPZ'||rep=='REP')?!this.f.Z:this.f.Z))break}
+    break}
+   default:this.halted=true;return{...info,stop:`${mn} todavía no está simulada.`}}
+  return info}
+ regsText(){const R=i=>hx(this.r[i],4),f=this.f;
+  return `AX=${R(0)}  BX=${R(3)}  CX=${R(1)}  DX=${R(2)}  SP=${R(4)}  BP=${R(5)}  SI=${R(6)}  DI=${R(7)}\nDS=${hx(this.s[3],4)}  ES=${hx(this.s[0],4)}  SS=${hx(this.s[2],4)}  CS=${hx(this.s[1],4)}  IP=${hx(this.ip,4)}   ${f.O?'OV':'NV'} ${f.D?'DN':'UP'} ${f.I?'EI':'DI'} ${f.S?'NG':'PL'} ${f.Z?'ZR':'NZ'} ${f.A?'AC':'NA'} ${f.P?'PE':'PO'} ${f.C?'CY':'NC'}`}}
+
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TABS=[['emu','Emulador (como DEBUG)'],['reg','Registros y banderas'],['modos','Modos de direccionamiento']];
+const PRE=[
+ {t:'Ej. 1: AL = F0 y sumar 3F',src:'MOV AL,F0\nADD AX,003F\nINT 3'},
+ {t:'Ej. 2: poner en cero AX, BX, CX y DX',src:'XOR AX,AX\nXOR BX,BX\nXOR CX,CX\nXOR DX,DX\nINT 3',regs:{AX:0x1234,BX:0x5678,CX:0x9ABC,DX:0xDEF0},note:'Los registros arrancan con valores cargados para que se vea cómo quedan en cero.'},
+ {t:'Ej. 3: AL = F0, BL = 3F y AX + BX',src:'MOV AL,F0\nMOV BL,3F\nADD AX,BX\nINT 3'},
+ {t:'Ej. 4: R = P + P − Q (inmediato)',src:'MOV AX,1234\nADD AX,AX\nSUB AX,20AB\nINT 3'},
+ {t:'Ej. 5 y 6: [0030] + [0032]',src:'MOV AX,[30]\nMOV BX,[32]\nADD AX,BX\nMOV [34],AX\nINT 3',mem:'0030: 3F 0E 12 09',d:0x30},
+ {t:'Ej. 7: R = P + P − Q en memoria',src:'MOV AX,[5000]\nADD AX,AX\nSUB AX,[5002]\nMOV [5004],AX\nINT 3',mem:'5000: 34 12 AB 20',d:0x5000,note:'P = 1234 y Q = 20AB, guardados en little endian (primero el byte bajo).'},
+ {t:'Ej. 8: limpiar 10 posiciones desde 0040',src:'XOR AX,AX\nXOR CX,CX\nMOV BX,40\nMOV [BX],AL\nINC CX\nINC BX\nCMP CX,0A\nJNE 107\nINT 3',mem:'0040: FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF',d:0x40},
+ {t:'Ej. 9: sumar el bloque 0030 a 0040',src:'MOV BX,30\nXOR AX,AX\nADD AL,[BX]\nINC BX\nCMP BX,41\nJNE 105\nDEC BX\nMOV [BX],AX\nINT 3',mem:'0030: 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F\n0040: 00',d:0x30},
+ {t:'Ej. 10: sumar dos bloques byte a byte',src:'MOV BX,0\nXOR AX,AX\nMOV AL,[BX]\nADD AL,[BX+08]\nMOV [BX+10],AL\nINC BX\nCMP BX,08\nJNE 105\nINT 3',mem:'0000: CD 20 FF 9F 00 9A EE FE\n0008: 1D F0 4F 03 FE 11 8A 03',d:0},
+ {t:'Ej. 13: contar bytes impares',src:'MOV CL,[41]    ; longitud del bloque\nXOR CH,CH\nMOV BX,42\nXOR DL,DL\nLAZO: MOV AL,[BX]\nTEST AL,01     ; ¿el bit 0 vale 1?\nJZ PAR\nINC DL\nPAR: INC BX\nLOOP LAZO\nMOV [40],DL\nINT 3',mem:'0041: 06\n0042: 01 02 03 08 0B 10',d:0x40,note:'Usa etiquetas (LAZO, PAR), como en EMU8086. También podés saltar a una dirección, como en DEBUG.'},
+ {t:'Ej. 23: multiplicar dos bytes',src:'MOV AL,[40]\nMUL BYTE PTR [41]\nMOV [42],AX\nINT 3',mem:'0040: F0 10',d:0x40},
+ {t:'Ej. 24: sumar dos números BCD',src:'MOV AL,[40]\nADD AL,[41]\nDAA\nMOV [42],AL\nINT 3',mem:'0040: 38 45',d:0x40},
+ {t:'Programa en blanco',src:'',mem:''}];
+const ST={tab:'emu',p:0,src:PRE[0].src,mem:'',d:0x30,prog:null,cpu:null,err:'',last:null,prev:null,msg:'',
+ alu:{op:'ADD',w:0,a:'F0',b:'3F',c:0},rv:'A9E5',rn:'AX',
+ md:{ins:'MOV AX,[BX+08]',addr:'0100',BX:'0030',SI:'0100',DI:'0000',BP:'0000'}};
+const snap=c=>({r:[...c.r],ip:c.ip,f:{...c.f}});
+function loadMem(c,txt){const errs=[];txt.split(/\n/).forEach((ln,i)=>{const t=ln.replace(/;.*$/,'').trim();if(!t)return;const m=t.match(/^(?:E\s*)?([0-9A-Fa-f]{1,4})\s*[:\s]\s*(.*)$/);
+  if(!m){errs.push(`Memoria, línea ${i+1}: usá el formato 0030: 3F 0E 12`);return}let a=parseInt(m[1],16);
+  for(const b of m[2].split(/[\s,]+/).filter(Boolean)){if(!/^[0-9A-Fa-f]{1,2}$/.test(b)){errs.push(`Memoria, línea ${i+1}: "${b}" no es un byte en hexa.`);return}c.mem[a&0xFFFF]=parseInt(b,16);a++}});return errs}
+function build(){ST.err='';ST.last=null;ST.msg='';const c=new CPU();ST.cpu=c;
+ try{ST.prog=assemble(ST.src)}catch(e){ST.prog=null;ST.err=e.line?`Línea ${e.line}: ${e.msg}`:String(e.message||e);return}
+ const me=loadMem(c,ST.mem);if(me.length)ST.err=me[0];
+ for(const it of ST.prog.code)it.bytes.forEach((b,i)=>c.mem[(it.addr+i)&0xFFFF]=b);
+ const p=PRE[ST.p];if(p&&p.regs&&ST.src==p.src)for(const[k,v]of Object.entries(p.regs))c.r[R16.indexOf(k)]=v;
+ ST.mem0=c.mem.slice();ST.prev=snap(c)}
+function describe(info,before,c){const L=[],ins=info.ins,R=R16;
+ R.forEach((n,i)=>{if(before.r[i]!=c.r[i])L.push(`${n}: ${hx(before.r[i],4)} → <b>${hx(c.r[i],4)}</b>`)});
+ const fl={O:'desborde',S:'signo',Z:'cero',A:'acarreo auxiliar',P:'paridad',C:'acarreo',D:'dirección',I:'interrupción'};
+ const fch=Object.keys(fl).filter(k=>before.f[k]!=c.f[k]).map(k=>`${k} (${fl[k]}): ${before.f[k]} → <b>${c.f[k]}</b>`);
+ const mem=[...new Set(c.touched)].sort((a,b)=>a-b).map(a=>`[${hx(a,4)}]: ${hx(ST.memBefore[a],2)} → <b>${hx(c.mem[a],2)}</b>`);
+ let jump='';if(ins.mn in {JMP:1,CALL:1}||/^J|^LOOP/.test(ins.mn))jump=info.jump===false?'No salta: la condición no se cumple, sigue con la instrucción siguiente.':info.jump?`Salta a ${hx(c.ip,4)}.`:'';
+ return{L,fch,mem,jump}}
+function stepOnce(){const c=ST.cpu;if(!ST.prog||c.halted)return null;const before=snap(c);ST.memBefore=c.mem.slice();const info=c.step(ST.prog);ST.prev=before;ST.last={info,before,d:info.ins?describe(info,before,c):null};if(info.stop)ST.msg=info.stop;return info}
+
+function renderEmu(){const c=ST.cpu,pr=ST.prog,last=ST.last,ch=last&&last.d?last.d:null,b=ST.prev;
+ const regBox=[0,3,1,2,4,5,6,7].map(i=>[R16[i],i]).map(([n,i])=>`<div class="${last&&b.r[i]!=c.r[i]?'ch':''}"><span>${n}${i<4?` · ${n[0]}H ${n[0]}L`:''}</span><b>${hx(c.r[i],4)}</b></div>`).join('')+`<div class="${last&&b.ip!=c.ip?'':''}"><span>IP</span><b>${hx(c.ip,4)}</b></div>`;
+ const FL=[['O','OV','NV','Desborde'],['D','DN','UP','Dirección'],['I','EI','DI','Interrupción'],['S','NG','PL','Signo'],['Z','ZR','NZ','Cero'],['A','AC','NA','Acarreo auxiliar'],['P','PE','PO','Paridad'],['C','CY','NC','Acarreo']];
+ const flags=FL.map(([k,on,off,t])=>`<span class="${c.f[k]?'on':''}${last&&b.f[k]!=c.f[k]?' ch':''}" title="${t}">${k} = ${c.f[k]} · ${c.f[k]?on:off}</span>`).join('');
+ const lst=pr?pr.code.map(it=>`<tr class="${it.addr==c.ip&&!c.halted?'cur':''}${it.addr==c.ip&&c.halted?' cur':''}"><td>179A:${hx(it.addr,4)}</td><td class="b">${it.bytes.map(x=>hx(x,2)).join('')}</td><td>${esc(text(it,pr.labels))}</td></tr>`).join(''):'';
+ const da=ST.d&0xFFF0,touched=new Set(last?ST.cpu.touched:[]);let dump='';
+ for(let r=0;r<8;r++){const a=(da+r*16)&0xFFFF;let cells='',asc='';for(let k=0;k<16;k++){const ad=(a+k)&0xFFFF,v=c.mem[ad];cells+=`<td class="${touched.has(ad)?'c':''}">${hx(v,2)}</td>`;asc+=v>=32&&v<127?String.fromCharCode(v):'.'}dump+=`<tr><td class="a">179A:${hx(a,4)}</td>${cells}<td class="asc">${esc(asc)}</td></tr>`}
+ const p=PRE[ST.p];
+ let ex='<p class="note">Todavía no se ejecutó ninguna instrucción. Usá <b>Paso (T)</b> para avanzar de a una o <b>Ejecutar (G)</b> para correr hasta INT 3.</p>';
+ if(last&&last.info&&last.info.ins){const it=last.info.ins,md=modeOf(it);ex=`<p class="big" style="font-size:20px">${hx(last.info.ip,4)}  ${esc(text(it,pr.labels))}</p><p><b>Modo:</b> ${md.m}. ${md.d}${last.info.ea!=null?` Dirección efectiva: <b class="mono">${hx(last.info.ea,4)}</b>.`:''}</p>
+  <div class="chg">${[...ch.L,...ch.mem,...ch.fch].join('<br>')||'<span class="note">No cambió ningún registro ni la memoria.</span>'}</div>${ch.jump?`<p>${ch.jump}</p>`:''}`}
+ if(ST.runInfo)ex+=`<p class="note">${ST.runInfo}</p>`;
+ if(ST.msg)ex+=`<p class="${/termina|fin/.test(ST.msg)?'okc':'warn'}" style="margin-top:8px">${esc(ST.msg)}</p>`;
+ $('#main').innerHTML=`<div class="grid"><div class="board sticky"><h3>Programa</h3>
+ <div class="ctrl"><label class="fld" style="flex:1 1 260px">Ejercicio del práctico<select id="pre">${PRE.map((x,i)=>`<option value="${i}"${i==ST.p?' selected':''}>${esc(x.t)}</option>`).join('')}</select></label></div>
+ ${p&&p.note&&ST.src==p.src?`<p class="note">${p.note}</p>`:''}
+ <label class="fld">Instrucciones (una por línea; los números son hexadecimales, como en DEBUG)<textarea id="src" class="code" rows="12" spellcheck="false" autocapitalize="characters">${esc(ST.src)}</textarea></label>
+ <label class="fld" style="margin-top:10px">Datos en memoria (como el comando E): dirección: bytes<textarea id="mem" class="code" rows="3" spellcheck="false" placeholder="0030: 3F 0E 12 09">${esc(ST.mem)}</textarea></label>
+ ${ST.err?`<p class="warn" style="margin-top:8px">${esc(ST.err)}</p>`:''}
+ <div class="ctrl" style="margin-top:12px"><button class="btn pri" id="bt">Paso (T)</button><button class="btn pri" id="bg">Ejecutar (G)</button><button class="btn" id="br">Reiniciar</button></div>
+ ${c.out?`<p class="note">Salida en pantalla (INT 21):</p><div class="out">${esc(c.out)}</div>`:''}
+ <details class="more"><summary>Qué instrucciones acepta</summary><p class="note">MOV, ADD, ADC, SUB, SBB, CMP, AND, OR, XOR, TEST, INC, DEC, NEG, NOT, MUL, IMUL, DIV, IDIV, SHL, SHR, SAR, ROL, ROR, RCL, RCR, JMP, todos los saltos condicionales (JE, JNE, JZ, JNZ, JC, JNC, JA, JB, JG, JL…), LOOP, CALL, RET, PUSH, POP, PUSHF, POPF, XCHG, LEA, CBW, CWD, DAA, DAS, AAA, AAS, CLC, STC, CMC, CLD, STD, NOP, MOVSB/W, STOSB/W, LODSB/W, CMPSB/W, SCASB/W con REP, INT 3 e INT 21 (funciones 02, 09 y 4C). Memoria de 64 KB (un solo segmento). Para memoria sin registro indicá el tamaño: <span class="mono">MOV BYTE PTR [40],0</span>. Los saltos pueden ir a una dirección (JNE 107) o a una etiqueta (JNE LAZO).</p></details></div>
+ <div class="stack"><div class="card"><h3>Registros (como -R)</h3><pre class="regs">${c.regsText()}</pre><div class="kv" style="margin-top:10px">${regBox}</div><div class="flags">${flags}</div></div>
+ <div class="card"><h3>Última instrucción</h3>${ex}</div>
+ <div class="card"><h3>Programa ensamblado (como -U)</h3><div class="scroll"><table class="lst"><tbody>${lst||'<tr><td class="w">Corregí el programa para ver el código de máquina.</td></tr>'}</tbody></table></div><p class="note">Cada instrucción ocupa entre 1 y 6 bytes; por eso las direcciones no van de uno en uno.</p></div>
+ <div class="card"><h3>Memoria (como -D)</h3><div class="ctrl"><label class="fld">Desde la dirección<input id="da" value="${hx(ST.d,4)}" style="width:110px"></label></div><div class="scroll"><table class="dump"><tbody>${dump}</tbody></table></div><p class="note">En dorado, los bytes que escribió la última instrucción. El 8086 guarda las palabras en little endian: primero el byte bajo.</p></div></div></div>`;
+ let tm;$('#src').oninput=e=>{ST.src=e.target.value;clearTimeout(tm);tm=setTimeout(()=>{build();ST.runInfo='';keep(()=>renderEmu(),'#src')},350)};
+ $('#mem').oninput=e=>{ST.mem=e.target.value;clearTimeout(tm);tm=setTimeout(()=>{build();ST.runInfo='';keep(()=>renderEmu(),'#mem')},350)};
+ $('#pre').onchange=e=>{ST.p=+e.target.value;const p=PRE[ST.p];ST.src=p.src;ST.mem=p.mem||'';ST.d=p.d??0x30;build();ST.runInfo='';renderEmu()};
+ $('#bt').onclick=()=>{ST.runInfo='';stepOnce();renderEmu()};
+ $('#bg').onclick=()=>{let k=0;const s0=ST.cpu.steps,mb=ST.cpu.mem.slice(),b0=snap(ST.cpu);while(k<200000&&!ST.cpu.halted){const r=stepOnce();if(!r)break;k++}
+  if(k>=200000&&!ST.cpu.halted)ST.msg='Se cortó después de 200.000 instrucciones: puede haber un bucle infinito.';ST.runInfo=k?`Se ejecutaron ${k} instrucciones.`:'';
+  if(ST.last&&ST.last.info&&ST.last.info.ins){ST.memBefore=mb;const t=[];for(let a=0;a<65536;a++)if(mb[a]!=ST.cpu.mem[a])t.push(a);ST.cpu.touched=t;ST.prev=b0;ST.last.d=describe(ST.last.info,b0,ST.cpu);ST.last.d.jump='';ST.runInfo+=' Los cambios que se muestran son los de toda la ejecución.'}renderEmu()};
+ $('#br').onclick=()=>{build();ST.runInfo='';renderEmu()};
+ $('#da').onchange=e=>{const v=parseInt(e.target.value,16);if(!isNaN(v)){ST.d=v&0xFFFF;renderEmu()}}}
+function keep(fn,sel){const el=$(sel),p=el?el.selectionStart:0,sc=el?el.scrollTop:0;fn();const n=$(sel);if(n){n.focus();n.setSelectionRange(p,p);n.scrollTop=sc}}
+
+/* --- Registros y banderas --- */
+const RINFO={AX:'Acumulador principal. Guarda el resultado de la mayoría de las operaciones aritméticas y de entrada/salida; MUL y DIV lo usan siempre.',BX:'Registro base. Es el único de propósito general que sirve para direccionar memoria ([BX]): guarda direcciones.',CX:'Registro contador. LOOP y REP lo decrementan y se detienen cuando llega a 0.',DX:'Registro de datos. Guarda la parte alta del producto después de MUL y del dividendo antes de DIV; también se usa en entrada/salida.',SP:'Puntero de pila: dirección del tope de la pila (con SS).',BP:'Puntero base: permite leer datos de la pila (con SS).',SI:'Índice fuente: direccionamiento indexado y origen en las instrucciones de cadena (con DS).',DI:'Índice destino: direccionamiento indexado y destino en las instrucciones de cadena (con ES).'};
+function renderReg(){const A=ST.alu,W=A.w,m=W?0xFFFF:0xFF,dig=W?4:2;
+ const pa=parseInt(A.a,16),pb=parseInt(A.b,16),okA=/^[0-9A-Fa-f]{1,4}$/.test(A.a),okB=/^[0-9A-Fa-f]{1,4}$/.test(A.b);
+ const one=['INC','DEC','NEG','NOT','SHL','SHR'].includes(A.op);
+ let res='',why='';
+ if(okA&&(one||okB)){const c=new CPU();c.f.C=A.c;const a=pa&m,b=pb&m;let r;
+  switch(A.op){case'ADD':r=c.add(a,b,0,W);break;case'ADC':r=c.add(a,b,A.c,W);break;case'SUB':case'CMP':r=c.sub(a,b,0,W);break;case'SBB':r=c.sub(a,b,A.c,W);break;
+   case'AND':r=c.logic(a&b,W);break;case'OR':r=c.logic(a|b,W);break;case'XOR':r=c.logic(a^b,W);break;
+   case'INC':{const k=c.f.C;r=c.add(a,1,0,W);c.f.C=k;break}case'DEC':{const k=c.f.C;r=c.sub(a,1,0,W);c.f.C=k;break}
+   case'NEG':r=c.sub(0,a,0,W);c.f.C=a?1:0;break;case'NOT':r=~a&m;break;
+   case'SHL':c.f.C=(a>>(W?15:7))&1;r=(a<<1)&m;c.szp(r,W);c.f.O=((r>>(W?15:7))&1)^c.f.C;break;case'SHR':c.f.C=a&1;r=a>>1;c.szp(r,W);c.f.O=(a>>(W?15:7))&1;break}
+  const sgn=v=>v>(m>>1)?v-m-1:v,bitsOf=v=>v.toString(2).padStart(W?16:8,'0');
+  const ones=[...(r&255).toString(2)].filter(x=>x=='1').length;
+  const F=c.f,arith=['ADD','ADC','SUB','SBB','CMP','INC','DEC','NEG'].includes(A.op),logic=['AND','OR','XOR'].includes(A.op);
+  res=`<div class="kv"><div><span>A</span><b>${hx(a,dig)}</b><span>${bitsOf(a)} · ${a} · con signo ${sgn(a)}</span></div>${one?'':`<div><span>B</span><b>${hx(b,dig)}</b><span>${bitsOf(b)} · ${b} · con signo ${sgn(b)}</span></div>`}<div class="ch"><span>Resultado${A.op=='CMP'?' (no se guarda)':''}</span><b>${hx(r,dig)}</b><span>${bitsOf(r)} · ${r} · con signo ${sgn(r)}</span></div></div>`;
+  const row=(k,on,off,txt)=>`<tr><td><b>${k}</b></td><td>${F[k]} · ${F[k]?on:off}</td><td class="w">${txt}</td></tr>`;
+  why=`<div class="scroll"><table class="txt"><thead><tr><th>Bandera</th><th>Valor (DEBUG)</th><th>Por qué</th></tr></thead><tbody>
+  ${row('C','CY','NC',A.op=='NOT'?'NOT no modifica las banderas.':logic?'Las operaciones lógicas siempre ponen C en 0.':['INC','DEC'].includes(A.op)?'INC y DEC no tocan el acarreo: queda como estaba.':['SHL','SHR'].includes(A.op)?'Queda el bit que salió del registro al desplazar.':['SUB','SBB','CMP','NEG'].includes(A.op)?(F.C?'Hubo préstamo: el sustraendo era mayor que el minuendo (sin signo).':'No hizo falta pedir prestado.'):(F.C?`El resultado no entra en ${W?16:8} bits: hay acarreo del bit más significativo.`:`El resultado entra en ${W?16:8} bits.`))}
+  ${row('Z','ZR','NZ',A.op=='NOT'?'NOT no modifica las banderas.':F.Z?'El resultado es cero.':'El resultado no es cero.')}
+  ${row('S','NG','PL',A.op=='NOT'?'NOT no modifica las banderas.':`Copia el bit más significativo del resultado (${(r>>(W?15:7))&1}): ${F.S?'negativo':'positivo'} si se lo interpreta con signo.`)}
+  ${row('O','OV','NV',A.op=='NOT'?'NOT no modifica las banderas.':logic?'Las operaciones lógicas siempre ponen O en 0.':F.O?'Desborde con signo: el resultado con signo no entra (por ejemplo, dos positivos dieron negativo).':'El resultado con signo es correcto.')}
+  ${row('P','PE','PO',A.op=='NOT'?'NOT no modifica las banderas.':`El byte bajo del resultado tiene ${ones} unos: cantidad ${ones%2?'impar (PO)':'par (PE)'}.`)}
+  ${row('A','AC','NA',A.op=='NOT'?'NOT no modifica las banderas.':logic||['SHL','SHR'].includes(A.op)?'En las operaciones lógicas queda en 0.':F.A?'Hubo acarreo (o préstamo) del bit 3 al bit 4: se usa en aritmética BCD (DAA, DAS).':'No hubo acarreo entre el bit 3 y el bit 4.')}
+  </tbody></table></div>`}
+ const rv=parseInt(ST.rv,16),okR=/^[0-9A-Fa-f]{1,4}$/.test(ST.rv),bits=okR?rv.toString(2).padStart(16,'0'):'';
+ $('#main').innerHTML=`<div class="grid"><div class="stack"><div class="board"><h3>Calculadora de la ALU y banderas</h3><p>Elegí una operación y mirá cómo queda cada bandera, igual que en la línea de banderas de DEBUG.</p>
+ <div class="ctrl"><label class="fld">Operación<select id="aop">${['ADD','ADC','SUB','SBB','CMP','AND','OR','XOR','INC','DEC','NEG','NOT','SHL','SHR'].map(o=>`<option${o==A.op?' selected':''}>${o}</option>`).join('')}</select></label>
+ <div class="seg" id="aw"><button data-w="0" class="${W?'':'on'}">8 bits</button><button data-w="1" class="${W?'on':''}">16 bits</button></div>
+ <label class="fld">A (hexa)<input id="aa" value="${esc(A.a)}" style="width:110px"></label>${one?'':`<label class="fld">B (hexa)<input id="ab" value="${esc(A.b)}" style="width:110px"></label>`}
+ ${['ADC','SBB'].includes(A.op)?`<div class="seg" id="ac"><button data-c="0" class="${A.c?'':'on'}">C = 0</button><button data-c="1" class="${A.c?'on':''}">C = 1</button></div>`:''}</div>
+ ${res||'<p class="warn">Escribí A y B en hexadecimal.</p>'}</div>${why?`<div class="card">${why}</div>`:''}</div>
+ <div class="stack"><div class="card"><h3>Registros de propósito general</h3><p class="note" style="margin-top:0">AX, BX, CX y DX se pueden usar enteros (16 bits) o por mitades: la parte alta (H) y la parte baja (L).</p>
+ <div class="ctrl"><div class="seg" id="rn">${['AX','BX','CX','DX'].map(n=>`<button data-r="${n}" class="${n==ST.rn?'on':''}">${n}</button>`).join('')}</div><label class="fld">Valor (hexa)<input id="rv" value="${esc(ST.rv)}" style="width:110px"></label></div>
+ ${okR?`<div class="kv"><div><span>${ST.rn}</span><b>${hx(rv,4)}</b></div><div><span>${ST.rn[0]}H (parte alta)</span><b>${hx(rv>>8,2)}</b></div><div><span>${ST.rn[0]}L (parte baja)</span><b>${hx(rv&255,2)}</b></div></div><div class="bits">${[...bits].map((x,i)=>`<span class="${x=='1'?'o':''}">${x}<small>${15-i}</small></span>`).join('')}</div><p class="note">Los bits se numeran de derecha a izquierda: el 0 es el menos significativo.</p>`:'<p class="warn">Escribí hasta 4 dígitos hexadecimales.</p>'}</div>
+ <div class="card"><h3>Para qué sirve cada registro</h3><div class="scroll"><table class="txt"><tbody>${Object.entries(RINFO).map(([k,v])=>`<tr><td><b class="mono">${k}</b></td><td>${v}</td></tr>`).join('')}<tr><td><b class="mono">IP</b></td><td>Puntero de instrucción (contador de programa): dirección de la próxima instrucción dentro de CS.</td></tr><tr><td><b class="mono">CS DS SS ES</b></td><td>Registros de segmento: comienzo de los segmentos de código, datos, pila y extra.</td></tr></tbody></table></div></div></div></div>`;
+ $('#aop').onchange=e=>{A.op=e.target.value;renderReg()};
+ $('#aw').querySelectorAll('button').forEach(b=>b.onclick=()=>{A.w=+b.dataset.w;renderReg()});
+ if($('#ac'))$('#ac').querySelectorAll('button').forEach(b=>b.onclick=()=>{A.c=+b.dataset.c;renderReg()});
+ const ti=(id,k,o)=>{const el=$(id);if(el)el.oninput=e=>{o[k]=e.target.value.trim();keep(renderReg,id)}};ti('#aa','a',A);ti('#ab','b',A);ti('#rv','rv',ST);
+ $('#rn').querySelectorAll('button').forEach(b=>b.onclick=()=>{ST.rn=b.dataset.r;renderReg()})}
+
+/* --- Modos de direccionamiento --- */
+const MEX=[['INT 3','Inherente'],['CLC','Inherente'],['MOV AX,A9E5','Inmediato'],['MOV AX,BX','Registro'],['MOV BX,[A5F2]','Directo'],['MOV [2000],BX','Directo'],['MOV AX,[BX]','Indirecto'],['MOV AX,[BX+08]','Registro base'],['MOV AH,[SI+0100]','Indexado'],['MOV AL,[BX+SI]','Base + índice'],['JNZ 0109','Relativo']];
+function renderModos(){const M=ST.md;let out='',err='';const org=parseInt(M.addr,16)||0x100;
+ try{const prog=assemble(M.ins+(/^J|^LOOP/i.test(M.ins.trim())?'':''),org);const it=prog.code[0];if(!it)throw{msg:'Escribí una instrucción.'};
+  const md=modeOf(it),by=it.bytes,cpu=new CPU();['BX','SI','DI','BP'].forEach(r=>{cpu.r[R16.indexOf(r)]=parseInt(M[r],16)||0});
+  const mem=it.ops.find(o=>o.k=='m'),imm=it.ops.find(o=>o.k=='i');
+  const lab=[];let k=0;if(by[0]==0xF3||by[0]==0xF2){lab.push('prefijo REP');k=1}
+  const op=by[k],MR=o=>(o<0x40&&(o&7)<4)||(o>=0x80&&o<=0x8F)||o==0xC6||o==0xC7||(o>=0xD0&&o<=0xD3)||o==0xF6||o==0xF7||o==0xFE||o==0xFF;
+  lab.push('código de operación');
+  if(MR(op)&&by.length>k+1){const mr=by[k+1],mo=mr>>6,rm=mr&7,nd=mo==0&&rm==6?2:mo==1?1:mo==2?2:0;lab.push('modo y registros (byte ModR/M)');
+   for(let i=0;i<nd;i++)lab.push(mo==0?'dirección (byte '+(i?'alto)':'bajo)'):'desplazamiento'+(nd>1?(i?' (byte alto)':' (byte bajo)'):''));
+   while(lab.length<by.length)lab.push('dato inmediato'+(by.length-lab.length>1||lab[lab.length-1].startsWith('dato')?(lab[lab.length-1].startsWith('dato')?' (byte alto)':' (byte bajo)'):''))}
+  else{const rest=by.length-lab.length,kind=/^J|^LOOP/.test(it.mn)||op==0xE8||op==0xE9||op==0xEB?'desplazamiento relativo':(op&0xFC)==0xA0?'dirección':'dato inmediato';
+   for(let i=0;i<rest;i++)lab.push(kind+(rest>1?(i?' (byte alto)':' (byte bajo)'):''))}
+  let ea='';if(mem){const parts=[];let v=mem.disp;if(mem.base){parts.push(`${mem.base} (${hx(cpu.r[R16.indexOf(mem.base)],4)})`)}if(mem.idx){parts.push(`${mem.idx} (${hx(cpu.r[R16.indexOf(mem.idx)],4)})`)}if(mem.disp||(!mem.base&&!mem.idx))parts.push(`${hx(mem.disp,4)}`);ea=`<p><b>Dirección efectiva:</b> <span class="mono">${parts.join(' + ')} = <b>${hx(cpu.ea(mem),4)}</b></span>. Ahí está el operando en memoria${(()=>{const w=it.ops.some(o=>o.k=='r'&&o.w)||mem.w==1;return w?' (2 bytes: la palabra empieza en esa dirección)':''})()}.</p>`}
+  let rel='';if(/^J|^LOOP/.test(it.mn)){const t=it.ops[0].v,nx=org+by.length,d=t-nx;rel=`<p><b>Cálculo del salto:</b> <span class="mono">destino ${hx(t,4)} − siguiente instrucción ${hx(nx,4)} = ${d} → ${hx(d&255,2)}</span>${d<0?' (negativo, en complemento a 2: salto hacia atrás)':' (salto hacia adelante)'}.</p>`}
+  out=`<p class="big">${hx(org,4)}  ${esc(text(it,prog.labels))}</p><p><b>Modo:</b> ${md.m}. ${md.d}</p>
+  <div class="bytes">${by.map((b,i)=>`<div><b>${hx(b,2)}</b><span>179A:${hx(org+i,4)}<br>${lab[i]}</span></div>`).join('')}</div><p>Ocupa <b>${by.length} byte${by.length>1?'s':''}</b>.</p>${ea}${rel}`}
+ catch(e){err=e.msg||e.message||String(e)}
+ $('#main').innerHTML=`<div class="grid"><div class="board"><h3>Analizar una instrucción</h3><p>Escribí una instrucción y mirá dónde está su operando, qué bytes ocupa en memoria y cómo se calcula la dirección.</p>
+ <div class="chips">${MEX.map(([x,t])=>`<button class="chip${x==M.ins?' on':''}" data-x="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+ <div class="ctrl"><label class="fld" style="flex:1 1 220px">Instrucción<input id="mi" value="${esc(M.ins)}" spellcheck="false"></label><label class="fld">En la dirección<input id="mad" value="${esc(M.addr)}" style="width:100px"></label></div>
+ <div class="ctrl">${['BX','SI','DI','BP'].map(r=>`<label class="fld">${r}<input data-r="${r}" value="${esc(M[r])}" style="width:90px"></label>`).join('')}</div>
+ ${err?`<p class="warn">${esc(err)}</p>`:''}<div class="card" style="margin-top:8px">${out}</div></div>
+ <div class="card"><h3>Los modos de la familia Intel</h3><div class="scroll"><table class="txt"><thead><tr><th>Modo</th><th>Dónde está el operando</th><th>Ejemplo</th></tr></thead><tbody>
+ <tr><td>Inherente o implícito</td><td>En la propia definición de la instrucción.</td><td class="mono">INT 3, CLC</td></tr>
+ <tr><td>Inmediato</td><td>Escrito en la instrucción, a continuación del código de operación.</td><td class="mono">MOV AX,A9E5</td></tr>
+ <tr><td>Por registro</td><td>En un registro interno de la CPU.</td><td class="mono">MOV AX,BX</td></tr>
+ <tr><td>Directo</td><td>En memoria; la dirección está escrita en la instrucción, entre corchetes.</td><td class="mono">MOV BX,[A5F2]</td></tr>
+ <tr><td>Indirecto por registro</td><td>En memoria; la dirección está en un registro (BX, SI, DI o BP).</td><td class="mono">MOV AX,[BX]</td></tr>
+ <tr><td>Con registro base</td><td>Dirección = BX o BP + desplazamiento.</td><td class="mono">MOV AX,[BX+08]</td></tr>
+ <tr><td>Indexado</td><td>Dirección = SI o DI + desplazamiento.</td><td class="mono">MOV AH,[SI+0100]</td></tr>
+ <tr><td>Relativo</td><td>Destino del salto = IP de la instrucción siguiente + desplazamiento.</td><td class="mono">JNZ 0109</td></tr></tbody></table></div>
+ <p class="note">Los ejemplos son los de la guía teórica. En los bytes de memoria, los números de 16 bits aparecen al revés (byte bajo primero) porque Intel es little endian.</p></div></div>`;
+ $('#main').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{M.ins=b.dataset.x;if(M.ins=='JNZ 0109')M.addr='0110';renderModos()});
+ $('#mi').oninput=e=>{M.ins=e.target.value;keep(renderModos,'#mi')};$('#mad').oninput=e=>{M.addr=e.target.value;keep(renderModos,'#mad')};
+ $('#main').querySelectorAll('input[data-r]').forEach(i=>i.oninput=e=>{M[i.dataset.r]=e.target.value;keep(renderModos,`input[data-r="${i.dataset.r}"]`)})}
+
+function render(){$('#tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k==ST.tab}">${n}</button>`).join('');({emu:renderEmu,reg:renderReg,modos:renderModos})[ST.tab]()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ST.tab=b.dataset.tab;history.replaceState(null,'','#'+ST.tab);render()}});
+const h0=location.hash.slice(1);if(TABS.some(([k])=>k==h0))ST.tab=h0;
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(([k])=>k==h)&&h!=ST.tab){ST.tab=h;render()}});
+build();render();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arquitectura del computador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: didáctico, como el pizarrón de la clase de arquitectura con el dibujo de la CPU
+   IDEA: el esquema de bloques de la guía (UC, UAL, memoria) convertido en una placa que se enciende paso a paso
+   PICTURE: la CPU y la memoria con los registros, y la flecha del paso actual en dorado
+   COLOUR and TYPE: verde PCB de la serie, dorado para lo que se está moviendo; Plex Sans Condensed, Plex Sans, Plex Mono
+   LAYOUT: pestañas por tema; diagrama grande con controles + ficha con la explicación */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ea,#0d1411);--ink:light-dark(#13201a,#e4ede7);--mute:light-dark(#56655d,#9db0a5);--card:light-dark(#fff,#16211c);--line:light-dark(#d9ddd3,#26352e);--pcb:#0b3b2c;--trace:#2c7a5e;--silk:#e8f1ea;--hi:#ffc93c;--led:#ff3b30;--hot:light-dark(#fff1c4,#3a3110);--acc:light-dark(#0b3b2c,#8fd3b4);--gold:light-dark(#8a5a00,#ffc93c);--bad:light-dark(#b3261e,#ff8a7a);--ok:light-dark(#1a7f4b,#7be0a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:auto}
+header{background:var(--pcb);color:var(--silk);background-image:radial-gradient(#ffffff14 1px,transparent 1.6px);background-size:18px 18px}
+h1{font:700 clamp(30px,5vw,46px)/1.05 'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;text-wrap:balance}
+header>.wrap>p{margin:0;max-width:66ch;color:#cfe3d7;font-size:17px}
+h2,h3{font-family:'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;line-height:1.15;text-wrap:balance}
+h2{font-size:clamp(22px,3vw,28px)}h3{font-size:20px}
+.tabs{display:flex;gap:8px;margin-top:20px;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:none;font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid #5f9c84;background:transparent;color:var(--silk);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--hi);border-color:var(--hi);color:#2b1f00}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:940px){.grid,.g2{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--pcb);color:var(--silk);border-radius:18px;padding:18px clamp(12px,2.5vw,24px);background-image:radial-gradient(#ffffff10 1px,transparent 1.6px);background-size:16px 16px}
+.board h3{color:#fff}.board p{color:#cfe3d7;margin:0 0 6px}
+.board svg{display:block;width:100%;height:auto;margin:6px auto 0}
+.wide{overflow-x:auto;margin:8px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px clamp(14px,2.5vw,22px)}
+.stack>*+*{margin-top:16px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:10px 0}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500;color:var(--mute)}
+.board .fld{color:#a9cdbb}
+.fld input,.fld select,.fld textarea{font:500 16px 'IBM Plex Mono',monospace;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.board .fld input,.board .fld select,.board .fld textarea{border-color:#2f6b55;background:#072a1f;color:#fff}
+.fld textarea{resize:vertical;line-height:1.5}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:6px 14px;border:0;background:transparent;color:inherit;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--line)}.seg button.on{background:var(--acc);color:var(--bg)}
+.board .seg{border-color:#5f9c84}.board .seg button+button{border-left-color:#5f9c84}.board .seg button.on{background:var(--silk);color:var(--pcb)}
+.btn{font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.board .btn{background:transparent;border-color:#9cc9b4;color:var(--silk)}.board .btn.pri{background:var(--hi);border-color:var(--hi);color:#2b1f00}
+.btn:disabled{opacity:.4;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{font:500 14px 'IBM Plex Mono',monospace;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.board .chip{border-color:#2f6b55;color:#cfe3d7}
+.chip.on{background:var(--hot);border-color:#d9a514}
+.board .chip.on{background:var(--hi);color:#2b1f00}
+.mono{font-family:'IBM Plex Mono',monospace}
+.big{font:600 clamp(20px,3vw,28px)/1.35 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.board .note{color:#a9cdbb}
+.warn{color:var(--bad);font-weight:600}.board .warn{color:#ffb4a6}
+.okc{color:var(--ok);font-weight:600}
+.g{color:var(--gold);font-weight:600}
+sub{font-size:.7em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font:500 15px 'IBM Plex Mono',monospace}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:14px;color:var(--mute)}
+tbody tr.cur{background:var(--hot);font-weight:600}
+td.w{white-space:normal;font-family:'IBM Plex Sans',sans-serif}
+.txt td{white-space:normal;font-family:'IBM Plex Sans',sans-serif;vertical-align:top}
+ol.st{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.st>li{counter-increment:s;position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px 54px}
+.st>li::before{content:counter(s);position:absolute;left:12px;top:12px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 14px 'IBM Plex Mono',monospace;background:var(--line)}
+.st>li.now{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.st>li.now::before{background:var(--acc);color:var(--bg)}
+.st>li.fut{opacity:.45}
+.st b.t{display:block;font:700 17px 'IBM Plex Sans Condensed',sans-serif;margin-bottom:2px}
+.st p{margin:4px 0 0}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kv span{display:block;font-size:13px;color:var(--mute)}.kv b{font:600 19px 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.board .kv div{background:#072a1f;border-color:#2f6b55}.board .kv span{color:#a9cdbb}.board .kv b{color:#fff}
+.kv div.ch{border-color:var(--hi);box-shadow:0 0 0 2px var(--hi)}
+details.more{margin-top:10px}details.more summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.board .card{color:var(--ink)}.board .card p{color:var(--ink)}.board .card .note{color:var(--mute)}.board .card h3{color:var(--ink)}
+@media(min-width:941px){.sticky{position:sticky;top:12px}}
+
+.bx{fill:#072a1f;stroke:#5f9c84;stroke-width:2}.bx.on{fill:#14523d;stroke:var(--hi);stroke-width:3}
+.grp{fill:none;stroke:#9cc9b4;stroke-width:1.5;stroke-dasharray:6 5}
+.gl{fill:#9cc9b4;font:700 15px 'IBM Plex Sans Condensed',sans-serif}
+.tl{fill:#cfe3d7;font:600 13px 'IBM Plex Sans',sans-serif}.tv{fill:#fff;font:600 15px 'IBM Plex Mono',monospace}.tv.on{fill:var(--hi)}
+.ar{stroke:var(--hi);stroke-width:3.5;fill:none}.arl{fill:var(--hi);font:700 15px 'IBM Plex Sans',sans-serif}
+.bus{stroke:#2c7a5e;stroke-width:10;stroke-linecap:round}.bus.on{stroke:var(--hi)}
+.cell{fill:#082c21;stroke:#5f9c84}.cell.on{fill:#14523d;stroke:var(--hi);stroke-width:2.5}
+.pipe td{text-align:center;padding:6px 4px;min-width:38px;font:600 13px 'IBM Plex Mono',monospace;border:1px solid var(--line)}
+.pipe td.s0{background:#e0a80033}.pipe td.s1{background:#14a38b33}.pipe td.s2{background:#3b82f633}.pipe td.s3{background:#e8613c40}.pipe td.s4{background:#8b5cf633}.pipe td.st{color:var(--mute)}.pipe th.now{background:var(--hot)}
+.stk{display:flex;flex-direction:column-reverse;gap:4px;min-height:60px}.stk div{border:1.5px solid var(--acc);border-radius:8px;padding:6px 10px;font:600 14px 'IBM Plex Mono',monospace;background:var(--card)}.stk div:last-child{border-color:#d9a514;background:var(--hot)}
+.prg{font:500 15px 'IBM Plex Mono',monospace}.prg div{padding:3px 8px;border-radius:6px}.prg div.cur{background:var(--hi);color:#2b1f00;font-weight:600}
+.code2{font:500 15px/1.7 'IBM Plex Mono',monospace;background:var(--bg);border-radius:10px;padding:8px 12px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<a href="index.html" style="display:inline-flex;align-items:center;min-height:44px;color:#cfe3d7;font-weight:600;text-decoration:none;margin:-6px 0 6px">← Volver al inicio</a>
+<h1>Arquitectura convencional y avanzada</h1>
+<p>La máquina de Von Neumann por dentro: cómo se busca y ejecuta una instrucción, cómo se arma el set de instrucciones, por qué RISC aprovecha mejor el pipeline y qué pasa cuando llega una interrupción.</p>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+</div></header>
+<main class="band"><div class="wrap" id="main"></div></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TABS=[['vn','Von Neumann y Harvard'],['ciclo','Ciclo de instrucción'],['isa','Set de instrucciones'],['risc','CISC, RISC y pipeline'],['int','Interrupciones y pila']];
+const ST={tab:'vn',vn:{a:'vn',t:0},c:{op:'SUMAR',a:5,b:2,k:-1,auto:0},isa:{e:0,val:'4A3B2C1D',ad:'0031'},p:{n:5,mode:'pipe',kind:'risc',t:0},it:null};
+const box=(id,x,y,w,h,lab,val,on)=>`<rect class="bx${on?' on':''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text class="tl" x="${x+8}" y="${y+16}">${lab}</text>${val!=null?`<text class="tv${on?' on':''}" x="${x+8}" y="${y+h-9}">${esc(val)}</text>`:''}`;
+
+/* ---------- Von Neumann y Harvard ---------- */
+function renderVN(){const V=ST.vn,H=V.a=='hv',t=V.t;let s='';
+ s+=`<rect class="grp" x="250" y="20" width="260" height="170" rx="14"/><text class="gl" x="262" y="42">CPU</text>`+box('uc',265,55,110,50,'Unidad de control','',false)+box('alu',385,55,110,50,'UAL','',false)+box('reg',265,120,230,50,'Registros','',false);
+ if(!H){s+=box('m',300,260,160,70,'Memoria','datos + programa',t>0)+`<line class="bus${t?' on':''}" x1="380" y1="190" x2="380" y2="260"/><text class="arl" x="392" y="232">${t==1?'1) busca la instrucción':t==2?'2) lee el dato':''}</text>`+box('es',560,90,150,60,'Entrada/Salida','',false)+`<line class="bus" x1="510" y1="120" x2="560" y2="120"/>`}
+ else{s+=box('mp',90,260,180,70,'Memoria de programa','instrucciones',t>0)+box('md',490,260,180,70,'Memoria de datos','datos',t>0)+`<line class="bus${t?' on':''}" x1="290" y1="190" x2="190" y2="260"/><line class="bus${t?' on':''}" x1="470" y1="190" x2="570" y2="260"/>${t?'<text class="arl" x="120" y="232">instrucción</text><text class="arl" x="560" y="232">dato</text>':''}`+box('es',560,90,150,60,'Entrada/Salida','',false)+`<line class="bus" x1="510" y1="120" x2="560" y2="120"/>`}
+ const cyc=H?(t?'Las dos lecturas se hacen al mismo tiempo, por buses separados: 1 ciclo de bus.':''):(t==1?'Primero se trae la instrucción por el bus único…':t==2?'…y recién después el dato, por el mismo bus: 2 ciclos de bus. Ese es el cuello de botella de Von Neumann.':'');
+ $('#main').innerHTML=`<div class="grid"><div class="board"><h3>${H?'Arquitectura Harvard':'Arquitectura de Von Neumann'}</h3>
+ <div class="ctrl"><div class="seg" id="va"><button data-a="vn" class="${H?'':'on'}">Von Neumann</button><button data-a="hv" class="${H?'on':''}">Harvard</button></div><button class="btn pri" id="vt">${t==0?'Ejecutar una instrucción que lee un dato':H||t==2?'Volver a empezar':'Siguiente acceso'}</button></div>
+ <div class="wide"><svg viewBox="40 10 700 340" role="img" aria-label="Diagrama de bloques" style="min-width:520px">${s}</svg></div><p class="note" style="min-height:3em">${cyc}</p></div>
+ <div class="stack"><div class="card"><h3>${H?'Harvard':'Von Neumann (1945)'}</h3>${H?`<p>Hay <b>dos memorias separadas</b>: una solo para instrucciones y otra solo para datos, cada una con su bus de direcciones y de datos. La CPU puede leer una instrucción y un dato al mismo tiempo.</p><p><b>Ventajas:</b> el tamaño de las instrucciones no depende del de los datos, y el acceso a instrucciones se superpone con el de datos, lo que da más velocidad.</p><p><b>Dónde se usa:</b> memorias caché (L1 de datos y L1 de instrucciones separadas), supercomputadoras y la mayoría de los microcontroladores.</p>`:`<p>Una sola memoria guarda <b>datos y programa</b> (concepto de programa almacenado), y la CPU accede a ella por <b>un único bus</b>.</p><p><b>Ventajas:</b> arquitectura más simple, uso más eficiente de la memoria, una sola forma de acceder a datos e instrucciones.</p><p><b>Limitaciones:</b> no puede buscar una instrucción mientras transfiere un dato; el bus compartido entre CPU y memoria es el cuello de botella de Von Neumann.</p>`}</div>
+ <div class="card"><h3>Las partes de la CPU</h3><div class="scroll"><table class="txt"><tbody><tr><td><b>Unidad de control</b></td><td>Busca las instrucciones, las decodifica y emite las microórdenes. Puede ser cableada (más rápida, típica de RISC) o microprogramada (más flexible, con microcódigo en una memoria de control).</td></tr><tr><td><b>UAL</b></td><td>Hace las operaciones aritméticas y lógicas. No emite órdenes.</td></tr><tr><td><b>Registros</b></td><td>Guardan transitoriamente la información de la instrucción en curso.</td></tr><tr><td><b>Buses</b></td><td>De datos (bidireccional), de direcciones (unidireccional, de la CPU a la memoria) y de control (lectura/escritura, interrupciones, etc.).</td></tr></tbody></table></div></div></div></div>`;
+ $('#va').querySelectorAll('button').forEach(b=>b.onclick=()=>{V.a=b.dataset.a;V.t=0;renderVN()});
+ $('#vt').onclick=()=>{V.t=V.t==0?1:(!H&&V.t==1?2:0);renderVN()}}
+
+/* ---------- Ciclo de instrucción ---------- */
+const OPS={SUMAR:(a,b)=>a+b,RESTAR:(a,b)=>a-b,MULTIPLICAR:(a,b)=>a*b};
+function cycleSteps(){const C=ST.c,R=OPS[C.op](C.a,C.b),ins=`${C.op} 033 992 993`;
+ return[
+ {f:'B',t:'La unidad de control manda una microorden para copiar el contador de programa (CP) en el registro de dirección de memoria (RDM).',hl:['cp','rdm'],ar:['cp','rdm','000'],s:{rdm:'000'}},
+ {f:'B',t:'El selector usa la dirección del RDM, lee la celda 000 y deja su contenido (la instrucción) en el registro de intercambio de memoria (RIM).',hl:['rdm','sel','m000','rim'],ar:['m000','rim','instrucción'],s:{rim:ins}},
+ {f:'B',t:'La instrucción pasa del RIM al registro de instrucción (RI).',hl:['rim','ri'],ar:['rim','ri',''],s:{ri:ins}},
+ {f:'B',t:`El decodificador interpreta el código de operación (${C.op}) y avisa al secuenciador, que queda listo para activar el circuito de la UAL.`,hl:['ri','dec','sec'],ar:['dec','sec',C.op]},
+ {f:'B',t:'El CP se incrementa en 1 (usando la UAL) y queda apuntando a la instrucción siguiente. Si fuera un salto, se cargaría con la dirección de destino.',hl:['cp'],ar:null,s:{cp:'001'}},
+ {f:'E',t:'Se copia la dirección del primer operando (033) desde el RI al RDM.',hl:['ri','rdm'],ar:['ri','rdm','033'],s:{rdm:'033'}},
+ {f:'E',t:`El selector lee la celda 033 y deja el primer operando (${C.a}) en el RIM.`,hl:['rdm','sel','m033','rim'],ar:['m033','rim',String(C.a)],s:{rim:String(C.a)}},
+ {f:'E',t:'El primer operando pasa del RIM al registro de entrada 1 de la UAL (REN1).',hl:['rim','ren1'],ar:['rim','ren1',''],s:{ren1:String(C.a)}},
+ {f:'E',t:'Se copia la dirección del segundo operando (992) desde el RI al RDM.',hl:['ri','rdm'],ar:['ri','rdm','992'],s:{rdm:'992'}},
+ {f:'E',t:`El selector lee la celda 992 y deja el segundo operando (${C.b}) en el RIM.`,hl:['rdm','sel','m992','rim'],ar:['m992','rim',String(C.b)],s:{rim:String(C.b)}},
+ {f:'E',t:'El segundo operando pasa del RIM al registro de entrada 2 (REN2).',hl:['rim','ren2'],ar:['rim','ren2',''],s:{ren2:String(C.b)}},
+ {f:'E',t:`El secuenciador manda la microorden a la UAL: el circuito operacional hace ${C.a} ${C.op=='SUMAR'?'+':C.op=='RESTAR'?'−':'×'} ${C.b} y el resultado (${R}) queda en el acumulador. El registro de estado actualiza sus banderas.`,hl:['sec','co','acu','est','ren1','ren2'],ar:['co','acu',String(R)],s:{acu:String(R),est:R==0?'Z = 1':R<0?'S = 1':'Z = 0, S = 0'}},
+ {f:'E',t:'El resultado viaja del acumulador al RIM.',hl:['acu','rim'],ar:['acu','rim',String(R)],s:{rim:String(R)}},
+ {f:'E',t:'Se copia la dirección del resultado (993) desde el RI al RDM.',hl:['ri','rdm'],ar:['ri','rdm','993'],s:{rdm:'993'}},
+ {f:'E',t:'El resultado se guarda desde el RIM en la celda 993 indicada por el RDM. Fin de la instrucción.',hl:['rim','sel','m993'],ar:['rim','m993',String(R)],s:{m993:String(R)}}]}
+function renderCiclo(){const C=ST.c,S=cycleSteps(),k=C.k,st=S[k]||{hl:[]};
+ const V={cp:'000',rdm:'—',rim:'—',ri:'—',ren1:'—',ren2:'—',acu:'—',est:'—',m993:'?'};for(let i=0;i<=k;i++)Object.assign(V,S[i].s||{});
+ const on=id=>st.hl.includes(id);
+ const P={cp:[230,50,150,46],dec:[230,112,150,40],ri:[230,166,240,46],sec:[40,112,150,46],reloj:[40,50,150,46],
+  est:[530,50,130,46],acu:[690,50,160,46],co:[690,112,160,46],ren1:[600,166,120,46],ren2:[730,166,120,46],
+  rdm:[40,320,170,50],sel:[240,320,140,50],rim:[680,350,170,50]};
+ let s=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffc93c"/></marker></defs>`;
+ s+=`<rect class="grp" x="20" y="18" width="480" height="210" rx="14"/><text class="gl" x="32" y="40">UNIDAD DE CONTROL</text><rect class="grp" x="515" y="18" width="350" height="210" rx="14"/><text class="gl" x="527" y="40">UNIDAD ARITMÉTICA Y LÓGICA</text><rect class="grp" x="20" y="250" width="845" height="200" rx="14"/><text class="gl" x="32" y="272">MEMORIA PRINCIPAL</text>`;
+ const lab={cp:'CP (+1)',dec:'Decodificador',ri:'Registro de instrucción (RI)',sec:'Secuenciador',reloj:'Reloj',est:'Registro de estado',acu:'Acumulador',co:'Circuito operacional',ren1:'REN1',ren2:'REN2',rdm:'Registro de dirección',sel:'Selector',rim:'Registro de intercambio'};
+ const val={cp:V.cp,ri:V.ri,ren1:V.ren1,ren2:V.ren2,acu:V.acu,est:V.est,rdm:V.rdm,rim:V.rim,dec:k>=3?C.op:null,sec:null,reloj:null,co:k>=11?(C.op=='SUMAR'?'+':C.op=='RESTAR'?'−':'×'):null,sel:null};
+ for(const id in P){const[x,y,w,h]=P[id];s+=box(id,x,y,w,h,lab[id],val[id],on(id))}
+ const cells=[['000',`${C.op} 033 992 993`],['033',String(C.a)],['992',String(C.b)],['993',V.m993]];
+ cells.forEach(([a,v],i)=>{const y=290+i*38,id='m'+a,o=on(id);s+=`<rect class="cell${o?' on':''}" x="410" y="${y}" width="240" height="34" rx="4"/><text class="tl" x="420" y="${y+22}">${a}</text><text class="tv${o?' on':''}" x="465" y="${y+23}">${esc(v)}</text>`});
+ const ctr=id=>{if(id[0]=='m'&&id.length==4){const i=['m000','m033','m992','m993'].indexOf(id);return[530,307+i*38]}const[x,y,w,h]=P[id];return[x+w/2,y+h/2]};
+ if(st.ar){const[a,b,l]=st.ar,[x1,y1]=ctr(a),[x2,y2]=ctr(b);s+=`<line class="ar" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#ah)"/>${l?`<text class="arl" x="${(x1+x2)/2+8}" y="${(y1+y2)/2-8}">${esc(l)}</text>`:''}`}
+ const list=S.map((x,i)=>`<li class="${i==k?'now':i>k&&k>=0?'fut':''}"><b class="t">${x.f=='B'?'Búsqueda':'Ejecución'} · paso ${x.f=='B'?i+1:i-4}</b><p>${x.t}</p></li>`).join('');
+ $('#main').innerHTML=`<div class="stack"><div class="board"><h3>Instrucción ${C.op} 033 992 993 en la dirección 000</h3><p>Suma (o resta) el contenido de las celdas 033 y 992 y guarda el resultado en la 993, como en el ejemplo de la guía.</p>
+ <div class="ctrl"><label class="fld">Operación<select id="cop">${Object.keys(OPS).map(o=>`<option${o==C.op?' selected':''}>${o}</option>`).join('')}</select></label><label class="fld">Celda 033<input id="ca" type="number" value="${C.a}" style="width:90px"></label><label class="fld">Celda 992<input id="cb" type="number" value="${C.b}" style="width:90px"></label></div>
+ <div class="wide"><svg viewBox="10 10 870 450" role="img" aria-label="CPU y memoria" style="min-width:600px;max-width:1100px">${s}</svg></div>
+ <div class="ctrl"><button class="btn pri" id="cn"${k>=S.length-1?' disabled':''}>${k<0?'Empezar':'Siguiente paso'}</button><button class="btn" id="cp2"${k<0?' disabled':''}>Anterior</button><button class="btn" id="cr">Reiniciar</button></div>
+ <p class="note">${k<0?'Tocá Empezar para ver la fase de búsqueda.':k<5?`Fase de búsqueda: paso ${k+1} de 5.`:`Fase de ejecución: paso ${k-4} de 10.`}</p>${k>=0?`<p style="color:#fff;font-size:17px;margin-top:6px">${S[k].t}</p>`:''}</div>
+ <div class="card"><h3>Los 15 pasos</h3><ol class="st" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))">${list}</ol><p class="note">Si la instrucción no necesitara operandos, no se harían los pasos 1 a 6 ni el 8 de la ejecución.</p></div></div>`;
+ $('#cop').onchange=e=>{C.op=e.target.value;renderCiclo()};
+ $('#ca').oninput=e=>{C.a=+e.target.value||0;keep(renderCiclo,'#ca')};$('#cb').oninput=e=>{C.b=+e.target.value||0;keep(renderCiclo,'#cb')};
+ $('#cn').onclick=()=>{C.k++;renderCiclo()};$('#cp2').onclick=()=>{C.k--;renderCiclo()};$('#cr').onclick=()=>{C.k=-1;renderCiclo()}}
+function keep(fn,sel){const el=$(sel),p=el&&el.selectionStart!=null?el.selectionStart:null;fn();const n=$(sel);if(n){n.focus();try{if(p!=null)n.setSelectionRange(p,p)}catch(_){}}}
+
+/* ---------- Set de instrucciones ---------- */
+const EXPR=[{t:'X = A + B',c:{3:'ADD X, A, B      ; X ← A + B',2:'MOV X, A         ; X ← A\nADD X, B         ; X ← X + B',1:'LOAD A           ; AC ← A\nADD B            ; AC ← AC + B\nSTORE X          ; X ← AC',0:'PUSH A\nPUSH B\nADD              ; saca A y B de la pila y apila A + B\nPOP X'}},
+ {t:'X = (A + B) · C',c:{3:'ADD T, A, B      ; T ← A + B\nMUL X, T, C      ; X ← T · C',2:'MOV X, A\nADD X, B         ; X ← A + B\nMUL X, C         ; X ← X · C',1:'LOAD A\nADD B            ; AC ← A + B\nMUL C            ; AC ← AC · C\nSTORE X',0:'PUSH A\nPUSH B\nADD\nPUSH C\nMUL\nPOP X'}},
+ {t:'Y = (A − B) / (C + D · E)',c:{3:'SUB Y, A, B      ; Y ← A − B\nMUL T, D, E      ; T ← D · E\nADD T, T, C      ; T ← T + C\nDIV Y, Y, T      ; Y ← Y / T',2:'MOV Y, A\nSUB Y, B         ; Y ← A − B\nMOV T, D\nMUL T, E         ; T ← D · E\nADD T, C         ; T ← T + C\nDIV Y, T         ; Y ← Y / T',1:'LOAD D\nMUL E            ; AC ← D · E\nADD C            ; AC ← AC + C\nSTORE Y          ; Y ← C + D·E\nLOAD A\nSUB B            ; AC ← A − B\nDIV Y            ; AC ← AC / Y\nSTORE Y',0:'PUSH A\nPUSH B\nSUB\nPUSH C\nPUSH D\nPUSH E\nMUL\nADD\nDIV\nPOP Y'}}];
+function renderISA(){const I=ST.isa,E=EXPR[I.e];
+ const v=I.val.replace(/\s+/g,'').toUpperCase(),okv=/^[0-9A-F]{2,8}$/.test(v)&&v.length%2==0,ad=parseInt(I.ad,16);
+ const by=okv?v.match(/../g):[],end=ok=>'';
+ const tab=okv&&!isNaN(ad)?`<div class="scroll"><table><thead><tr><th>Dirección</th>${by.map((_,i)=>`<th>${(ad+i).toString(16).toUpperCase().padStart(4,'0')}</th>`).join('')}</tr></thead><tbody><tr><td>Little endian (Intel)</td>${[...by].reverse().map(b=>`<td class="g">${b}</td>`).join('')}</tr><tr><td>Big endian (Motorola)</td>${by.map(b=>`<td>${b}</td>`).join('')}</tr></tbody></table></div>`:'<p class="warn">Escribí un valor hexadecimal con una cantidad par de dígitos (2 a 8) y una dirección en hexa.</p>';
+ const cnt=k=>E.c[k].split('\n').length;
+ $('#main').innerHTML=`<div class="grid"><div class="stack"><div class="board"><h3>Formato de una instrucción</h3><p>La instrucción tiene un <b>código de operación</b> (qué hacer) y uno o más <b>operandos o direcciones</b> (con qué hacerlo).</p>
+ <div class="wide"><svg viewBox="0 0 640 110" role="img" aria-label="Formato de instrucción" style="min-width:460px">${[['Código de operación','SUMAR',0,190],['Operando 1','033',190,150],['Operando 2','992',340,150],['Resultado','993',490,150]].map(([l,v,x,w],i)=>`<rect class="bx${i==0?' on':''}" x="${x}" y="20" width="${w}" height="70" rx="6"/><text class="tl" x="${x+10}" y="42">${l}</text><text class="tv${i==0?' on':''}" x="${x+10}" y="76" style="font-size:22px">${v}</text>`).join('')}</svg></div>
+ <p class="note">El tamaño de la instrucción depende de cuántos bits ocupa cada campo, y se relaciona con el bus de datos, la cantidad de registros y la capacidad de direccionamiento. Puede ser de longitud fija (típico de RISC, por ejemplo 4 bytes) o variable (CISC).</p></div>
+ <div class="card"><h3>Cantidad de direcciones por instrucción</h3><div class="chips">${EXPR.map((x,i)=>`<button class="chip${i==I.e?' on':''}" data-e="${i}">${x.t}</button>`).join('')}</div>
+ <div class="g2">${[3,2,1,0].map(k=>`<div><b>${k} direcci${k==1?'ón':'ones'}</b> <span class="note">(${cnt(k)} instrucciones)</span><div class="code2">${esc(E.c[k])}</div><p class="note">${{3:'Cada instrucción nombra los dos operandos y el destino.',2:'El destino también es uno de los operandos.',1:'El otro operando está implícito: el acumulador (AC).',0:'Todos los operandos están implícitos en la pila.'}[k]}</p></div>`).join('')}</div>
+ <p class="note">Menos direcciones por instrucción → instrucciones más cortas y una CPU más simple, pero se necesitan más instrucciones para el mismo cálculo. T es una posición temporal.</p></div></div>
+ <div class="stack"><div class="card"><h3>Little endian y big endian</h3><p>Los datos de más de un byte se guardan en posiciones consecutivas, pero el orden depende del fabricante.</p>
+ <div class="ctrl"><label class="fld">Valor (hexa)<input id="iv" value="${esc(I.val)}" style="width:150px"></label><label class="fld">Desde la dirección<input id="iad" value="${esc(I.ad)}" style="width:110px"></label></div>${tab}
+ <p class="note"><b>Little endian</b> (Intel desde el 8086): primero el byte menos significativo, porque se accede incrementando la dirección de menos a más relevante. <b>Big endian</b> (Motorola, SPARC): en el orden "natural", primero el más significativo.</p></div>
+ <div class="card"><h3>En qué se diferencian los sets de instrucciones</h3><ol style="margin:0;padding-left:20px"><li>El tamaño de las instrucciones: fijo o variable.</li><li>La cantidad de operandos o direcciones: 0, 1, 2 o 3.</li><li>Los tipos de instrucciones y de datos que procesan.</li><li>Dónde pueden estar los operandos de las operaciones aritmético-lógicas.</li><li>Los modos de direccionamiento.</li></ol><p class="note">El set de instrucciones (ISA) es la interfaz entre el hardware y el software: lo que ve el programador de sistemas.</p></div></div></div>`;
+ $('#main').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{I.e=+b.dataset.e;renderISA()});
+ $('#iv').oninput=e=>{I.val=e.target.value;keep(renderISA,'#iv')};$('#iad').oninput=e=>{I.ad=e.target.value;keep(renderISA,'#iad')}}
+
+/* ---------- CISC, RISC y pipeline ---------- */
+const STG=['BI','DI','BO','EJ','AR'],STN=['Búsqueda de la instrucción','Decodificación','Búsqueda de operandos','Ejecución','Almacenamiento del resultado'];
+const CISCX=[1,3,1,2,1,4,1,2];
+function schedule(n,pipe,kind){const dur=i=>[1,1,1,kind=='cisc'?CISCX[i%8]:1,1],S=[];
+ if(!pipe){let t=0;for(let i=0;i<n;i++){const d=dur(i),row=[];for(let k=0;k<5;k++){row.push([t,t+d[k]]);t+=d[k]}S.push(row)}return S}
+ for(let i=0;i<n;i++){const d=dur(i),row=[];for(let k=0;k<5;k++){let st=k?row[k-1][1]:(i?S[i-1][0][1]:0);if(i)st=Math.max(st,S[i-1][k][1]);row.push([st,st+d[k]])}
+  for(let k=3;k>=0;k--)if(i&&row[k][1]<S[i-1][k+1][1]&&false)row[k][1]=S[i-1][k+1][1];S.push(row)}
+ return S}
+function renderRISC(){const P=ST.p,S=schedule(P.n,P.mode=='pipe',P.kind),T=Math.max(...S.map(r=>r[4][1])),seq=schedule(P.n,false,P.kind),Ts=Math.max(...seq.map(r=>r[4][1]));
+ const t=Math.min(P.t,T);
+ let head='<tr><th>Instrucción</th>'+[...Array(T).keys()].map(c=>`<th class="${c==t-1?'now':''}">${c+1}</th>`).join('')+'</tr>';
+ let rows=S.map((r,i)=>'<tr><td>I'+(i+1)+(P.kind=='cisc'&&CISCX[i%8]>1?` <span class="note">(EJ ${CISCX[i%8]} ciclos)</span>`:'')+'</td>'+[...Array(T).keys()].map(c=>{if(c>=t)return'<td></td>';const k=r.findIndex(([a,b])=>c>=a&&c<b);if(k<0){const inside=c>=r[0][0]&&c<r[4][1];return `<td class="${inside?'st':''}">${inside?'·':''}</td>`}return `<td class="s${k}">${STG[k]}</td>`}).join('')+'</tr>').join('');
+ $('#main').innerHTML=`<div class="grid"><div class="stack"><div class="board"><h3>Pipeline de 5 etapas</h3><p>Con segmentación (pipeline), mientras una instrucción se ejecuta, la siguiente ya se está decodificando y otra se está buscando.</p>
+ <div class="ctrl"><div class="seg" id="pm"><button data-m="seq" class="${P.mode=='seq'?'on':''}">Sin pipeline</button><button data-m="pipe" class="${P.mode=='pipe'?'on':''}">Con pipeline</button></div><div class="seg" id="pk"><button data-k="risc" class="${P.kind=='risc'?'on':''}">RISC (1 ciclo)</button><button data-k="cisc" class="${P.kind=='cisc'?'on':''}">CISC (variable)</button></div><label class="fld">Instrucciones<select id="pn">${[2,3,4,5,6,7,8].map(k=>`<option${k==P.n?' selected':''}>${k}</option>`).join('')}</select></label></div>
+ <div class="ctrl"><button class="btn pri" id="pt"${t>=T?' disabled':''}>Siguiente ciclo de reloj</button><button class="btn" id="pa">Ver todo</button><button class="btn" id="pr">Reiniciar</button></div>
+ <div class="card"><div class="scroll"><table class="pipe"><thead>${head}</thead><tbody>${rows}</tbody></table></div>
+ <p style="margin-top:10px"><b>${T} ciclos</b> ${P.mode=='pipe'?`con pipeline contra <b>${Ts}</b> sin pipeline (${(Ts/T).toFixed(1)} veces más rápido).`:'sin pipeline: cada instrucción espera a que termine la anterior.'}</p>
+ <p class="note">${STG.map((s,i)=>`${s}: ${STN[i]}`).join(' · ')}. ${P.kind=='cisc'&&P.mode=='pipe'?'Los puntos son ciclos en los que la instrucción espera: como algunas instrucciones CISC tardan varios ciclos en ejecutarse, frenan a las que vienen detrás.':''}</p></div></div></div>
+ <div class="card"><h3>CISC contra RISC</h3><div class="scroll"><table class="txt"><thead><tr><th></th><th>CISC</th><th>RISC</th></tr></thead><tbody>
+ <tr><td><b>Instrucciones</b></td><td>Muchas, desde muy simples hasta muy complejas</td><td>Pocas (entre 70 y 150) y simples</td></tr>
+ <tr><td><b>Ciclos por instrucción</b></td><td>Variable: las complejas llevan varios pulsos de reloj</td><td>La mayoría se ejecuta en un pulso después de decodificada</td></tr>
+ <tr><td><b>Formato</b></td><td>Longitud variable</td><td>Longitud fija (4 bytes)</td></tr>
+ <tr><td><b>Modos de direccionamiento</b></td><td>Muchos (11 en el 80486, 22 en el VAX 11/780)</td><td>Muy pocos</td></tr>
+ <tr><td><b>Unidad de control</b></td><td>ROM con microcódigo</td><td>Cableada, sin ROM de control: queda espacio para más registros</td></tr>
+ <tr><td><b>Pipeline</b></td><td>No lo aprovecha bien por los distintos tiempos</td><td>Eficaz: en promedio una instrucción por pulso</td></tr>
+ <tr><td><b>Complejidad</b></td><td>En el hardware</td><td>En el compilador (software)</td></tr>
+ <tr><td><b>Ejemplos</b></td><td>IBM 360/370, Intel x86 (Pentium), Motorola 680x0</td><td>ARM, MIPS, SPARC, PowerPC, DEC Alpha</td></tr></tbody></table></div>
+ <p class="note">Las x86 actuales son CISC por fuera, pero traducen internamente cada instrucción a operaciones más simples, al estilo RISC, antes de ejecutarlas. La idea de RISC salió de observar que el 20% de las instrucciones (las más simples) formaban el 80% de los programas.</p></div></div>`;
+ $('#pm').querySelectorAll('button').forEach(b=>b.onclick=()=>{P.mode=b.dataset.m;P.t=0;renderRISC()});
+ $('#pk').querySelectorAll('button').forEach(b=>b.onclick=()=>{P.kind=b.dataset.k;P.t=0;renderRISC()});
+ $('#pn').onchange=e=>{P.n=+e.target.value;P.t=0;renderRISC()};
+ $('#pt').onclick=()=>{P.t++;renderRISC()};$('#pa').onclick=()=>{P.t=T;renderRISC()};$('#pr').onclick=()=>{P.t=0;renderRISC()}}
+
+/* ---------- Interrupciones y pila ---------- */
+const RT={P:{n:'Programa principal',c:['I1','I2','I3','I4','I5','I6','FIN']},T:{n:'Rutina del teclado (ROM BIOS)',c:['T1: leer la tecla','T2: guardarla en el buffer','IRET: volver']},D:{n:'Rutina del disco',c:['D1: revisar el estado','D2: avisar que terminó','IRET: volver']}};
+const lc=t=>t[0].toLowerCase()+t.slice(1);
+function newInt(){return{r:'P',pc:0,stk:[],log:['El programa principal empieza en I1.'],pend:null}}
+function renderInt(){if(!ST.it)ST.it=newInt();const I=ST.it,cur=RT[I.r];const done=I.r=='P'&&I.pc>=cur.c.length-1;
+ const prg=k=>`<div class="card"><b>${RT[k].n}</b>${I.stk.some(s=>s.r==k)?' <span class="note">(interrumpida)</span>':''}<div class="prg">${RT[k].c.map((x,i)=>`<div class="${I.r==k&&I.pc==i?'cur':''}">${x}</div>`).join('')}</div></div>`;
+ $('#main').innerHTML=`<div class="grid"><div class="board"><h3>Atender una interrupción</h3><p>Ejecutá el programa paso a paso y pedí interrupciones. Fijate cómo la dirección de retorno queda guardada en la pila.</p>
+ <div class="ctrl"><button class="btn pri" id="ni"${done?' disabled':''}>Siguiente instrucción</button><button class="btn" id="qt">Pedir interrupción del teclado (IRQ)</button><button class="btn" id="qd">Pedir interrupción del disco (IRQ)</button><button class="btn" id="ir">Reiniciar</button></div>
+ <div class="g2">${prg('P')}<div class="stack">${prg('T')}${prg('D')}</div></div>
+ <div class="card" style="margin-top:14px"><b>Pila (stack)</b> <span class="note">· el puntero de pila (SP) apunta al de arriba</span><div class="stk" style="margin-top:8px">${I.stk.length?I.stk.map(s=>`<div>volver a ${lc(RT[s.r].n.split(' (')[0])}, ${RT[s.r].c[s.pc].split(':')[0]} · estado guardado</div>`).join(''):'<span class="note">Vacía.</span>'}</div></div></div>
+ <div class="stack"><div class="card"><h3>Qué pasó</h3><ol class="st">${I.log.slice(-6).map((l,i,a)=>`<li class="${i==a.length-1?'now':''}"><p>${l}</p></li>`).join('')}</ol></div>
+ <div class="card"><h3>Cómo se atiende una interrupción</h3><ol style="margin:0;padding-left:20px"><li>Se termina la instrucción en curso.</li><li>Se guarda el estado de la máquina y la dirección de retorno en la pila.</li><li>Se carga en el contador de programa la dirección de la primera instrucción de la rutina de servicio.</li><li>La rutina termina con una instrucción (IRET) que restaura el estado y sigue el programa interrumpido.</li></ol>
+ <p class="note">La pila es LIFO: lo último que entra es lo primero que sale. Por eso, si una rutina es interrumpida por otra, al terminar se vuelve en el orden correcto. Es como el libro de cocina de la guía: anotás página y renglón en papelitos apilados y al terminar leés el de arriba.</p>
+ <p class="note"><b>Tipos:</b> por software (una instrucción llama a una rutina del sistema operativo o de la BIOS, como INT 21) y por hardware. Las de hardware pueden ser internas (excepciones, por errores al ejecutar) o externas (un dispositivo activa su IRQ y un árbitro decide cuál se atiende primero).</p></div></div></div>`;
+ const irq=k=>{if(I.r==k||I.stk.some(s=>s.r==k)){I.log.push(`La ${lc(RT[k].n)} ya está en curso: el pedido queda esperando.`);renderInt();return}
+  const ret={r:I.r,pc:I.pc+1};if(I.r=='P'&&I.pc>=RT.P.c.length-1){I.log.push('El programa ya terminó.');renderInt();return}
+  I.stk.push(ret);I.log.push(`Llega una IRQ: se termina ${RT[I.r].c[I.pc].split(':')[0]}, se guarda en la pila el estado y la dirección de retorno (${RT[ret.r].c[ret.pc].split(':')[0]}) y el contador de programa salta a la ${lc(RT[k].n)}.`);I.r=k;I.pc=0;renderInt()};
+ $('#ni').onclick=()=>{const c=RT[I.r].c;if(c[I.pc].startsWith('IRET')){const s=I.stk.pop();I.log.push(`IRET: se saca de la pila la dirección de retorno y se restaura el estado. Sigue en ${RT[s.r].c[s.pc].split(':')[0]}.`);I.r=s.r;I.pc=s.pc}else{I.pc++;I.log.push(`Se ejecuta ${c[I.pc-1].split(':')[0]}; sigue ${RT[I.r].c[I.pc].split(':')[0]}.`)}renderInt()};
+ $('#qt').onclick=()=>irq('T');$('#qd').onclick=()=>irq('D');$('#ir').onclick=()=>{ST.it=newInt();renderInt()}}
+
+function render(){$('#tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k==ST.tab}">${n}</button>`).join('');({vn:renderVN,ciclo:renderCiclo,isa:renderISA,risc:renderRISC,int:renderInt})[ST.tab]()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ST.tab=b.dataset.tab;history.replaceState(null,'','#'+ST.tab);render()}});
+const h0=location.hash.slice(1);if(TABS.some(([k])=>k==h0))ST.tab=h0;
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(([k])=>k==h)&&h!=ST.tab){ST.tab=h;render()}});
+render();
+}
+</script>
+</body>
+</html>

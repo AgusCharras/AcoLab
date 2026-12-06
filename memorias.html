@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memorias</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: didáctico y preciso, resolviendo los cálculos como en el práctico
+   IDEA: la memoria como una matriz de celdas sobre la placa, con los tres buses que la conectan a la CPU
+   PICTURE: la matriz de filas y columnas, los buses encendidos paso a paso y la pirámide de la jerarquía
+   COLOUR and TYPE: verde PCB de la serie, dorado para lo que viaja por el bus; Plex Sans Condensed, Plex Sans, Plex Mono
+   LAYOUT: pestañas por tema; placa con controles y dibujo + ficha con el cálculo o la explicación */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ea,#0d1411);--ink:light-dark(#13201a,#e4ede7);--mute:light-dark(#56655d,#9db0a5);--card:light-dark(#fff,#16211c);--line:light-dark(#d9ddd3,#26352e);--pcb:#0b3b2c;--trace:#2c7a5e;--silk:#e8f1ea;--hi:#ffc93c;--led:#ff3b30;--hot:light-dark(#fff1c4,#3a3110);--acc:light-dark(#0b3b2c,#8fd3b4);--gold:light-dark(#8a5a00,#ffc93c);--bad:light-dark(#b3261e,#ff8a7a);--ok:light-dark(#1a7f4b,#7be0a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:auto}
+header{background:var(--pcb);color:var(--silk);background-image:radial-gradient(#ffffff14 1px,transparent 1.6px);background-size:18px 18px}
+h1{font:700 clamp(30px,5vw,46px)/1.05 'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;text-wrap:balance}
+header>.wrap>p{margin:0;max-width:66ch;color:#cfe3d7;font-size:17px}
+h2,h3{font-family:'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;line-height:1.15;text-wrap:balance}
+h2{font-size:clamp(22px,3vw,28px)}h3{font-size:20px}
+.tabs{display:flex;gap:8px;margin-top:20px;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:none;font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid #5f9c84;background:transparent;color:var(--silk);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--hi);border-color:var(--hi);color:#2b1f00}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:940px){.grid,.g2{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--pcb);color:var(--silk);border-radius:18px;padding:18px clamp(12px,2.5vw,24px);background-image:radial-gradient(#ffffff10 1px,transparent 1.6px);background-size:16px 16px}
+.board h3{color:#fff}.board p{color:#cfe3d7;margin:0 0 6px}
+.board svg{display:block;width:100%;height:auto;margin:6px auto 0}
+.wide{overflow-x:auto;margin:8px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px clamp(14px,2.5vw,22px)}
+.stack>*+*{margin-top:16px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:10px 0}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500;color:var(--mute)}
+.board .fld{color:#a9cdbb}
+.fld input,.fld select,.fld textarea{font:500 16px 'IBM Plex Mono',monospace;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.board .fld input,.board .fld select,.board .fld textarea{border-color:#2f6b55;background:#072a1f;color:#fff}
+.fld textarea{resize:vertical;line-height:1.5}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:6px 14px;border:0;background:transparent;color:inherit;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--line)}.seg button.on{background:var(--acc);color:var(--bg)}
+.board .seg{border-color:#5f9c84}.board .seg button+button{border-left-color:#5f9c84}.board .seg button.on{background:var(--silk);color:var(--pcb)}
+.btn{font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.board .btn{background:transparent;border-color:#9cc9b4;color:var(--silk)}.board .btn.pri{background:var(--hi);border-color:var(--hi);color:#2b1f00}
+.btn:disabled{opacity:.4;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{font:500 14px 'IBM Plex Mono',monospace;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.board .chip{border-color:#2f6b55;color:#cfe3d7}
+.chip.on{background:var(--hot);border-color:#d9a514}
+.board .chip.on{background:var(--hi);color:#2b1f00}
+.mono{font-family:'IBM Plex Mono',monospace}
+.big{font:600 clamp(20px,3vw,28px)/1.35 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.board .note{color:#a9cdbb}
+.warn{color:var(--bad);font-weight:600}.board .warn{color:#ffb4a6}
+.okc{color:var(--ok);font-weight:600}
+.g{color:var(--gold);font-weight:600}
+sub{font-size:.7em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font:500 15px 'IBM Plex Mono',monospace}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:14px;color:var(--mute)}
+tbody tr.cur{background:var(--hot);font-weight:600}
+td.w{white-space:normal;font-family:'IBM Plex Sans',sans-serif}
+.txt td{white-space:normal;font-family:'IBM Plex Sans',sans-serif;vertical-align:top}
+ol.st{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.st>li{counter-increment:s;position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px 54px}
+.st>li::before{content:counter(s);position:absolute;left:12px;top:12px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 14px 'IBM Plex Mono',monospace;background:var(--line)}
+.st>li.now{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.st>li.now::before{background:var(--acc);color:var(--bg)}
+.st>li.fut{opacity:.45}
+.st b.t{display:block;font:700 17px 'IBM Plex Sans Condensed',sans-serif;margin-bottom:2px}
+.st p{margin:4px 0 0}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kv span{display:block;font-size:13px;color:var(--mute)}.kv b{font:600 19px 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.board .kv div{background:#072a1f;border-color:#2f6b55}.board .kv span{color:#a9cdbb}.board .kv b{color:#fff}
+.kv div.ch{border-color:var(--hi);box-shadow:0 0 0 2px var(--hi)}
+details.more{margin-top:10px}details.more summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.board .card{color:var(--ink)}.board .card p{color:var(--ink)}.board .card .note{color:var(--mute)}.board .card h3{color:var(--ink)}
+@media(min-width:941px){.sticky{position:sticky;top:12px}}
+
+.mx{display:grid;gap:2px;width:max-content;margin:8px 0}.mx span{width:16px;height:16px;border-radius:3px;background:#2c7a5e}.mx span.r{background:var(--hi)}
+.bx{fill:#072a1f;stroke:#5f9c84;stroke-width:2}.bx.on{stroke:var(--hi);stroke-width:3;fill:#14523d}
+.tl{fill:#cfe3d7;font:600 13px 'IBM Plex Sans',sans-serif}.tv{fill:#fff;font:600 16px 'IBM Plex Mono',monospace}.tv.on{fill:var(--hi)}
+.bus{stroke:#2c7a5e;stroke-width:8;stroke-linecap:round}.bus.on{stroke:var(--hi)}
+.bl{fill:#cfe3d7;font:600 13px 'IBM Plex Sans',sans-serif}.bv{fill:var(--hi);font:700 16px 'IBM Plex Mono',monospace}
+.cel{fill:#082c21;stroke:#5f9c84}.cel.on{fill:#14523d;stroke:var(--hi);stroke-width:2.5}
+.lv{cursor:pointer}.lv path{stroke:#0b3b2c;stroke-width:2}.lv.on path{stroke:var(--hi);stroke-width:4}.lv text{fill:#13201a;font:700 15px 'IBM Plex Sans',sans-serif;text-anchor:middle;pointer-events:none}
+.ctab td{text-align:center}.ctab tr.hit{background:color-mix(in srgb,#1a7f4b 22%,transparent)}.ctab tr.miss{background:color-mix(in srgb,#e8613c 22%,transparent)}
+.seq{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.seq span{font:600 13px 'IBM Plex Mono',monospace;padding:4px 7px;border-radius:6px;border:1px solid var(--line)}.seq span.h{background:#1a7f4b33}.seq span.m{background:#e8613c33}.seq span.cur{outline:2px solid var(--hi)}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<a href="index.html" style="display:inline-flex;align-items:center;min-height:44px;color:#cfe3d7;font-weight:600;text-decoration:none;margin:-6px 0 6px">← Volver al inicio</a>
+<h1>Memorias</h1>
+<p>Capacidad y buses, cómo lee y escribe la CPU en la memoria principal, la jerarquía de memorias con la caché funcionando, y los tipos de memoria.</p>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+</div></header>
+<main class="band"><div class="wrap" id="main"></div></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hx=(v,n)=>(v>>>0).toString(16).toUpperCase().padStart(n,'0');
+const TABS=[['cap','Capacidad y buses'],['rw','Lectura y escritura'],['jer','Jerarquía y caché'],['tipos','Tipos de memoria']];
+const ST={tab:'cap',cap:{m:'org',n:1,nu:10,w:4,c:4,cu:30,cw:32,a:3,aw:8,gv:250,gu:'GB'},rw:{op:'rw',ad:'0207',dv:'25B3',w:1,end:'guia',k:-1,mem:null},
+ jer:{lv:2,lines:8,blk:4,map:'dir',seq:'0, 4, 8, 12, 16, 20, 0, 4, 8, 12, 16, 20',k:-1}};
+const U=['','K','M','G','T'],P2=e=>{const u=Math.floor(e/10);return{u,v:2**(e-u*10)}};
+const pw=e=>{const{u,v}=P2(e);return`${v} ${U[u]}`.trim()};
+function bytesTxt(bits){const e=Math.log2(bits);if(Number.isInteger(e)&&e>=3){const b=e-3,{u,v}=P2(b);return `${v} ${U[u]}B`}const B=bits/8;return Number.isInteger(B)?`${B.toLocaleString('es-AR')} bytes`:`${bits.toLocaleString('es-AR')} bits`}
+function keep(fn,sel){const el=$(sel),p=el&&el.selectionStart!=null?el.selectionStart:null;fn();const n=$(sel);if(n){n.focus();try{if(p!=null)n.setSelectionRange(p,p)}catch(_){}}}
+
+/* ---------- Capacidad ---------- */
+function renderCap(){const C=ST.cap;let res='',steps=[];const L=(t,h)=>steps.push(`<li><b class="t">${t}</b>${h}</li>`);
+ const unitSel=(id,v,opts)=>`<select id="${id}">${opts.map(([val,t])=>`<option value="${val}"${val==v?' selected':''}>${t}</option>`).join('')}</select>`;
+ const UN=[[0,'(unidades)'],[10,'K = 2¹⁰'],[20,'M = 2²⁰'],[30,'G = 2³⁰']];
+ let inp='',mx='';
+ if(C.m=='org'){inp=`<label class="fld">Cantidad de registros (filas)<span style="display:flex;gap:6px"><input id="cn" type="number" min="1" value="${C.n}" style="width:100px">${unitSel('cnu',C.nu,UN)}</span></label><label class="fld">Bits por registro (columnas)<input id="cw" type="number" min="1" value="${C.w}" style="width:100px"></label>`;
+  const R=C.n*2**C.nu,bits=R*C.w,lines=Math.log2(R);
+  L('Capacidad = cantidad de registros × bits por registro',`<p class="mono">${C.n}${C.nu?' '+U[C.nu/10]:''} × ${C.w} bits = ${bits<2**40?pw(Math.log2(bits))+'bits':''}${Number.isInteger(Math.log2(bits))?'':' '+bits.toLocaleString('es-AR')+' bits'}</p>`);
+  L('Pasar a bytes',`<p class="mono">${bits.toLocaleString('es-AR')} bits ÷ 8 = <span class="g">${bytesTxt(bits)}</span></p>`);
+  L('Bus de direcciones',Number.isInteger(lines)?`<p>Para elegir uno de ${C.n}${C.nu?' '+U[C.nu/10]:''} = 2<sup>${lines}</sup> registros hacen falta <span class="g">${lines} líneas</span> (cables) de dirección.</p>`:`<p>${R} no es potencia de 2: hacen falta ${Math.ceil(lines)} líneas (2<sup>${Math.ceil(lines)}</sup> = ${2**Math.ceil(lines)}) y sobran direcciones.</p>`);
+  L('Bus de datos',`<p>Cada lectura o escritura mueve un registro completo: <span class="g">${C.w} líneas</span> de datos.</p>`);
+  res=`${bytesTxt(bits)} · ${Math.ceil(lines)} líneas de dirección · ${C.w} de datos`;
+  if(R<=32&&C.w<=32)mx=`<div class="mx" style="grid-template-columns:repeat(${C.w},16px)">${Array(R*C.w).fill(0).map((_,i)=>`<span class="${Math.floor(i/C.w)==0?'r':''}"></span>`).join('')}</div><p class="note">${R} filas (registros) × ${C.w} columnas (bits). En dorado, un registro: es lo mínimo que se lee o escribe de una vez.</p>`}
+ if(C.m=='bus'){inp=`<label class="fld">Capacidad<span style="display:flex;gap:6px"><input id="cc" type="number" min="1" value="${C.c}" style="width:100px">${unitSel('ccu',C.cu,[[0,'bytes'],[10,'KB'],[20,'MB'],[30,'GB'],[40,'TB']])}</span></label><label class="fld">Bus de datos (bits por registro)<select id="ccw">${[8,16,32,64,128].map(x=>`<option${x==C.cw?' selected':''}>${x}</option>`).join('')}</select></label>`;
+  const B=C.c*2**C.cu,wb=C.cw/8,R=B/wb,lines=Math.log2(R);
+  L('Cantidad de celdas = registros × tamaño de cada registro',`<p class="mono">${C.c} ${U[C.cu/10]||''}B = registros × ${wb} B</p>`);
+  L('Despejar la cantidad de registros',`<p class="mono">registros = ${C.c} ${U[C.cu/10]||''}B ÷ ${wb} B = ${Number.isInteger(lines)?pw(lines):R.toLocaleString('es-AR')}${Number.isInteger(lines)?` = 2<sup>${lines}</sup>`:''}</p><p class="note">Recordá: 2¹⁰ = K, 2²⁰ = M, 2³⁰ = G.</p>`);
+  L('Líneas del bus de direcciones',Number.isInteger(lines)?`<p>Se necesitan <span class="g">${lines} cables</span> en el bus de direcciones.</p>`:`<p>${R} no es potencia de 2: se necesitan ${Math.ceil(lines)} cables.</p>`);
+  res=`${Math.ceil(lines)} líneas de dirección`}
+ if(C.m=='lin'){inp=`<label class="fld">Líneas de dirección<input id="ca" type="number" min="1" max="64" value="${C.a}" style="width:100px"></label><label class="fld">Bus de datos (bits)<input id="caw" type="number" min="1" value="${C.aw}" style="width:100px"></label>`;
+  const R=2**C.a,bits=R*C.aw;
+  L('Cantidad de posiciones',`<p>Con ${C.a} cables se forman 2<sup>${C.a}</sup> = <span class="g">${pw(C.a)}</span> direcciones distintas. Cada cable que se agrega duplica la cantidad.</p>`);
+  L('Capacidad',`<p class="mono">${pw(C.a)} × ${C.aw} bits = ${bytesTxt(bits)}</p>`);
+  res=`${pw(C.a)} posiciones · ${bytesTxt(bits)}`;if(R<=32&&C.aw<=16)mx=`<div class="mx" style="grid-template-columns:repeat(${C.aw},16px)">${Array(R*C.aw).fill(0).map((_,i)=>`<span class="${Math.floor(i/C.aw)==0?'r':''}"></span>`).join('')}</div>`}
+ const g=C.gv,gu=C.gu,E={KB:[3,10],MB:[6,20],GB:[9,30],TB:[12,40],KiB:[10,10],MiB:[20,20],GiB:[30,30],TiB:[40,40]};
+ const isDec=!gu.includes('i'),bytes=isDec?g*10**E[gu][0]:g*2**E[gu][1],other=isDec?gu.replace('B','iB'):gu.replace('iB','B'),ov=isDec?bytes/2**E[other][1]:bytes/10**E[other][0];
+ $('#main').innerHTML=`<div class="grid"><div class="board"><h3>Calculadora de capacidad</h3>
+ <div class="ctrl"><div class="seg" id="cm"><button data-m="org" class="${C.m=='org'?'on':''}">Registros × bits</button><button data-m="bus" class="${C.m=='bus'?'on':''}">Capacidad → bus de direcciones</button><button data-m="lin" class="${C.m=='lin'?'on':''}">Líneas → capacidad</button></div></div>
+ <div class="ctrl">${inp}</div>
+ <div class="chips">${[['1K × 4 bits','org',1,10,4],['4M × 8 bits','org',4,20,8],['4G × 32 bits','org',4,30,32],['8 × 8 bits','org',8,0,8],['4 GB, bus de datos de 32 bits','bus',4,30,32],['3 cables, 8 bits','lin',3,8]].map((x,i)=>`<button class="chip" data-p="${i}">${x[0]}</button>`).join('')}</div>
+ <p class="big" style="color:#fff">${res}</p>${mx}</div>
+ <div class="stack"><div class="card"><h3>Cálculo paso a paso</h3><ol class="st">${steps.join('')}</ol></div>
+ <div class="card"><h3>GB contra GiB</h3><p>Los fabricantes de discos usan prefijos decimales (1 GB = 10⁹ bytes) y el sistema operativo suele usar binarios (1 GiB = 2³⁰ bytes). No se pierde capacidad: son dos unidades distintas.</p>
+ <div class="ctrl"><label class="fld">Valor<input id="gv" type="number" value="${g}" style="width:110px"></label><label class="fld">Unidad<select id="gu">${Object.keys(E).map(u=>`<option${u==gu?' selected':''}>${u}</option>`).join('')}</select></label></div>
+ <p class="big">${g} ${gu} = ${ov.toLocaleString('es-AR',{maximumFractionDigits:2})} ${other}</p><p class="note">= ${bytes.toLocaleString('es-AR')} bytes. Ejemplo de la guía: un disco de 250 GB tiene unos 232,83 GiB.</p></div></div></div>`;
+ $('#cm').querySelectorAll('button').forEach(b=>b.onclick=()=>{C.m=b.dataset.m;renderCap()});
+ const PRS=[['org',1,10,4],['org',4,20,8],['org',4,30,32],['org',8,0,8],['bus',4,30,32],['lin',3,8]];
+ $('#main').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=PRS[+b.dataset.p];C.m=p[0];if(p[0]=='org'){C.n=p[1];C.nu=p[2];C.w=p[3]}else if(p[0]=='bus'){C.c=p[1];C.cu=p[2];C.cw=p[3]}else{C.a=p[1];C.aw=p[2]}renderCap()});
+ const num=(id,k)=>{const e=$(id);if(e)e.oninput=ev=>{const v=+ev.target.value;if(v>0){C[k]=v;keep(renderCap,id)}}};num('#cn','n');num('#cw','w');num('#cc','c');num('#ca','a');num('#caw','aw');num('#gv','gv');
+ const sel=(id,k,f)=>{const e=$(id);if(e)e.onchange=ev=>{C[k]=f?f(ev.target.value):ev.target.value;renderCap()}};sel('#cnu','nu',Number);sel('#ccu','cu',Number);sel('#ccw','cw',Number);sel('#gu','gu')}
+
+/* ---------- Lectura y escritura ---------- */
+function memInit(){const m={};for(let a=0x200;a<0x210;a++)m[a]=(a*37+11)&255;m[0x207]=0x61;m[0x208]=0x15;return m}
+function rwSteps(){const R=ST.rw,ad=parseInt(R.ad,16)&0xFFFF,w=R.w,mem=R.mem,big=R.end=='guia';const rd=R.op=='rw';
+ const a2=(ad+1)&0xFFFF,dv=parseInt(R.dv,16)&(w?0xFFFF:0xFF),hi=dv>>8,lo=dv&255;
+ if(rd){const b1=mem[ad]??0,b2=mem[a2]??0,word=big?(b1<<8)|b2:(b2<<8)|b1;
+  return{word,S:[{t:'La unidad de control inicia la lectura activando la señal L/E = 1 en el bus de control.',bus:{c:'L/E = 1'},hl:['c']},
+  {t:`La CPU coloca en el bus de direcciones la dirección inicial: ${hx(ad,4)}H.`,bus:{c:'L/E = 1',d:hx(ad,4)+'H'},hl:['d']},
+  {t:w?`La memoria selecciona la posición y, pasado el tiempo de acceso, pone en el bus de datos el contenido de ${hx(ad,4)}H (${hx(b1,2)}H) y el de la dirección siguiente ${hx(a2,4)}H (${hx(b2,2)}H).`:`La memoria selecciona la posición y, pasado el tiempo de acceso, pone en el bus de datos el contenido de ${hx(ad,4)}H: ${hx(b1,2)}H.`,bus:{c:'L/E = 1',d:hx(ad,4)+'H',v:w?`${hx(b1,2)} ${hx(b2,2)}`:hx(b1,2)},hl:['v','m'+ad].concat(w?['m'+a2]:[])},
+  {t:w?`La CPU recibe los dos bytes y forma la palabra de 16 bits ${hx(word,4)}H${big?'':' (en little endian el primer byte es la parte baja)'}.`:`La CPU recibe el byte ${hx(b1,2)}H.`,bus:{c:'L/E = 1',d:hx(ad,4)+'H',v:w?`${hx(b1,2)} ${hx(b2,2)}`:hx(b1,2)},hl:['cpu'],cpu:w?hx(word,4)+'H':hx(b1,2)+'H'}]}}
+ const f=w?(big?[hi,lo]:[lo,hi]):[lo];
+ return{S:[{t:`La CPU coloca en el bus de direcciones la dirección inicial donde quiere guardar el dato: ${hx(ad,4)}H.`,bus:{d:hx(ad,4)+'H'},hl:['d']},
+  {t:`La CPU coloca en el bus de datos la ${w?'palabra':'byte'} que quiere escribir: ${hx(dv,w?4:2)}H.`,bus:{d:hx(ad,4)+'H',v:hx(dv,w?4:2)},hl:['v']},
+  {t:'La unidad de control activa la señal de escritura L/E = 0: la memoria tiene que guardar lo que está en el bus de datos.',bus:{c:'L/E = 0',d:hx(ad,4)+'H',v:hx(dv,w?4:2)},hl:['c']},
+  {t:w?`Pasado el tiempo de acceso, ${hx(f[0],2)}H queda en ${hx(ad,4)}H y ${hx(f[1],2)}H en ${hx(a2,4)}H, reemplazando lo que había.`:`Pasado el tiempo de acceso, ${hx(f[0],2)}H queda en ${hx(ad,4)}H, reemplazando lo que había.`,bus:{c:'L/E = 0',d:hx(ad,4)+'H',v:hx(dv,w?4:2)},hl:['m'+ad].concat(w?['m'+a2]:[]),write:[[ad,f[0]]].concat(w?[[a2,f[1]]]:[])}]}}
+function renderRW(){const R=ST.rw;if(!R.mem)R.mem=memInit();const okA=/^[0-9A-Fa-f]{1,4}$/.test(R.ad),okD=R.op=='rw'||/^[0-9A-Fa-f]{1,4}$/.test(R.dv);
+ let S=[],k=R.k;if(okA&&okD)S=rwSteps().S;const st=S[k]||{bus:{},hl:[]},mem={...R.mem};
+ if(st.write)st.write.forEach(([a,v])=>mem[a]=v);
+ const on=x=>st.hl.includes(x),ad=parseInt(R.ad,16);
+ let s=`<rect class="bx${on('cpu')?' on':''}" x="20" y="40" width="170" height="250" rx="12"/><text class="tl" x="34" y="66">CPU</text><text class="tl" x="34" y="100">Unidad de control</text><text class="tl" x="34" y="230">Registro</text><text class="tv${on('cpu')?' on':''}" x="34" y="258">${st.cpu||'—'}</text>`;
+ const busY={d:110,v:180,c:250},busN={d:'Bus de direcciones',v:'Bus de datos',c:'Bus de control'};
+ for(const b of ['d','v','c']){const y=busY[b],o=on(b)||(st.bus[b]&&b=='v'&&on('v'));s+=`<line class="bus${on(b)?' on':''}" x1="190" y1="${y}" x2="470" y2="${y}"/><text class="bl" x="205" y="${y-14}">${busN[b]}</text>${st.bus[b]?`<text class="bv" x="330" y="${y+26}" text-anchor="middle">${st.bus[b]}</text>`:''}`}
+ s+=`<rect class="bx" x="470" y="20" width="250" height="290" rx="12"/><text class="tl" x="484" y="42">Memoria principal</text>`;
+ for(let i=0;i<16;i++){const a=0x200+i,y=52+i*16,o=on('m'+a);s+=`<rect class="cel${o?' on':''}" x="484" y="${y}" width="222" height="15"/><text x="492" y="${y+12}" style="font:600 12px 'IBM Plex Mono',monospace;fill:#a9cdbb">${hx(a,4)}</text><text x="600" y="${y+12}" style="font:600 12px 'IBM Plex Mono',monospace;fill:${o?'#ffc93c':'#fff'}">${hx(mem[a],2)}</text>`}
+ const list=S.map((x,i)=>`<li class="${i==k?'now':i>k&&k>=0?'fut':''}"><p>${x.t}</p></li>`).join('');
+ $('#main').innerHTML=`<div class="grid"><div class="board"><h3>${R.op=='rw'?'Lectura':'Escritura'} en memoria</h3>
+ <div class="ctrl"><div class="seg" id="ro"><button data-o="rw" class="${R.op=='rw'?'on':''}">Leer</button><button data-o="wr" class="${R.op=='wr'?'on':''}">Escribir</button></div><div class="seg" id="rwz"><button data-w="1" class="${R.w?'on':''}">Palabra (16 bits)</button><button data-w="0" class="${R.w?'':'on'}">Byte</button></div></div>
+ <div class="ctrl"><label class="fld">Dirección (0200 a 020F)<input id="rad" value="${esc(R.ad)}" style="width:110px"></label>${R.op=='wr'?`<label class="fld">Dato (hexa)<input id="rdv" value="${esc(R.dv)}" style="width:110px"></label>`:''}${R.w?`<label class="fld">Orden de los bytes<select id="rend"><option value="guia"${R.end=='guia'?' selected':''}>Como el ejemplo de la guía</option><option value="le"${R.end=='le'?' selected':''}>Little endian (Intel)</option></select></label>`:''}</div>
+ <div class="wide"><svg viewBox="10 10 720 310" role="img" aria-label="CPU, buses y memoria" style="min-width:520px">${s}</svg></div>
+ <div class="ctrl"><button class="btn pri" id="rn"${k>=S.length-1||!S.length?' disabled':''}>${k<0?'Empezar':'Siguiente paso'}</button><button class="btn" id="rp"${k<0?' disabled':''}>Anterior</button><button class="btn" id="rr">Reiniciar</button>${R.op=='wr'?'<button class="btn" id="rk">Guardar en la memoria</button>':''}</div>
+ ${!okA||!okD?'<p class="warn">Escribí la dirección y el dato en hexadecimal.</p>':''}${k>=0&&S[k]?`<p style="color:#fff;font-size:17px">${S[k].t}</p>`:''}</div>
+ <div class="stack"><div class="card"><h3>Pasos</h3><ol class="st">${list}</ol></div>
+ <div class="card"><h3>Para tener en cuenta</h3><p>La memoria no sabe qué significan los bits: solo entrega o guarda el contenido de la dirección pedida. Si el dato ocupa más de un byte, se usan posiciones consecutivas.</p><p class="note">El ejemplo de la guía (lectura de 6115H desde 0207H y escritura de 25B3H) pone el primer byte como parte alta. Los procesadores Intel, en cambio, son little endian: el primer byte es la parte baja. Podés cambiarlo arriba.</p></div></div></div>`;
+ $('#ro').querySelectorAll('button').forEach(b=>b.onclick=()=>{R.op=b.dataset.o;R.k=-1;renderRW()});
+ $('#rwz').querySelectorAll('button').forEach(b=>b.onclick=()=>{R.w=+b.dataset.w;R.k=-1;renderRW()});
+ $('#rad').oninput=e=>{R.ad=e.target.value;R.k=-1;keep(renderRW,'#rad')};if($('#rdv'))$('#rdv').oninput=e=>{R.dv=e.target.value;R.k=-1;keep(renderRW,'#rdv')};
+ if($('#rend'))$('#rend').onchange=e=>{R.end=e.target.value;R.k=-1;renderRW()};
+ $('#rn').onclick=()=>{R.k++;renderRW()};$('#rp').onclick=()=>{R.k--;renderRW()};$('#rr').onclick=()=>{R.k=-1;R.mem=memInit();renderRW()};
+ if($('#rk'))$('#rk').onclick=()=>{const S2=rwSteps().S;S2[S2.length-1].write.forEach(([a,v])=>R.mem[a]=v);R.k=-1;R.op='rw';renderRW()}}
+
+/* ---------- Jerarquía y caché ---------- */
+const LV=[['Registros','Dentro de la CPU','Los más rápidos y los más chicos: guardan los datos de la instrucción en curso.'],['Caché L1','3 a 5 ciclos','Dentro de cada núcleo, separada en datos (L1d) e instrucciones (L1i), como Harvard. Del orden de cientos de KB.'],['Caché L2','8 a 20 ciclos','Más grande y algo más lenta; puede ser por núcleo o compartida. Entre 256 KB y 8 MB.'],['Caché L3','30 a 80 ciclos','La última (LLC), compartida por todos los núcleos. Entre 4 y 50 MB.'],['RAM (memoria principal)','unos 100 ciclos (≈ 50 ns)','DRAM: grande y más lenta. La CPU busca acá cuando falla toda la caché.'],['Memoria secundaria','mucho más lenta','SSD y discos: guardan en forma permanente. Si el dato está en la memoria virtual (swap), el sistema operativo lo trae a la RAM.']];
+function cacheSim(){const J=ST.jer,seq=J.seq.split(/[\s,;]+/).filter(Boolean).map(Number).filter(x=>Number.isInteger(x)&&x>=0);const N=J.lines,B=J.blk,lines=Array(N).fill(null),lru=[];const out=[];
+ seq.forEach((a,i)=>{const bl=Math.floor(a/B);let line,tag,hit;
+  if(J.map=='dir'){line=bl%N;tag=Math.floor(bl/N);hit=lines[line]&&lines[line].tag==tag;if(!hit)lines[line]={tag,bl}}
+  else{const f=lines.findIndex(l=>l&&l.bl==bl);hit=f>=0;line=hit?f:lines.findIndex(l=>!l);if(!hit&&line<0){line=lru.shift()}if(!hit)lines[line]={tag:bl,bl};const p=lru.indexOf(line);if(p>=0)lru.splice(p,1);lru.push(line);tag=bl}
+  out.push({a,bl,line,tag,hit,snap:lines.map(l=>l&&{...l})})});return{seq,out,N,B}}
+function renderJer(){const J=ST.jer,lv=LV[J.lv];
+ let s='';const n=LV.length;LV.forEach((L,i)=>{const y=20+i*52,w=120+i*90,x=340-w/2,col=['#ffc93c','#f0b429','#d9a514','#8fd3b4','#5fb391','#3b8f70'][i];s+=`<g class="lv${i==J.lv?' on':''}" data-lv="${i}" tabindex="0" role="button"><path d="M${x} ${y+46}L${x+w} ${y+46}L${x+w-45} ${y}L${x+45} ${y}Z" fill="${col}"/><text x="340" y="${y+29}">${L[0]}</text></g>`});
+ s+=`<text x="40" y="40" class="tl">más rápida</text><text x="40" y="58" class="tl">más cara por bit</text><text x="40" y="350" class="tl">más capacidad · más barata por bit</text>`;
+ const R=cacheSim(),k=Math.min(J.k<0?R.out.length-1:J.k,R.out.length-1),cur=R.out[k],h=R.out.slice(0,k+1).filter(x=>x.hit).length,tot=k+1,hr=tot?h/tot:0;
+ const table=cur?cur.snap.map((l,i)=>`<tr class="${i==cur.line?(cur.hit?'hit':'miss'):''}"><td>${i}</td><td>${l?(J.map=='dir'?l.tag:'—'):'vacía'}</td><td>${l?`bloque ${l.bl} (direcciones ${l.bl*R.B} a ${l.bl*R.B+R.B-1})`:''}</td></tr>`).join(''):'';
+ const tm=4*hr+(1-hr)*(4+100);
+ $('#main').innerHTML=`<div class="grid"><div class="stack"><div class="board"><h3>Jerarquía de memorias</h3><p>Tocá un nivel. Hay un compromiso entre velocidad, capacidad y costo: por eso se combinan varias tecnologías.</p>
+ <div class="wide"><svg viewBox="20 10 640 350" role="img" aria-label="Pirámide de la jerarquía" style="min-width:420px">${s}</svg></div>
+ <div class="card"><b>${lv[0]}</b> · <span class="g">${lv[1]}</span><p style="margin-top:4px">${lv[2]}</p></div></div>
+ <div class="card"><h3>Cómo busca la CPU un dato</h3><p>Primero en L1: si está, es un <b>acierto (hit)</b> y se obtiene rápido; si no, es un <b>fallo (miss)</b> y se busca en L2, después en L3 y después en la RAM. Si tampoco está en la RAM, el sistema operativo lo trae desde la memoria secundaria.</p><p class="note">Funciona gracias al <b>principio de localidad</b>: lo que se usó recién probablemente se vuelva a usar pronto (localidad temporal), y lo que está cerca de lo que se usó también (localidad espacial).</p></div></div>
+ <div class="stack"><div class="board"><h3>Simulador de caché</h3><p>Escribí una secuencia de direcciones y mirá cuáles son aciertos y cuáles fallos.</p>
+ <div class="ctrl"><label class="fld">Líneas de la caché<select id="jl">${[2,4,8,16].map(x=>`<option${x==J.lines?' selected':''}>${x}</option>`).join('')}</select></label><label class="fld">Bytes por bloque<select id="jb">${[1,2,4,8].map(x=>`<option${x==J.blk?' selected':''}>${x}</option>`).join('')}</select></label><label class="fld">Correspondencia<select id="jm"><option value="dir"${J.map=='dir'?' selected':''}>Directa</option><option value="aso"${J.map=='aso'?' selected':''}>Asociativa (LRU)</option></select></label></div>
+ <label class="fld">Direcciones que pide la CPU<input id="js" value="${esc(J.seq)}"></label>
+ <div class="chips">${[['Recorrer un vector dos veces','0, 4, 8, 12, 16, 20, 0, 4, 8, 12, 16, 20'],['Leer bytes seguidos','0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11'],['Bucle sobre pocos datos','5, 6, 5, 6, 5, 6, 5, 6'],['Saltos lejanos','0, 64, 128, 0, 64, 128'],['Choque en directa','0, 32, 0, 32, 0, 32']].map(([t,v])=>`<button class="chip${v==J.seq?' on':''}" data-s="${v}">${t}</button>`).join('')}</div>
+ <div class="seq">${R.out.map((x,i)=>`<span class="${i<=k?(x.hit?'h':'m'):''}${i==k?' cur':''}">${x.a}</span>`).join('')}</div>
+ <div class="ctrl"><button class="btn pri" id="jn"${k>=R.out.length-1?' disabled':''}>Siguiente acceso</button><button class="btn" id="j0">Desde el principio</button><button class="btn" id="ja">Ver todo</button></div>
+ ${cur?`<p style="color:#fff;font-size:17px">Dirección ${cur.a} → bloque ${cur.bl} (${cur.a} ÷ ${R.B}) → ${J.map=='dir'?`línea ${cur.line} (${cur.bl} mód ${R.N}), etiqueta ${cur.tag}`:`línea ${cur.line}`}: <b style="color:${cur.hit?'#7be0a8':'#ffb4a6'}">${cur.hit?'ACIERTO':'FALLO'}</b>${cur.hit?'':', se trae el bloque desde la RAM'}.</p>`:''}
+ <div class="card"><div class="scroll"><table class="ctab"><thead><tr><th>Línea</th><th>${J.map=='dir'?'Etiqueta':''}</th><th>Contenido</th></tr></thead><tbody>${table}</tbody></table></div>
+ <p style="margin-top:8px"><b>${h} aciertos de ${tot}</b> (${(hr*100).toFixed(0)}%). Con L1 de 4 ciclos y RAM de 100, el tiempo medio de acceso es ${tm.toFixed(1)} ciclos.</p><p class="note">${J.map=='dir'?'En correspondencia directa cada bloque solo puede ir a una línea (bloque mód cantidad de líneas): dos bloques que caen en la misma línea se pisan. ':'En la asociativa un bloque puede ir a cualquier línea; cuando está llena se reemplaza la usada hace más tiempo (LRU). '}Tiempo medio = aciertos × 4 + fallos × (4 + 100), dividido la cantidad de accesos.</p></div></div></div></div>`;
+ $('#main').querySelectorAll('[data-lv]').forEach(g=>{g.onclick=()=>{J.lv=+g.dataset.lv;renderJer()};g.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();J.lv=+g.dataset.lv;renderJer()}}});
+ $('#jl').onchange=e=>{J.lines=+e.target.value;J.k=-1;renderJer()};$('#jb').onchange=e=>{J.blk=+e.target.value;J.k=-1;renderJer()};$('#jm').onchange=e=>{J.map=e.target.value;J.k=-1;renderJer()};
+ $('#js').oninput=e=>{J.seq=e.target.value;J.k=-1;keep(renderJer,'#js')};
+ $('#main').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{J.seq=b.dataset.s;J.k=0;renderJer()});
+ $('#jn').onclick=()=>{J.k=(J.k<0?0:J.k)+1;renderJer()};$('#j0').onclick=()=>{J.k=0;renderJer()};$('#ja').onclick=()=>{J.k=-1;renderJer()}}
+
+/* ---------- Tipos de memoria ---------- */
+function renderTipos(){$('#main').innerHTML=`<div class="g2"><div class="stack"><div class="card"><h3>Características</h3><div class="scroll"><table class="txt"><tbody>
+ <tr><td><b>Volátil</b></td><td>Pierde la información al cortarse la alimentación.</td><td>RAM</td></tr>
+ <tr><td><b>No volátil</b></td><td>La conserva sin alimentación.</td><td>ROM, SSD, disco rígido</td></tr>
+ <tr><td><b>Lectura y escritura</b></td><td>Se puede leer y actualizar.</td><td>RAM</td></tr>
+ <tr><td><b>Solo lectura</b></td><td>Solo se puede leer.</td><td>ROM BIOS, CD-R</td></tr>
+ <tr><td><b>Principalmente de solo lectura</b></td><td>Pensada para guardar en forma permanente, pero se puede actualizar.</td><td>SSD, Flash BIOS</td></tr>
+ <tr><td><b>Acceso aleatorio</b></td><td>Cada posición tiene su dirección y el tiempo de acceso no depende de cuál sea.</td><td>RAM</td></tr>
+ <tr><td><b>Acceso directo</b></td><td>Se llega directo al inicio de un bloque y dentro de él se recorre en orden.</td><td>Disco rígido</td></tr>
+ <tr><td><b>Acceso secuencial</b></td><td>Hay que recorrer todo en orden hasta llegar.</td><td>Cinta magnética</td></tr>
+ <tr><td><b>Acceso asociativo</b></td><td>Se busca por contenido, comparando todas las posiciones a la vez.</td><td>Caché (CAM)</td></tr></tbody></table></div></div>
+ <div class="card"><h3>Tecnologías de construcción</h3><p><b>Semiconductores:</b> chips de silicio con transistores y capacitores (SRAM, DRAM, Flash). <b>Magnéticas:</b> patrones de magnetización (discos, cintas). <b>Ópticas:</b> mesetas y valles leídos con láser (CD, DVD, Blu-ray).</p></div></div>
+ <div class="stack"><div class="card"><h3>SRAM contra DRAM</h3><div class="scroll"><table class="txt"><thead><tr><th></th><th>SRAM (estática)</th><th>DRAM (dinámica)</th></tr></thead><tbody>
+ <tr><td><b>Cada bit</b></td><td>Un flip-flop: 6 transistores MOSFET</td><td>Un transistor y un capacitor</td></tr>
+ <tr><td><b>Refresco</b></td><td>No necesita</td><td>Sí: el capacitor se descarga y hay que reponer la carga</td></tr>
+ <tr><td><b>Velocidad</b></td><td>Más rápida</td><td>Más lenta</td></tr>
+ <tr><td><b>Densidad y costo</b></td><td>Menos densa y más cara</td><td>Mucho más densa y barata</td></tr>
+ <tr><td><b>Uso</b></td><td>Memoria caché</td><td>Memoria principal (módulos DDR)</td></tr></tbody></table></div><p class="note">En la DRAM la dirección se envía en dos mitades (fila y columna), indicadas con las señales RAS y CAS. Las SDRAM son síncronas con el reloj del sistema y las DDR transfieren dos veces por ciclo.</p></div>
+ <div class="card"><h3>La familia ROM</h3><div class="scroll"><table class="txt"><tbody>
+ <tr><td><b>MASK ROM</b></td><td>Se fabrica con los datos grabados: no se puede modificar.</td></tr>
+ <tr><td><b>PROM</b></td><td>Se programa una sola vez (se queman fusibles).</td></tr>
+ <tr><td><b>EPROM</b></td><td>Se borra con luz ultravioleta y se vuelve a programar.</td></tr>
+ <tr><td><b>EEPROM</b></td><td>Se borra eléctricamente, en el propio circuito, celda por celda.</td></tr>
+ <tr><td><b>FLASH</b></td><td>Se borra y reprograma eléctricamente varias posiciones a la vez: más rápida que la EEPROM. Es la base de los SSD.</td></tr></tbody></table></div></div></div></div>`}
+
+function render(){$('#tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k==ST.tab}">${n}</button>`).join('');({cap:renderCap,rw:renderRW,jer:renderJer,tipos:renderTipos})[ST.tab]()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ST.tab=b.dataset.tab;history.replaceState(null,'','#'+ST.tab);render()}});
+const h0=location.hash.slice(1);if(TABS.some(([k])=>k==h0))ST.tab=h0;
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(([k])=>k==h)&&h!=ST.tab){ST.tab=h;render()}});
+render();
+}
+</script>
+</body>
+</html>

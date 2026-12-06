@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Periféricos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: didáctico, resolviendo cuentas como en el práctico
+   IDEA: el plato del disco visto desde arriba, con el cabezal que busca la pista y el sector que gira hasta llegar
+   PICTURE: el disco girando, la memoria de video como una grilla de píxeles
+   COLOUR and TYPE: verde PCB de la serie, dorado para el sector buscado; Plex Sans Condensed, Plex Sans, Plex Mono
+   LAYOUT: pestañas por tema; placa con el dibujo y los datos + ficha con el cálculo */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ea,#0d1411);--ink:light-dark(#13201a,#e4ede7);--mute:light-dark(#56655d,#9db0a5);--card:light-dark(#fff,#16211c);--line:light-dark(#d9ddd3,#26352e);--pcb:#0b3b2c;--trace:#2c7a5e;--silk:#e8f1ea;--hi:#ffc93c;--led:#ff3b30;--hot:light-dark(#fff1c4,#3a3110);--acc:light-dark(#0b3b2c,#8fd3b4);--gold:light-dark(#8a5a00,#ffc93c);--bad:light-dark(#b3261e,#ff8a7a);--ok:light-dark(#1a7f4b,#7be0a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:auto}
+header{background:var(--pcb);color:var(--silk);background-image:radial-gradient(#ffffff14 1px,transparent 1.6px);background-size:18px 18px}
+h1{font:700 clamp(30px,5vw,46px)/1.05 'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;text-wrap:balance}
+header>.wrap>p{margin:0;max-width:66ch;color:#cfe3d7;font-size:17px}
+h2,h3{font-family:'IBM Plex Sans Condensed',sans-serif;margin:0 0 8px;line-height:1.15;text-wrap:balance}
+h2{font-size:clamp(22px,3vw,28px)}h3{font-size:20px}
+.tabs{display:flex;gap:8px;margin-top:20px;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:none;font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid #5f9c84;background:transparent;color:var(--silk);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--hi);border-color:var(--hi);color:#2b1f00}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:940px){.grid,.g2{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--pcb);color:var(--silk);border-radius:18px;padding:18px clamp(12px,2.5vw,24px);background-image:radial-gradient(#ffffff10 1px,transparent 1.6px);background-size:16px 16px}
+.board h3{color:#fff}.board p{color:#cfe3d7;margin:0 0 6px}
+.board svg{display:block;width:100%;height:auto;margin:6px auto 0}
+.wide{overflow-x:auto;margin:8px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px clamp(14px,2.5vw,22px)}
+.stack>*+*{margin-top:16px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:10px 0}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500;color:var(--mute)}
+.board .fld{color:#a9cdbb}
+.fld input,.fld select,.fld textarea{font:500 16px 'IBM Plex Mono',monospace;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.board .fld input,.board .fld select,.board .fld textarea{border-color:#2f6b55;background:#072a1f;color:#fff}
+.fld textarea{resize:vertical;line-height:1.5}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:6px 14px;border:0;background:transparent;color:inherit;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--line)}.seg button.on{background:var(--acc);color:var(--bg)}
+.board .seg{border-color:#5f9c84}.board .seg button+button{border-left-color:#5f9c84}.board .seg button.on{background:var(--silk);color:var(--pcb)}
+.btn{font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.board .btn{background:transparent;border-color:#9cc9b4;color:var(--silk)}.board .btn.pri{background:var(--hi);border-color:var(--hi);color:#2b1f00}
+.btn:disabled{opacity:.4;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{font:500 14px 'IBM Plex Mono',monospace;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.board .chip{border-color:#2f6b55;color:#cfe3d7}
+.chip.on{background:var(--hot);border-color:#d9a514}
+.board .chip.on{background:var(--hi);color:#2b1f00}
+.mono{font-family:'IBM Plex Mono',monospace}
+.big{font:600 clamp(20px,3vw,28px)/1.35 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.board .note{color:#a9cdbb}
+.warn{color:var(--bad);font-weight:600}.board .warn{color:#ffb4a6}
+.okc{color:var(--ok);font-weight:600}
+.g{color:var(--gold);font-weight:600}
+sub{font-size:.7em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font:500 15px 'IBM Plex Mono',monospace}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:14px;color:var(--mute)}
+tbody tr.cur{background:var(--hot);font-weight:600}
+td.w{white-space:normal;font-family:'IBM Plex Sans',sans-serif}
+.txt td{white-space:normal;font-family:'IBM Plex Sans',sans-serif;vertical-align:top}
+ol.st{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.st>li{counter-increment:s;position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px 54px}
+.st>li::before{content:counter(s);position:absolute;left:12px;top:12px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 14px 'IBM Plex Mono',monospace;background:var(--line)}
+.st>li.now{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.st>li.now::before{background:var(--acc);color:var(--bg)}
+.st>li.fut{opacity:.45}
+.st b.t{display:block;font:700 17px 'IBM Plex Sans Condensed',sans-serif;margin-bottom:2px}
+.st p{margin:4px 0 0}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kv span{display:block;font-size:13px;color:var(--mute)}.kv b{font:600 19px 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.board .kv div{background:#072a1f;border-color:#2f6b55}.board .kv span{color:#a9cdbb}.board .kv b{color:#fff}
+.kv div.ch{border-color:var(--hi);box-shadow:0 0 0 2px var(--hi)}
+details.more{margin-top:10px}details.more summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.board .card{color:var(--ink)}.board .card p{color:var(--ink)}.board .card .note{color:var(--mute)}.board .card h3{color:var(--ink)}
+@media(min-width:941px){.sticky{position:sticky;top:12px}}
+
+.trk{fill:none;stroke:#2c7a5e;stroke-width:1.2}.trk.on{stroke:var(--hi);stroke-width:3}
+.sec{fill:var(--hi)}.arm{stroke:#cfe3d7;stroke-width:6;stroke-linecap:round}
+.fc{border:1.5px solid var(--line);border-radius:14px;padding:18px;min-height:150px;display:flex;flex-direction:column;justify-content:center;gap:8px;background:var(--card)}
+.fc p{color:var(--ink)!important}.fc .btn{background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}.fc .btn:disabled{opacity:1;cursor:default}.opts{display:flex;flex-wrap:wrap;gap:8px}.fc .btn.ok{background:#1a7f4b;color:#fff;border-color:#1a7f4b}.fc .btn.no{background:#c2410c;color:#fff;border-color:#c2410c}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<a href="index.html" style="display:inline-flex;align-items:center;min-height:44px;color:#cfe3d7;font-weight:600;text-decoration:none;margin:-6px 0 6px">← Volver al inicio</a>
+<h1>Periféricos</h1>
+<p>Tiempo de acceso y capacidad de un disco, memoria de video de un monitor, velocidad de impresoras y un repaso para clasificar dispositivos.</p>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+</div></header>
+<main class="band"><div class="wrap" id="main"></div></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(v,d=2)=>v.toLocaleString('es-AR',{maximumFractionDigits:d});
+const TABS=[['disco','Disco: tiempo de acceso'],['cap','Disco: capacidad'],['mon','Monitores'],['imp','Impresoras'],['rep','Repaso']];
+const ST={tab:'disco',d:{rpm:7200,seek:9,kb:4,mbs:150,anim:null},c:{sup:4,pis:1024,sec:63,by:512,cil:500,cab:2},m:{res:'1024*768',bits:24,hz:60},i:{u:'ppm',v:20,pg:30,car:2000,lin:60},r:{i:0,ans:null,ok:0,tot:0,order:null}};
+function keep(fn,sel){const el=$(sel),p=el&&el.selectionStart!=null?el.selectionStart:null;fn();const n=$(sel);if(n){n.focus();try{if(p!=null)n.setSelectionRange(p,p)}catch(_){}}}
+const numIn=(id,obj,k,fn)=>{const e=$(id);if(e)e.oninput=ev=>{const v=+ev.target.value;if(v>0){obj[k]=v;keep(fn,id)}}};
+
+/* ---------- Disco: tiempo de acceso ---------- */
+function renderDisco(){const D=ST.d,rot=60000/D.rpm,lat=rot/2,tr=D.kb/1024/D.mbs*1000,ta=D.seek+lat+tr;
+ let s='';for(let r=40;r<=150;r+=10)s+=`<circle class="trk${r==110?' on':''}" cx="170" cy="170" r="${r}"/>`;
+ s+=`<g id="plato"><path class="sec" d="${arc(170,170,104,116,-20,10)}"/></g><circle cx="170" cy="170" r="22" fill="#0b3b2c" stroke="#5f9c84"/><line class="arm" id="arm" x1="330" y1="320" x2="${D.anim?170+110*Math.cos(-0.6):300}" y2="${D.anim?170+110*Math.sin(-0.6):150}"/><circle cx="330" cy="320" r="10" fill="#cfe3d7"/>`;
+ $('#main').innerHTML=`<div class="grid"><div class="board"><h3>Tiempo de acceso a un sector</h3>
+ <div class="g2"><div><div class="wide"><svg viewBox="0 0 360 340" style="min-width:260px;max-width:360px" role="img" aria-label="Plato del disco y cabezal">${s}</svg></div>
+ <div class="ctrl"><button class="btn pri" id="dg">Animar el acceso</button></div><p class="note" id="dst" style="min-height:2.6em">El cabezal está lejos y el sector dorado no está debajo.</p></div>
+ <div class="stack"><label class="fld">Velocidad de rotación (rpm)<select id="drpm">${[4200,5400,7200,10000,15000].map(x=>`<option${x==D.rpm?' selected':''}>${x}</option>`).join('')}</select></label>
+ <label class="fld">Tiempo de búsqueda promedio (ms)<input id="dseek" type="number" step="0.5" value="${D.seek}"></label>
+ <label class="fld">Tamaño a leer (KB)<input id="dkb" type="number" value="${D.kb}"></label>
+ <label class="fld">Velocidad de transferencia (MB/s)<input id="dmbs" type="number" value="${D.mbs}"></label></div></div>
+ <p class="big" style="color:#fff">Tiempo de acceso ≈ ${f(ta,3)} ms</p></div>
+ <div class="stack"><div class="card"><h3>Cálculo</h3><ol class="st">
+ <li><b class="t">Tiempo de búsqueda (seek)</b><p>Lo que tarda el brazo en llevar el cabezal hasta la pista: <span class="g">${f(D.seek)} ms</span> (dato del fabricante, entre 3 y 14 ms).</p></li>
+ <li><b class="t">Latencia rotacional</b><p class="mono">1 vuelta = 60.000 ms ÷ ${D.rpm} rpm = ${f(rot,3)} ms</p><p>En promedio hay que esperar media vuelta hasta que el sector pase por debajo: <span class="g">${f(rot,3)} ÷ 2 = ${f(lat,3)} ms</span>.</p></li>
+ <li><b class="t">Tiempo de transferencia</b><p class="mono">${D.kb} KB ÷ ${D.mbs} MB/s = ${f(tr,4)} ms</p></li>
+ <li><b class="t">Total</b><p class="mono">${f(D.seek)} + ${f(lat,3)} + ${f(tr,4)} = ${f(ta,3)} ms</p></li></ol>
+ <p class="note">Tiempo de acceso = búsqueda + latencia rotacional + transferencia. A 15.000 rpm la latencia promedio es 2 ms. En un SSD no hay partes móviles: el acceso ronda los 0,1 ms.</p></div></div></div>`;
+ $('#drpm').onchange=e=>{D.rpm=+e.target.value;renderDisco()};numIn('#dseek',D,'seek',renderDisco);numIn('#dkb',D,'kb',renderDisco);numIn('#dmbs',D,'mbs',renderDisco);
+ $('#dg').onclick=animDisk}
+function arc(cx,cy,r1,r2,a1,a2){const p=(r,a)=>[cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)];const[a,b]=[p(r2,a1),p(r2,a2)],[c,d]=[p(r1,a2),p(r1,a1)];return`M${a}A${r2} ${r2} 0 0 1 ${b}L${c}A${r1} ${r1} 0 0 0 ${d}Z`}
+function animDisk(){const arm=$('#arm'),pl=$('#plato'),st=$('#dst'),btn=$('#dg');btn.disabled=true;
+ const red=matchMedia('(prefers-reduced-motion: reduce)').matches;const T0=performance.now(),seekT=red?1:900,need=200;let rot=0,last=T0;
+ const target=-34;// ángulo del cabezal en la pista
+ const step=now=>{const dt=now-last;last=now;rot+=dt*0.18;pl.setAttribute('transform',`rotate(${rot%360} 170 170)`);
+  const t=Math.min(1,(now-T0)/seekT),ang=(-0.6)*1,ex=300+(170+110*Math.cos(target*Math.PI/180)-300)*t,ey=150+(170+110*Math.sin(target*Math.PI/180)-150)*t;arm.setAttribute('x2',ex);arm.setAttribute('y2',ey);
+  if(t<1){st.textContent='1) Búsqueda: el brazo mueve el cabezal hasta la pista dorada.';requestAnimationFrame(step);return}
+  const secAng=((rot-5)%360+360)%360,diff=((target-secAng)%360+360)%360;
+  if(diff>12&&now-T0<seekT+4000){st.textContent='2) Latencia rotacional: el cabezal ya está en la pista y espera que el sector gire hasta pasar por debajo.';requestAnimationFrame(step);return}
+  st.textContent='3) Transferencia: el sector pasa por debajo del cabezal y se leen los datos. Listo.';btn.disabled=false};
+ requestAnimationFrame(step)}
+
+/* ---------- Disco: capacidad ---------- */
+function renderCap(){const C=ST.c,bytes=C.sup*C.pis*C.sec*C.by;
+ const u=b=>b>=2**30?`${f(b/2**30)} GiB`:b>=2**20?`${f(b/2**20)} MiB`:`${f(b/1024)} KiB`;
+ $('#main').innerHTML=`<div class="grid"><div class="board"><h3>Capacidad de un disco</h3><p>Capacidad = superficies × pistas por superficie × sectores por pista × bytes por sector.</p>
+ <div class="ctrl"><label class="fld">Superficies (caras)<input id="cs" type="number" value="${C.sup}" style="width:110px"></label><label class="fld">Pistas por superficie<input id="cp" type="number" value="${C.pis}" style="width:110px"></label><label class="fld">Sectores por pista<input id="cse" type="number" value="${C.sec}" style="width:110px"></label><label class="fld">Bytes por sector<input id="cb" type="number" value="${C.by}" style="width:110px"></label></div>
+ <p class="big" style="color:#fff">${C.sup} × ${C.pis} × ${C.sec} × ${C.by} = ${bytes.toLocaleString('es-AR')} bytes</p><p style="color:#fff">= ${u(bytes)} = ${f(bytes/1e9,3)} GB (decimal)</p>
+ <p class="note">Un cilindro es el conjunto de pistas que están a la misma distancia del centro en todas las superficies: el cabezal las lee sin moverse. Cantidad de cilindros = pistas por superficie (${C.pis}).</p></div>
+ <div class="stack"><div class="card"><h3>Dirección física de un sector</h3><p>Para acceder a un dato se indica <b>unidad, superficie (cabeza), pista (cilindro) y sector</b>. Hoy los discos usan direcciones lógicas (LBA): un número de bloque que la controladora traduce.</p>
+ <div class="ctrl"><label class="fld">Cilindro<input id="lc" type="number" min="0" value="${C.cil}" style="width:100px"></label><label class="fld">Cabeza<input id="lh" type="number" min="0" value="${C.cab}" style="width:90px"></label></div>
+ ${(()=>{const s0=1;const lba=(C.cil*C.sup+C.cab)*C.sec+(s0-1);return`<p class="mono">LBA = (cilindro × cabezas + cabeza) × sectores + (sector − 1)</p><p class="mono">= (${C.cil} × ${C.sup} + ${C.cab}) × ${C.sec} + 0 = <span class="g">${lba.toLocaleString('es-AR')}</span></p><p class="note">Para el sector 1 de ese cilindro y esa cabeza.</p>`})()}</div>
+ <div class="card"><h3>Organización</h3><ul style="margin:0;padding-left:20px"><li><b>Superficie:</b> cada cara de un plato, con su propio cabezal.</li><li><b>Pista:</b> cada anillo concéntrico.</li><li><b>Sector:</b> cada porción de una pista; es lo mínimo que se lee o escribe (512 bytes o 4 KB).</li><li><b>Cluster:</b> grupo de sectores que el sistema de archivos maneja como unidad.</li></ul></div></div></div>`;
+ numIn('#cs',C,'sup',renderCap);numIn('#cp',C,'pis',renderCap);numIn('#cse',C,'sec',renderCap);numIn('#cb',C,'by',renderCap);
+ for(const[id,k]of[['#lc','cil'],['#lh','cab']])$(id).oninput=e=>{const v=+e.target.value;if(v>=0){C[k]=v;keep(renderCap,id)}}}
+
+/* ---------- Monitores ---------- */
+const RES=[['CGA','640*200'],['VGA','640*480'],['HGC','720*350'],['SVGA / XGA','1024*768'],['SXGA','1280*1024'],['UXGA','1600*1200'],['Full HD','1920*1080'],['WUXGA','1920*1200'],['QXGA','2048*1536'],['4K UHD','3840*2160']];
+function renderMon(){const M=ST.m,[w,h]=M.res.split('*').map(Number),px=w*h,by=px*M.bits/8,col=2**M.bits;
+ const u=b=>b>=2**20?`${f(b/2**20)} MiB`:`${f(b/1024)} KiB`;
+ $('#main').innerHTML=`<div class="grid"><div class="board"><h3>Memoria de video</h3><p>La imagen se guarda en la memoria de video como una matriz de píxeles, y cada píxel ocupa tantos bits como la profundidad de color.</p>
+ <div class="ctrl"><label class="fld">Resolución<select id="mr">${RES.map(([n,r])=>`<option value="${r}"${r==M.res?' selected':''}>${n} · ${r.replace('*',' × ')}</option>`).join('')}</select></label><label class="fld">Bits por píxel<select id="mb">${[1,2,4,8,16,24,32].map(b=>`<option${b==M.bits?' selected':''}>${b}</option>`).join('')}</select></label><label class="fld">Frecuencia de refresco (Hz)<select id="mh">${[50,60,75,120,144].map(b=>`<option${b==M.hz?' selected':''}>${b}</option>`).join('')}</select></label></div>
+ <p class="big" style="color:#fff">${u(by)}</p>
+ <div class="wide"><svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:420px;border:2px solid #5f9c84;border-radius:6px;background:#072a1f" role="img" aria-label="Proporción de la pantalla"><defs><pattern id="pp" width="${w/32}" height="${w/32}" patternUnits="userSpaceOnUse"><path d="M${w/32} 0L0 0 0 ${w/32}" fill="none" stroke="#2c7a5e" stroke-width="${w/400}"/></pattern></defs><rect width="${w}" height="${h}" fill="url(#pp)"/></svg></div></div>
+ <div class="stack"><div class="card"><h3>Cálculo</h3><ol class="st">
+ <li><b class="t">Cantidad de píxeles</b><p class="mono">${w} × ${h} = ${px.toLocaleString('es-AR')} píxeles</p></li>
+ <li><b class="t">Bits</b><p class="mono">${px.toLocaleString('es-AR')} × ${M.bits} bits = ${(px*M.bits).toLocaleString('es-AR')} bits</p><p>Con ${M.bits} bits por píxel hay 2<sup>${M.bits}</sup> = ${col.toLocaleString('es-AR')} colores posibles.</p></li>
+ <li><b class="t">Bytes</b><p class="mono">${(px*M.bits).toLocaleString('es-AR')} ÷ 8 = ${by.toLocaleString('es-AR')} bytes = <span class="g">${u(by)}</span></p></li>
+ <li><b class="t">Datos por segundo</b><p class="mono">${by.toLocaleString('es-AR')} B × ${M.hz} Hz = ${f(by*M.hz/2**20)} MiB/s</p><p class="note">La pantalla se redibuja ${M.hz} veces por segundo.</p></li></ol></div>
+ <div class="card"><h3>Conceptos</h3><p><b>Resolución:</b> cantidad de píxeles horizontales × verticales. <b>Tamaño:</b> la diagonal en pulgadas. <b>Dot pitch:</b> distancia entre dos puntos del mismo color; cuanto menor, más nítida la imagen. <b>Tecnologías:</b> CRT (tubo), LCD con retroiluminación LED, OLED (cada píxel emite su luz).</p></div></div></div>`;
+ $('#mr').onchange=e=>{M.res=e.target.value;renderMon()};$('#mb').onchange=e=>{M.bits=+e.target.value;renderMon()};$('#mh').onchange=e=>{M.hz=+e.target.value;renderMon()}}
+
+/* ---------- Impresoras ---------- */
+function renderImp(){const I=ST.i,cpl=80,lpp=I.lin,cpp=I.car;let ppm;
+ if(I.u=='cps')ppm=I.v*60/cpp;else if(I.u=='lpm')ppm=I.v/lpp;else ppm=I.v;
+ const cps=ppm*cpp/60,lpm=ppm*lpp,t=I.pg/ppm;
+ $('#main').innerHTML=`<div class="grid"><div class="board"><h3>Velocidad de impresión</h3><p>Cada tecnología mide su velocidad en una unidad distinta. Convertí entre ellas y calculá cuánto tarda un trabajo.</p>
+ <div class="ctrl"><label class="fld">Velocidad<span style="display:flex;gap:6px"><input id="iv" type="number" value="${I.v}" style="width:100px"><select id="iu">${[['cps','cps (caracteres por segundo)'],['lpm','lpm (líneas por minuto)'],['ppm','ppm (páginas por minuto)']].map(([k,n])=>`<option value="${k}"${k==I.u?' selected':''}>${n}</option>`).join('')}</select></span></label></div>
+ <div class="ctrl"><label class="fld">Caracteres por página<input id="ic" type="number" value="${I.car}" style="width:110px"></label><label class="fld">Líneas por página<input id="il" type="number" value="${I.lin}" style="width:100px"></label><label class="fld">Páginas a imprimir<input id="ip" type="number" value="${I.pg}" style="width:100px"></label></div>
+ <div class="kv" style="color:#fff"><div><span>cps</span><b>${f(cps,1)}</b></div><div><span>lpm</span><b>${f(lpm,1)}</b></div><div><span>ppm</span><b>${f(ppm,2)}</b></div></div>
+ <p class="big" style="color:#fff">${I.pg} páginas en ${t>=1?f(t,2)+' min':f(t*60,1)+' s'}</p></div>
+ <div class="card"><h3>Tipos de impresoras</h3><div class="scroll"><table class="txt"><thead><tr><th>Tipo</th><th>Cómo imprime</th><th>Se mide en</th></tr></thead><tbody>
+ <tr><td><b>Matriz de puntos</b> (impacto)</td><td>Agujas que golpean una cinta entintada. Sirve para papel continuo y copias con carbónico.</td><td>cps</td></tr>
+ <tr><td><b>De línea</b> (impacto)</td><td>Imprime una línea entera a la vez; para grandes volúmenes.</td><td>lpm</td></tr>
+ <tr><td><b>Chorro de tinta</b></td><td>Gotas de tinta lanzadas sobre el papel (térmica o piezoeléctrica).</td><td>ppm</td></tr>
+ <tr><td><b>Láser</b></td><td>Un láser carga un tambor, el tóner se adhiere y se fija con calor.</td><td>ppm</td></tr>
+ <tr><td><b>Térmica</b></td><td>Calor sobre papel termosensible (tickets).</td><td>mm/s</td></tr></tbody></table></div>
+ <p class="note"><b>Resolución:</b> puntos por pulgada (ppp o dpi). Para convertir se supone una página de ${cpp} caracteres en ${lpp} líneas: cps = ppm × caracteres por página ÷ 60; lpm = ppm × líneas por página.</p></div></div>`;
+ $('#iu').onchange=e=>{const nu=e.target.value;I.v=+(nu=='cps'?cps:nu=='lpm'?lpm:ppm).toFixed(2);I.u=nu;renderImp()};
+ numIn('#iv',I,'v',renderImp);numIn('#ic',I,'car',renderImp);numIn('#il',I,'lin',renderImp);numIn('#ip',I,'pg',renderImp)}
+
+/* ---------- Repaso ---------- */
+const QZ=[['Teclado','Entrada'],['Mouse','Entrada'],['Escáner','Entrada'],['Micrófono','Entrada'],['Lector de código de barras','Entrada'],['Monitor','Salida'],['Impresora','Salida'],['Parlantes','Salida'],['Proyector','Salida'],['Pantalla táctil','Entrada/Salida'],['Placa de red','Entrada/Salida'],['Módem','Entrada/Salida'],['Multifunción (impresora con escáner)','Entrada/Salida'],['Disco rígido','Almacenamiento'],['SSD','Almacenamiento'],['Pendrive','Almacenamiento'],['DVD','Almacenamiento'],
+ ['Se mide en cps','Matriz de puntos','q2'],['Se mide en ppm y usa tóner','Láser','q2'],['Se mide en lpm','De línea','q2'],['Lanza gotas de tinta','Chorro de tinta','q2']];
+const OPT={Entrada:1,Salida:1,'Entrada/Salida':1,Almacenamiento:1};const OPT2=['Matriz de puntos','De línea','Chorro de tinta','Láser'];
+function renderRep(){const R=ST.r;if(!R.order){R.order=[...QZ.keys()].sort(()=>Math.random()-.5);R.i=0}
+ const q=QZ[R.order[R.i%R.order.length]],opts=q[2]?OPT2:Object.keys(OPT);
+ $('#main').innerHTML=`<div class="grid"><div class="board"><h3>¿Qué es?</h3><p>${q[2]?'¿Qué tipo de impresora es?':'Clasificá el periférico.'}</p>
+ <div class="fc" style="color:var(--ink)"><p style="font:700 26px 'IBM Plex Sans Condensed',sans-serif;margin:0">${esc(q[0])}</p>
+ <div class="opts">${opts.map(o=>`<button class="btn ${R.ans?(o==q[1]?'ok':o==R.ans?'no':''):''}" data-o="${esc(o)}"${R.ans?' disabled':''}>${o}</button>`).join('')}</div>
+ ${R.ans?`<p>${R.ans==q[1]?'¡Bien!':`Es <b>${q[1]}</b>.`}</p>`:''}</div>
+ <div class="ctrl" style="margin-top:12px"><button class="btn pri" id="rn"${R.ans?'':' disabled'}>Siguiente</button><button class="btn" id="rr">Empezar de nuevo</button></div>
+ <p style="color:#fff">${R.ok} correctas de ${R.tot}</p></div>
+ <div class="card"><h3>Resumen de la unidad</h3><ul style="margin:0;padding-left:20px"><li>Los <b>periféricos</b> se conectan a la CPU a través de <b>módulos o controladores de E/S</b>, que adaptan velocidades y formatos.</li><li>Formas de hacer E/S: <b>programada</b> (la CPU consulta el estado, polling), <b>por interrupciones</b> (el dispositivo avisa con una IRQ) y por <b>DMA</b> (el controlador DMA transfiere bloques directo a memoria sin pasar por la CPU).</li><li><b>Disco:</b> tiempo de acceso = búsqueda + latencia rotacional + transferencia.</li><li><b>Monitor:</b> memoria de video = resolución × bits por píxel.</li><li><b>Impresoras:</b> cps (matriz de puntos), lpm (de línea), ppm (chorro de tinta y láser).</li></ul></div></div>`;
+ $('#main').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{R.ans=b.dataset.o;R.tot++;if(R.ans==q[1])R.ok++;renderRep()});
+ $('#rn').onclick=()=>{R.i++;R.ans=null;if(R.i>=R.order.length){R.order=null}renderRep()};$('#rr').onclick=()=>{ST.r={i:0,ans:null,ok:0,tot:0,order:null};renderRep()}}
+
+function render(){$('#tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k==ST.tab}">${n}</button>`).join('');({disco:renderDisco,cap:renderCap,mon:renderMon,imp:renderImp,rep:renderRep})[ST.tab]()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ST.tab=b.dataset.tab;history.replaceState(null,'','#'+ST.tab);render()}});
+const h0=location.hash.slice(1);if(TABS.some(([k])=>k==h0))ST.tab=h0;
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(([k])=>k==h)&&h!=ST.tab){ST.tab=h;render()}});
+render();
+}
+</script>
+</body>
+</html>

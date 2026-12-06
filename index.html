@@ -90,21 +90,25 @@ const UNITS=[
  {t:'Registros de desplazamiento',p:'Registro de 4 bits en los cuatro modos: serie y paralelo, con recirculación y clear.',href:'secuenciales.html#reg'},
  {t:'Reconocedores de secuencia',p:'Diagrama de estados editable con ejercicios de la guía, tabla de transición, mapas, ecuaciones y simulación.',href:'secuenciales.html#rec'}]},
 {u:'U3',t:'Arquitectura convencional y avanzada',d:'Von Neumann y Harvard, la CPU, el set de instrucciones, el ciclo de instrucción, CISC y RISC e interrupciones.',items:[
- {t:'Máquina de Von Neumann',p:'CPU, memoria, E/S y buses: cómo viajan datos e instrucciones entre los componentes.'},
- {t:'Ciclo de instrucción',p:'Búsqueda, decodificación y ejecución paso a paso, con los registros involucrados.'},
- {t:'Set de instrucciones y direccionamiento',p:'Formatos de instrucción, cantidad de operandos y formas de ubicar los operandos.'},
- {t:'CISC frente a RISC e interrupciones',p:'Comparación de ambas filosofías y el manejo de una interrupción.'}]},
+ {t:'Máquina de Von Neumann',href:'arquitectura.html#vn',p:'CPU, memoria, E/S y buses: cómo viajan datos e instrucciones entre los componentes.'},
+ {t:'Ciclo de instrucción',href:'arquitectura.html#ciclo',p:'Búsqueda, decodificación y ejecución paso a paso, con los registros involucrados.'},
+ {t:'Set de instrucciones y direccionamiento',href:'arquitectura.html#isa',p:'Formatos de instrucción, cantidad de operandos y formas de ubicar los operandos.'},
+ {t:'CISC frente a RISC y pipeline',href:'arquitectura.html#risc',p:'Comparación de ambas filosofías y un pipeline de 5 etapas ciclo a ciclo.'},
+ {t:'Interrupciones y pila',href:'arquitectura.html#int',p:'Cómo se atiende una IRQ, la dirección de retorno en la pila e interrupciones anidadas.'}]},
 {u:'U4',t:'Programación en Assembler',d:'Registros del procesador Intel, modos de direccionamiento y estructura de un programa x86.',items:[
- {t:'Registros y banderas',p:'Registros de propósito general, segmento, punteros e índice, y cómo cambian los flags.'},
- {t:'Modos de direccionamiento',p:'Inmediato, directo, indirecto por registro, registro, implícito y con desplazamiento.'},
- {t:'Mini emulador de instrucciones x86',p:'Ejecutar instrucciones básicas como MOV, ADD, SUB, CMP y JMP viendo registros y memoria.'}]},
+ {t:'Registros y banderas',href:'assembler.html#reg',p:'Registros de propósito general, segmento, punteros e índice, y cómo cambian los flags.'},
+ {t:'Modos de direccionamiento',href:'assembler.html#modos',p:'Inmediato, directo, indirecto por registro, registro, implícito y con desplazamiento.'},
+ {t:'Mini emulador de instrucciones x86',href:'assembler.html#emu',p:'Escribir y ejecutar programas como en DEBUG, con los ejercicios del práctico cargados.'}]},
 {u:'U5',t:'Memorias',d:'Organización y capacidad de la memoria principal, lectura y escritura, tipos de memoria y jerarquía.',items:[
- {t:'Organización y capacidad de memoria',p:'Cálculo de líneas de dirección y datos, y armado de bancos de memoria.'},
- {t:'Lectura y escritura en memoria',p:'El controlador de memoria, el bus de direcciones y datos y las señales de control.'},
- {t:'Memoria caché y jerarquía',p:'Niveles L1, L2 y L3, aciertos y fallos, y la pirámide de jerarquía de memorias.'}]},
+ {t:'Organización y capacidad de memoria',href:'memorias.html#cap',p:'Cálculo de líneas de dirección y datos, y armado de bancos de memoria.'},
+ {t:'Lectura y escritura en memoria',href:'memorias.html#rw',p:'El controlador de memoria, el bus de direcciones y datos y las señales de control.'},
+ {t:'Tipos de memoria',href:'memorias.html#tipos',p:'SRAM y DRAM, familia ROM, volátiles y no volátiles, y formas de acceso.'},
+ {t:'Memoria caché y jerarquía',href:'memorias.html#jer',p:'Niveles L1, L2 y L3, aciertos y fallos, y la pirámide de jerarquía de memorias.'}]},
 {u:'U6',t:'Dispositivos de entrada y salida',d:'Monitores, interfaces hápticas, impresoras, discos rígidos, almacenamiento removible y óptico.',items:[
- {t:'Tiempo de acceso a disco',p:'Cálculo del tiempo de búsqueda, latencia rotacional y transferencia a partir de las especificaciones.'},
- {t:'Repaso de periféricos',p:'Tarjetas de repaso sobre monitores, impresoras y dispositivos de almacenamiento.'}]}];
+ {t:'Tiempo de acceso a disco',href:'perifericos.html#disco',p:'Cálculo del tiempo de búsqueda, latencia rotacional y transferencia a partir de las especificaciones.'},
+ {t:'Capacidad de disco',href:'perifericos.html#cap',p:'Superficies, pistas, sectores y bytes por sector; dirección física de un sector.'},
+ {t:'Monitores e impresoras',href:'perifericos.html#mon',p:'Memoria de video según resolución y colores, y conversión entre cps, lpm y ppm.'},
+ {t:'Repaso de periféricos',href:'perifericos.html#rep',p:'Tarjetas de repaso sobre monitores, impresoras y dispositivos de almacenamiento.'}]}];
 
 const all=UNITS.flatMap(u=>u.items),done=all.filter(i=>i.href).length;
 const $=s=>document.querySelector(s);

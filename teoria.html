@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apunte teórico · Arquitectura de Computadoras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un apunte bien pasado en limpio, de alguien que entendió la materia
+   IDEA: un cuaderno de estudio, con índice al costado, resaltador amarillo para lo que entra en el final y tarjetas para repasar
+   PICTURE: página de papel crema con texto serif, el índice con tildes de lo ya estudiado
+   COLOUR and TYPE: papel #f6f2e9, tinta azul petróleo #1d3557, resaltador #ffe27a; Plex Serif para leer, Plex Sans para la interfaz, Plex Mono para ejemplos
+   LAYOUT: índice fijo a la izquierda (cajón en el celular), columna de lectura angosta, modos Leer / Resumen / Tarjetas / Autoevaluación arriba */
+:root{--paper:#f6f2e9;--sheet:#fffdf8;--ink:#22272b;--mute:#5f6670;--line:#e4ddcc;--acc:#1d3557;--acc2:#2f5d8a;--mark:#ffe27a;--ok:#1f7a4a;--bad:#b4442c;--fs:19px;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--paper:#17191c;--sheet:#1f2226;--ink:#e8e4da;--mute:#a3a8ae;--line:#33373d;--acc:#9cc2ea;--acc2:#7fb0e0;--mark:#6b5a14;--ok:#5fc48c;--bad:#f08a72}}
+*{box-sizing:border-box}html{scroll-padding-top:80px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 'IBM Plex Sans',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--acc2)}
+.top{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+.top .in{display:flex;align-items:center;gap:10px;padding:10px 16px;max-width:1400px;margin:0 auto;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;margin-right:auto;min-width:0}.brand b{font-size:17px;color:var(--acc)}.brand span{font-size:13px;color:var(--mute)}
+.brand a{text-decoration:none;font-size:13px}
+.modes{display:flex;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;overflow-x:auto}
+.modes button{border:0;background:none;padding:8px 12px;border-radius:9px;cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap;min-height:40px;color:var(--mute)}
+.modes button[aria-pressed=true]{background:var(--acc);color:var(--sheet)}
+.ib{border:1px solid var(--line);background:var(--sheet);border-radius:10px;min-height:42px;min-width:42px;padding:0 12px;cursor:pointer;font-weight:600}
+.srch{position:relative}.srch input{border:1px solid var(--line);background:var(--sheet);border-radius:10px;min-height:42px;padding:0 12px;width:220px}
+#menuB{display:none}#fab{display:none;position:fixed;right:16px;bottom:16px;z-index:25;align-items:center;gap:6px;min-height:52px;padding:0 18px;border-radius:26px;border:0;background:var(--acc);color:var(--sheet);font-weight:700;box-shadow:0 6px 18px #0004;cursor:pointer}
+.lay{display:grid;grid-template-columns:300px minmax(0,1fr);max-width:1400px;margin:0 auto}
+nav.idx{position:sticky;top:66px;align-self:start;height:calc(100vh - 66px);overflow:auto;padding:16px 12px 40px 16px;border-right:1px solid var(--line)}
+.un{margin-bottom:6px}
+.un>button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;padding:8px;border-radius:10px;cursor:pointer;text-align:left}
+.un>button:hover{background:var(--sheet)}
+.badge{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:700;background:var(--acc);color:var(--sheet);font-size:14px}
+.un .tt{font-weight:600;font-size:15px;line-height:1.25}.un .pg{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.bar{height:4px;background:var(--line);border-radius:3px;margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.un ol{list-style:none;margin:2px 0 8px 58px;padding:0;display:none}.un.open ol{display:block}
+.un li a{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:14.5px;line-height:1.3}
+.un li a:hover{background:var(--sheet)}.un li a.cur{background:var(--sheet);color:var(--acc);font-weight:600;box-shadow:inset 3px 0 var(--acc)}
+.chk{flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--mute);margin-top:2px}.chk.on{background:var(--ok);border-color:var(--ok);position:relative}.chk.on::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+main{padding:28px 28px 80px;min-width:0}
+.sheet{max-width:760px;margin:0 auto}
+.crumb{font-size:14px;color:var(--mute);font-weight:600;letter-spacing:.02em}
+h1{font:600 34px/1.15 'IBM Plex Sans',sans-serif;margin:6px 0 10px;color:var(--acc);text-wrap:balance}
+.lede{color:var(--mute);margin:0 0 18px}
+.txt{font:400 var(--fs)/1.7 'IBM Plex Serif',Georgia,serif}
+.txt h3{font:600 1.05em/1.3 'IBM Plex Sans',sans-serif;margin:1.6em 0 .4em;color:var(--acc)}
+.txt p{margin:.7em 0}.txt ul,.txt ol{padding-left:1.3em}.txt li{margin:.3em 0}
+.txt b{font-weight:600}
+.tw{overflow-x:auto;margin:1em 0}.txt table{width:100%;border-collapse:collapse;font:400 .82em/1.45 'IBM Plex Sans',sans-serif}
+.txt th{text-align:left;color:var(--mute);font-weight:600;border-bottom:2px solid var(--line);padding:6px 8px}
+.txt td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}.txt td.m{font-family:'IBM Plex Mono',monospace}
+pre.ex{font:500 .74em/1.6 'IBM Plex Mono',monospace;background:var(--sheet);border:1px solid var(--line);border-left:4px solid var(--acc2);border-radius:8px;padding:12px 14px;overflow-x:auto;white-space:pre}
+.def{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:1em 0}
+.tip{border-left:4px solid #d9a514;background:color-mix(in srgb,var(--mark) 35%,var(--sheet));border-radius:0 10px 10px 0;padding:10px 14px;margin:1em 0;font-size:.92em}
+.ov{display:inline-block;border-top:1.5px solid currentColor;line-height:1.1;padding-top:1px}
+.key{background:color-mix(in srgb,var(--mark) 55%,var(--sheet));border-radius:12px;padding:14px 18px 10px;margin:26px 0 18px}
+.key h2{font:700 14px/1 'IBM Plex Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px;color:var(--ink)}
+.key ul{margin:0;padding-left:20px;font-size:16.5px;line-height:1.5}.key li{margin:4px 0}
+.sims{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 20px;font-size:14.5px}
+.sims a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--acc2);text-decoration:none;font-weight:600}
+.foot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.btn{border:1.5px solid var(--line);background:var(--sheet);border-radius:12px;min-height:46px;padding:8px 16px;cursor:pointer;font-weight:600;text-align:left}
+.btn.pri{background:var(--acc);color:var(--sheet);border-color:var(--acc)}.btn.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn small{display:block;font-weight:500;font-size:12px;opacity:.8}
+.nx{margin-left:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:16px}
+.fl{perspective:1200px;max-width:560px;margin:16px auto}
+.fc{position:relative;min-height:240px;cursor:pointer;transition:transform .45s;transform-style:preserve-3d;border:0;background:none;width:100%;padding:0}
+.fc.flip{transform:rotateY(180deg)}
+.fc>div{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;padding:26px;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:10px;border:1px solid var(--line);background:var(--sheet);font:400 21px/1.45 'IBM Plex Serif',serif}
+.fc>div small{font:600 12px 'IBM Plex Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.fc .bk{transform:rotateY(180deg);background:color-mix(in srgb,var(--mark) 45%,var(--sheet))}
+@media(prefers-reduced-motion:reduce){.fc{transition:none}}
+.ctr{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center;margin-top:10px}
+.q{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+.q p.qq{font:600 18px/1.4 'IBM Plex Sans',sans-serif;margin:0 0 12px}
+.q .op{display:grid;gap:8px}
+.q .op button{border:1.5px solid var(--line);background:var(--paper);border-radius:10px;min-height:46px;padding:8px 14px;text-align:left;cursor:pointer;font-size:16px}
+.q .op button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--sheet));font-weight:600}
+.q .op button.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,var(--sheet))}
+.q .ex2{margin:10px 0 0;color:var(--mute);font-size:15px}
+.score{font:700 22px 'IBM Plex Sans',sans-serif;color:var(--acc)}
+.res a{display:block;padding:12px 14px;border:1px solid var(--line);background:var(--sheet);border-radius:12px;margin:8px 0;text-decoration:none;color:var(--ink)}
+.res a b{color:var(--acc)}.res mark{background:var(--mark);color:inherit;border-radius:3px}
+.home .cards a{text-decoration:none;color:var(--ink)}.home .card h3{margin:8px 0 4px;font-size:18px;color:var(--acc)}.home .card p{margin:0;color:var(--mute);font-size:14.5px}
+.unitsel{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.unitsel button{border:1.5px solid var(--line);background:var(--sheet);border-radius:10px;min-height:40px;padding:0 12px;font-weight:600;cursor:pointer}.unitsel button[aria-pressed=true]{background:var(--acc);color:var(--sheet);border-color:var(--acc)}
+.scrim{display:none}
+@media(max-width:940px){
+ #menuB{display:inline-block}.top{position:static}#fab{display:flex}.lay{grid-template-columns:1fr}
+ nav.idx{position:fixed;left:0;top:0;bottom:0;height:auto;width:min(86vw,340px);background:var(--paper);z-index:40;transform:translateX(-105%);transition:transform .25s;border-right:1px solid var(--line);padding-top:20px}
+ body.nav nav.idx{transform:none}body.nav .scrim{display:block;position:fixed;inset:0;background:#0006;z-index:30}
+ main{padding:20px 16px 80px}h1{font-size:28px}.srch input{width:100%}.srch{flex:1 1 100%;order:5}.modes{order:6;flex:1 1 100%}.brand span{display:none}
+ :root{--fs:18px}
+}
+@media print{.top,nav.idx,.foot,.sims{display:none}.lay{display:block}}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+<button class="ib" id="menuB" aria-label="Abrir el índice">☰ Índice</button>
+<div class="brand"><b>Apunte teórico · ACO</b><span>Arquitectura de Computadoras · UTN FRC</span><a href="index.html">← Ir al laboratorio de simuladores</a></div>
+<div class="srch"><input id="q" type="search" placeholder="Buscar en el apunte…" aria-label="Buscar en el apunte"></div>
+<div class="modes" role="group" aria-label="Modo de estudio" id="modes"></div>
+<button class="ib" id="fsm" aria-label="Letra más chica">A−</button><button class="ib" id="fsp" aria-label="Letra más grande">A+</button>
+</div></div>
+<div class="scrim" id="scrim"></div><button id="fab" aria-label="Abrir el índice">☰ Índice</button>
+<div class="lay"><nav class="idx" id="idx" aria-label="Índice del apunte"></nav><main id="main"><div class="sheet" id="sheet"></div></main></div>
+<script>
+const U=[];
+U.push({id:'u1',n:'U1',t:'Sistemas de numeración y códigos',d:'Bases numéricas, conversiones, aritmética en distintas bases, representación de enteros con signo, códigos (ASCII, Gray, BCD, Hamming) y punto flotante IEEE 754.',
+secs:[
+{id:'sist',t:'Sistemas de numeración',sim:[['numeracion.html#conv','Conversor de bases']],body:`
+<p>Un <b>sistema de numeración</b> es un conjunto de símbolos y de reglas que permiten representar cantidades. Los que usamos en informática son <b>posicionales</b>: el valor de cada dígito depende de la posición que ocupa dentro del número.</p>
+<div class="def"><b>Base</b> (o raíz): cantidad de símbolos distintos que usa el sistema. En base <i>b</i> los dígitos van de 0 a <i>b</i> − 1.</div>
+<p>Cada posición tiene un <b>peso</b> que es la base elevada a la posición. Las posiciones se cuentan desde la coma hacia la izquierda empezando en 0, y hacia la derecha con exponentes negativos. Por eso todo número se puede escribir con el <b>teorema fundamental de la numeración</b>:</p>
+<pre class="ex">N = dₙ·bⁿ + … + d₁·b¹ + d₀·b⁰ + d₋₁·b⁻¹ + d₋₂·b⁻² + …
+
+347,25₁₀ = 3·10² + 4·10¹ + 7·10⁰ + 2·10⁻¹ + 5·10⁻²</pre>
+<table><thead><tr><th>Sistema</th><th>Base</th><th>Símbolos</th><th>Uso</th></tr></thead><tbody>
+<tr><td>Binario</td><td>2</td><td>0 1</td><td>Es el que usan los circuitos: dos estados eléctricos (hay o no hay tensión).</td></tr>
+<tr><td>Octal</td><td>8</td><td>0 … 7</td><td>Forma compacta de escribir binario: cada dígito equivale a 3 bits.</td></tr>
+<tr><td>Decimal</td><td>10</td><td>0 … 9</td><td>El de uso cotidiano.</td></tr>
+<tr><td>Hexadecimal</td><td>16</td><td>0 … 9, A … F</td><td>Cada dígito equivale a 4 bits; se usa para direcciones de memoria y volcados (A=10 … F=15).</td></tr></tbody></table>
+<div class="def"><b>Bit</b> (binary digit): la unidad mínima de información, un 0 o un 1. <b>Nibble</b>: 4 bits. <b>Byte</b>: 8 bits.</div>
+<p>Con <i>n</i> bits se pueden formar <b>2ⁿ combinaciones</b> distintas, y el mayor número sin signo representable es 2ⁿ − 1. Con 8 bits: 256 combinaciones, de 0 a 255.</p>
+<p>El sistema binario es fundamental en informática porque se adapta al funcionamiento de los circuitos electrónicos, que trabajan con dos niveles de tensión.</p>`,
+key:['En un sistema posicional, cada posición vale la base elevada a esa posición; a la derecha de la coma, potencias negativas.','La base indica la cantidad de símbolos distintos.','Con n bits hay 2ⁿ combinaciones; el máximo sin signo es 2ⁿ − 1.','1 dígito octal = 3 bits; 1 dígito hexa = 4 bits.']},
+
+{id:'conv',t:'Conversiones entre bases',sim:[['numeracion.html#conv','Conversor paso a paso']],body:`
+<h3>De decimal a otra base</h3>
+<p><b>Parte entera:</b> divisiones sucesivas por la base de destino. Los restos, leídos desde el último hasta el primero, forman el número.</p>
+<p><b>Parte fraccionaria:</b> multiplicaciones sucesivas por la base. Las partes enteras que van apareciendo, leídas en orden, forman los dígitos fraccionarios. Se corta cuando la fracción da 0 o cuando se tienen los dígitos pedidos (algunas fracciones no terminan nunca, como 0,1₁₀ en binario).</p>
+<pre class="ex">25,375₁₀ a binario
+25 ÷ 2 = 12 resto 1      0,375 × 2 = 0,75  → 0
+12 ÷ 2 =  6 resto 0      0,75  × 2 = 1,5   → 1
+ 6 ÷ 2 =  3 resto 0      0,5   × 2 = 1,0   → 1
+ 3 ÷ 2 =  1 resto 1
+ 1 ÷ 2 =  0 resto 1
+Restos de abajo hacia arriba: 11001   Fracción de arriba hacia abajo: 011
+25,375₁₀ = 11001,011₂</pre>
+<h3>De cualquier base a decimal</h3>
+<p>Se aplica el teorema fundamental: se multiplica cada dígito por su peso y se suman los productos.</p>
+<pre class="ex">1A,8₁₆ = 1·16¹ + 10·16⁰ + 8·16⁻¹ = 16 + 10 + 0,5 = 26,5₁₀</pre>
+<h3>Entre binario, octal y hexadecimal</h3>
+<p>Como 8 = 2³ y 16 = 2⁴, no hace falta pasar por decimal: se agrupan los bits <b>desde la coma hacia afuera</b>, de a 3 para octal y de a 4 para hexadecimal, completando con ceros los grupos de los extremos.</p>
+<pre class="ex">10110111,1₂ → hexa: 1011 0111 , 1000 → B7,8₁₆
+10110111,1₂ → octal: 010 110 111 , 100 → 267,4₈</pre>
+<p>Para pasar de octal a hexadecimal (o al revés) se usa el binario como puente: cada dígito octal se escribe con 3 bits y después se reagrupa de a 4.</p>
+<pre class="ex">753₈ → 111 101 011 → 1 1110 1011 → 1EB₁₆</pre>`,
+key:['Decimal → base b: divisiones sucesivas (parte entera, restos de abajo hacia arriba) y multiplicaciones sucesivas (fracción, enteros de arriba hacia abajo).','Base b → decimal: suma de dígito × peso.','Binario ↔ octal: grupos de 3 bits; binario ↔ hexa: grupos de 4, siempre desde la coma.','Octal ↔ hexa: pasar por binario.']},
+
+{id:'arit',t:'Suma y resta en distintas bases',sim:[['numeracion.html#ops','Sumas y restas en bases']],body:`
+<p>Las operaciones siguen las mismas reglas que en decimal: cuando una columna llega a la base, se produce un <b>acarreo</b> (carry) a la columna siguiente; en la resta, cuando el minuendo es menor que el sustraendo, se pide un <b>préstamo</b> (borrow) a la columna siguiente, que vale una base.</p>
+<h3>Suma binaria</h3>
+<table><thead><tr><th>A + B</th><th>Suma</th><th>Acarreo</th></tr></thead><tbody><tr><td>0 + 0</td><td>0</td><td>0</td></tr><tr><td>0 + 1</td><td>1</td><td>0</td></tr><tr><td>1 + 0</td><td>1</td><td>0</td></tr><tr><td>1 + 1</td><td>0</td><td>1</td></tr><tr><td>1 + 1 + 1</td><td>1</td><td>1</td></tr></tbody></table>
+<h3>Suma en octal y hexadecimal</h3>
+<p>Se suma cada columna en decimal; si el resultado es mayor o igual a la base, se le resta la base, se escribe la diferencia y se lleva 1.</p>
+<pre class="ex">  7 5₈        columna derecha: 5 + 6 = 11 ≥ 8 → 11 − 8 = 3, llevo 1
++ 4 6₈        columna izquierda: 7 + 4 + 1 = 12 ≥ 8 → 12 − 8 = 4, llevo 1
+= 1 4 3₈
+
+  9 F₁₆       F + 8 = 15 + 8 = 23 ≥ 16 → 23 − 16 = 7, llevo 1
++ 2 8₁₆       9 + 2 + 1 = 12 → C
+=   C 7₁₆</pre>
+<h3>Resta directa</h3>
+<p>Si el dígito de arriba es menor, se le suma la base (pide prestado) y se resta 1 a la columna de la izquierda del minuendo.</p>
+<pre class="ex">  1 0 0 0₂    se piden préstamos en cadena
+−     0 1₂
+=   1 1 1₂     (8 − 1 = 7)
+
+  5 2₁₆      2 < 9 → 2 + 16 = 18 − 9 = 9; a la izquierda 5 − 1 = 4 − 1 = 3
+− 1 9₁₆
+= 3 9₁₆</pre>`,
+key:['Acarreo: cuando la columna llega a la base, se escribe (resultado − base) y se lleva 1.','Préstamo: la columna que pide suma una base y la de la izquierda pierde 1.','1 + 1 en binario = 0 y me llevo 1; 1 + 1 + 1 = 1 y me llevo 1.']},
+
+{id:'enteros',t:'Representación de enteros con signo',sim:[['numeracion.html#comp','Complementos'],['numeracion.html#ca2','Operar en complemento a 2']],body:`
+<div class="def"><b>Palabra</b>: cantidad de bits que la computadora procesa como unidad (8, 16, 32, 64 bits). Su <b>longitud</b> fija el rango de números representables, porque todos los números ocupan la misma cantidad de bits.</div>
+<h3>Signo y magnitud</h3>
+<p>El bit más significativo (MSB) es el signo: 0 positivo, 1 negativo. El resto es el valor absoluto. Rango con <i>n</i> bits: −(2ⁿ⁻¹ − 1) a +(2ⁿ⁻¹ − 1). Tiene <b>dos ceros</b> (+0 y −0) y la suma necesita comparar signos, por eso no se usa en la ALU.</p>
+<h3>Complemento a 1 (C1)</h3>
+<p>El negativo se obtiene <b>invirtiendo todos los bits</b>. Mismo rango que signo y magnitud y también tiene dos ceros. Al sumar, si hay acarreo final hay que sumarlo al resultado (acarreo circular o end-around carry).</p>
+<h3>Complemento a 2 (C2)</h3>
+<p>El negativo se obtiene <b>invirtiendo los bits y sumando 1</b> (o, equivalente: copiar los bits desde la derecha hasta el primer 1 inclusive y complementar el resto). Rango con <i>n</i> bits: <b>−2ⁿ⁻¹ a +(2ⁿ⁻¹ − 1)</b>; con 8 bits, de −128 a +127. Tiene <b>un solo cero</b> y permite <b>restar sumando</b>: A − B = A + C2(B), descartando el acarreo final. Es la representación que usan las computadoras.</p>
+<pre class="ex">−45 en 8 bits:  +45 = 0010 1101
+                 C1 = 1101 0010
+                 C2 = 1101 0011  → −45
+
+  60 − 45 = 60 + C2(45):
+  0011 1100
++ 1101 0011
+1 0000 1111  → se descarta el acarreo: 0000 1111 = +15</pre>
+<h3>Desbordamiento (overflow)</h3>
+<p>Ocurre cuando el resultado no entra en el rango. En C2 se detecta porque al sumar <b>dos números del mismo signo</b> el resultado tiene <b>signo contrario</b>. Sumando números de distinto signo nunca hay desborde.</p>
+<h3>Complemento a la base en general</h3>
+<p>En cualquier base: complemento a la base − 1 (restar cada dígito de b − 1) y complemento a la base (el anterior + 1). En decimal: complemento a 9 y complemento a 10. En hexadecimal: complemento a 15 (F − dígito) y a 16.</p>`,
+key:['C1: invertir bits. C2: invertir y sumar 1.','Rango C2 con n bits: −2ⁿ⁻¹ … 2ⁿ⁻¹ − 1 (8 bits: −128 … 127). Un solo cero.','A − B = A + C2(B) y se descarta el acarreo final.','Overflow: dos sumandos del mismo signo dan un resultado de signo contrario.','Signo y magnitud y C1 tienen doble cero.']},
+
+{id:'codigos',t:'Códigos: ASCII, Gray y BCD',sim:[['codigos.html#bcd','BCD'],['codigos.html#gray','Gray'],['codigos.html#ascii','ASCII']],body:`
+<p>Un <b>código</b> es una correspondencia entre un conjunto de símbolos (números, letras) y combinaciones de bits.</p>
+<h3>ASCII</h3>
+<p>Código alfanumérico de <b>7 bits</b> (128 caracteres): 32 de control (no imprimibles, como retorno de carro o salto de línea), dígitos, letras mayúsculas y minúsculas y signos. El <b>ASCII extendido</b> usa 8 bits (256) y agrega letras no inglesas (ñ, á), símbolos de moneda, letras griegas, símbolos matemáticos y caracteres gráficos. Hoy se usa <b>Unicode</b> (UTF-8), compatible con ASCII en sus primeros 128 caracteres.</p>
+<pre class="ex">'0' = 30₁₆ = 48     'A' = 41₁₆ = 65     'a' = 61₁₆ = 97
+Mayúscula y minúscula difieren solo en el bit 5 (20₁₆ = 32).</pre>
+<h3>Código Gray</h3>
+<p>Código <b>no ponderado</b> y <b>reflejado</b> en el que dos combinaciones consecutivas difieren en <b>un solo bit</b> (código progresivo o de distancia unitaria). Evita lecturas erróneas en transiciones, por ejemplo en codificadores de posición, y es el orden de filas y columnas de los mapas de Karnaugh.</p>
+<pre class="ex">Binario → Gray: el MSB se copia; cada bit siguiente = bit binario ⊕ bit binario anterior
+1011₂ → 1, 1⊕0=1, 0⊕1=1, 1⊕1=0 → 1110 Gray
+
+Gray → binario: el MSB se copia; cada bit = bit Gray ⊕ bit binario ya obtenido</pre>
+<h3>Códigos BCD (decimal codificado en binario)</h3>
+<p>Cada <b>dígito decimal</b> se codifica por separado con 4 bits. Con 4 bits hay 16 combinaciones y solo se usan 10: las 6 restantes son inválidas.</p>
+<table><thead><tr><th>Decimal</th><th>BCD natural (8421)</th><th>Aiken (2421)</th><th>Exceso 3</th></tr></thead><tbody>
+${[0,1,2,3,4,5,6,7,8,9].map(d=>{const b=n=>n.toString(2).padStart(4,'0');const ai=d<5?d:d+6;return`<tr><td>${d}</td><td class="m">${b(d)}</td><td class="m">${b(ai)}</td><td class="m">${b(d+3)}</td></tr>`}).join('')}</tbody></table>
+<p><b>8421 y Aiken son ponderados</b> (el valor sale de sumar los pesos de los bits en 1). <b>Exceso 3 no es ponderado</b>: es el BCD natural + 3. Aiken y Exceso 3 son <b>autocomplementarios</b>: el complemento a 9 de un dígito se obtiene invirtiendo sus bits.</p>
+<pre class="ex">349₁₀ en BCD 8421 = 0011 0100 1001  (no confundir con 349 en binario = 1 0101 1101)</pre>`,
+key:['ASCII: 7 bits, 128 caracteres; extendido: 8 bits.','Gray: consecutivos difieren en un bit; binario→Gray con XOR entre bits vecinos.','BCD: 4 bits por dígito decimal; 6 combinaciones inválidas (1010 a 1111).','8421 y Aiken ponderados; Exceso 3 no ponderado; Aiken y Exceso 3 autocomplementarios.']},
+
+{id:'error',t:'Detección y corrección de errores',sim:[['codigos.html#ham','Hamming']],body:`
+<p>Durante la transmisión o el almacenamiento un bit puede cambiar por ruido. Para detectarlo se agregan <b>bits redundantes</b>.</p>
+<div class="def"><b>Distancia de Hamming</b> entre dos combinaciones: cantidad de bits en que difieren. La <b>distancia mínima</b> de un código es la menor entre todas sus combinaciones. Para <b>detectar</b> <i>d</i> errores hace falta distancia mínima <i>d</i> + 1; para <b>corregir</b> <i>c</i> errores, 2<i>c</i> + 1.</div>
+<h3>Bit de paridad</h3>
+<p>Se agrega un bit para que la cantidad total de unos sea par (<b>paridad par</b>) o impar (<b>paridad impar</b>). El receptor cuenta los unos: si la paridad no coincide, hubo error. Detecta errores en una cantidad <b>impar</b> de bits, pero no dice cuál bit falló ni detecta dos errores.</p>
+<pre class="ex">Dato 1011001 (4 unos) → paridad par: 0 → 10110010
+                        paridad impar: 1 → 10110011</pre>
+<p>Otros códigos detectores: <b>2 entre 5</b> (cada combinación tiene exactamente dos unos) y <b>biquinario</b>.</p>
+<h3>Código de Hamming</h3>
+<p>Permite <b>detectar y corregir un error</b> de un bit. Con 4 bits de datos se agregan 3 de paridad (código de 7 bits). Los bits de paridad van en las posiciones que son potencia de 2 (1, 2 y 4) y los datos en 3, 5, 6 y 7. Cada bit de paridad controla las posiciones cuyo número, en binario, tiene un 1 en su lugar:</p>
+<pre class="ex">b7 b6 b5 b4 b3 b2 b1      datos: b7 b6 b5 b3     paridad: b4 b2 b1
+b1 = b3 ⊕ b5 ⊕ b7
+b2 = b3 ⊕ b6 ⊕ b7
+b4 = b5 ⊕ b6 ⊕ b7</pre>
+<p>Al recibir, se recalculan las tres paridades incluyendo el bit de control (c1 = b1⊕b3⊕b5⊕b7, etc.). El número binario <b>c4 c2 c1</b> (síndrome) indica la <b>posición del bit erróneo</b>; si da 000 no hubo error. Para corregir, se invierte ese bit.</p>
+<p>La cantidad <i>p</i> de bits de paridad para <i>m</i> bits de datos cumple 2<sup>p</sup> ≥ m + p + 1.</p>`,
+key:['Paridad: detecta un número impar de errores, no corrige.','Detectar d errores: distancia mínima d + 1; corregir c: 2c + 1.','Hamming (7,4): paridades en posiciones 1, 2, 4; b1 = b3⊕b5⊕b7, b2 = b3⊕b6⊕b7, b4 = b5⊕b6⊕b7.','El síndrome c4c2c1 da la posición del bit erróneo.']},
+
+{id:'bcdarit',t:'Suma y resta en BCD',sim:[['codigos.html#sbcd','Sumas y restas BCD']],body:`
+<h3>Suma en BCD 8421</h3>
+<ol><li>Se suman los dos grupos de 4 bits como binario.</li><li>Si el resultado es <b>menor o igual a 9 y no hay acarreo</b>, el resultado es válido.</li><li>Si el resultado es <b>mayor a 9</b> (combinación inválida) <b>o hay acarreo</b> de salida, se <b>suma 6 (0110)</b> para corregirlo, y el acarreo pasa al dígito siguiente.</li></ol>
+<p>Se suma 6 porque es la cantidad de combinaciones que BCD no usa (16 − 10).</p>
+<pre class="ex">  349 + 478:
+      0011 0100 1001
+    + 0100 0111 1000
+unidades: 1001 + 1000 = 1 0001 (acarreo) → + 0110 = 0111, llevo 1   → 7
+decenas:  0100 + 0111 + 1 = 1100 (> 9)   → + 0110 = 1 0010, llevo 1 → 2
+centenas: 0011 + 0100 + 1 = 1000                                       → 8
+Resultado: 1000 0010 0111 = 827</pre>
+<h3>Resta en BCD</h3>
+<p>Se hace sumando el <b>complemento a 10</b> del sustraendo (complemento a 9 de cada dígito + 1). Si la suma produce acarreo final, se descarta y el resultado es positivo; si no hay acarreo, el resultado es negativo y está expresado en complemento a 10 (hay que volver a complementarlo para leerlo).</p>
+<pre class="ex">  72 − 35: C9(35) = 64, C10 = 65
+  72 + 65 = 137 → se descarta el 1 → 37</pre>`,
+key:['Suma BCD: si el dígito da más de 9 o hay acarreo, se suma 0110.','Resta BCD: sumar el complemento a 10 del sustraendo; con acarreo final el resultado es positivo.']},
+
+{id:'ieee',t:'Punto flotante IEEE 754',sim:[['numeracion.html#ieee','Conversor IEEE 754']],body:`
+<p>El punto fijo tiene un rango muy limitado. La <b>notación en punto flotante</b> representa números muy grandes y muy chicos como en la notación científica: N = M × B<sup>E</sup> (mantisa, base y exponente).</p>
+<p>Un número está <b>normalizado</b> cuando su mantisa tiene un único dígito distinto de cero a la izquierda de la coma. En binario ese dígito siempre es 1, así que <b>no se guarda</b> (bit implícito o "bit escondido").</p>
+<table><thead><tr><th>Formato</th><th>Signo</th><th>Exponente</th><th>Mantisa (fracción)</th><th>Sesgo</th></tr></thead><tbody><tr><td>Simple precisión (32 bits)</td><td>1</td><td>8</td><td>23</td><td>127</td></tr><tr><td>Doble precisión (64 bits)</td><td>1</td><td>11</td><td>52</td><td>1023</td></tr></tbody></table>
+<p>El exponente se guarda <b>en exceso</b> (sesgado) a 2<sup>n−1</sup> − 1: se le suma 127 en simple precisión. Así no hace falta bit de signo para el exponente y se pueden comparar los números como enteros.</p>
+<h3>Pasos para codificar</h3>
+<ol><li>Signo: 0 si es positivo, 1 si es negativo.</li><li>Pasar el valor absoluto a binario (parte entera y fraccionaria).</li><li>Normalizar: correr la coma hasta dejar 1,xxx. La cantidad de lugares es el exponente (positivo si se corrió a la izquierda).</li><li>Exponente sesgado = exponente + 127, en 8 bits.</li><li>Mantisa: los bits que quedan después de la coma, completando con ceros a la derecha hasta 23 (o truncando).</li></ol>
+<pre class="ex">−12,5₁₀
+1) signo = 1
+2) 12,5 = 1100,1₂
+3) 1100,1 = 1,1001 × 2³
+4) exponente = 3 + 127 = 130 = 1000 0010
+5) mantisa = 1001 000…0
+1 10000010 10010000000000000000000 = C1480000₁₆</pre>
+<h3>Valores especiales</h3>
+<table><tbody><tr><td>Exponente 0 y mantisa 0</td><td>±0</td></tr><tr><td>Exponente 0 y mantisa ≠ 0</td><td>Números desnormalizados (muy chicos, sin bit implícito)</td></tr><tr><td>Exponente todo en 1 y mantisa 0</td><td>±infinito</td></tr><tr><td>Exponente todo en 1 y mantisa ≠ 0</td><td>NaN (no es un número)</td></tr></tbody></table>`,
+key:['Simple: 1 + 8 + 23 bits, sesgo 127. Doble: 1 + 11 + 52, sesgo 1023.','Normalizar a 1,xxx; el 1 no se guarda.','Exponente guardado = exponente real + sesgo.','Exponente todo en 1: infinito o NaN; todo en 0: cero o desnormalizado.']}
+],
+cards:[['¿Qué indica la base de un sistema de numeración?','La cantidad de símbolos distintos que usa.'],['¿Cómo se pasa la parte fraccionaria de decimal a binario?','Multiplicando sucesivamente por 2 y tomando las partes enteras en orden.'],['¿Cuántos bits equivale un dígito hexadecimal?','4 bits (un octal, 3).'],['¿Cómo se obtiene el complemento a 2?','Invirtiendo todos los bits y sumando 1.'],['Rango de un entero en C2 con 8 bits','De −128 a +127.'],['¿Cuándo hay overflow en una suma en C2?','Cuando dos números del mismo signo dan un resultado de signo contrario.'],['¿Qué tiene de especial el código Gray?','Dos combinaciones consecutivas difieren en un solo bit.'],['¿Qué se hace cuando un dígito BCD supera 9 en una suma?','Se le suma 6 (0110) y se lleva el acarreo.'],['¿Qué código BCD no es ponderado?','Exceso 3.'],['¿Qué hace el bit de paridad?','Detecta errores en una cantidad impar de bits; no corrige.'],['¿Cuántos errores corrige Hamming de 7 bits?','Uno; el síndrome indica la posición.'],['Formato IEEE 754 de simple precisión','1 bit de signo, 8 de exponente con sesgo 127 y 23 de mantisa.']],
+quiz:[['En un sistema posicional, el valor de un dígito depende de:',['Su forma gráfica','La cantidad total de dígitos','La posición que ocupa','Que el sistema sea decimal'],2,'Cada posición tiene un peso igual a la base elevada a la posición.'],
+['Para convertir un entero decimal a binario se usan:',['Multiplicaciones sucesivas por 10','Divisiones sucesivas por 2','Restas sucesivas de 2','Sumas acumulativas'],1,'Los restos, leídos de abajo hacia arriba, forman el número binario.'],
+['El sistema hexadecimal usa:',['Dígitos del 0 al 7','Dígitos del 0 al 9','Dígitos del 0 al 9 y letras de la A a la F','Solo 0 y 1'],2,'Base 16: 0 a 9 y A (10) a F (15).'],
+['3F₁₆ en binario es:',['0011 1111','0011 1110','1111 0011','0110 1111'],0,'3 = 0011 y F = 1111.'],
+['El complemento a 2 de 0001 0100 es:',['1110 1011','1110 1100','1110 1010','0001 0101'],1,'C1 = 1110 1011; sumando 1 da 1110 1100.'],
+['Con 8 bits en complemento a 2 el rango es:',['0 a 255','−127 a +127','−128 a +127','−256 a +255'],2,'−2⁷ a 2⁷ − 1.'],
+['En las posiciones a la derecha de la coma de un binario fraccionario hay:',['Potencias positivas de la base','Potencias negativas de la base','Múltiplos de 10','Solo valores enteros'],1,'0,1₂ = 2⁻¹ = 0,5.'],
+['¿Cuál de estos códigos BCD es autocomplementario?',['8421','Exceso 3','Gray','ASCII'],1,'También lo es el Aiken 2421.'],
+['En una suma BCD, el resultado parcial 1100 se corrige:',['Restando 6','Sumando 6','Sumando 3','No se corrige'],1,'1100 = 12 es inválido en BCD: se suma 0110 y se lleva 1.'],
+['El síndrome de Hamming 101 indica:',['No hubo error','Error en el bit 5','Error en dos bits','Error en el bit 3'],1,'El síndrome leído en binario es la posición del bit erróneo.'],
+['En IEEE 754 simple precisión el exponente 3 se guarda como:',['00000011','10000010','10000011','01111111'],1,'3 + 127 = 130 = 1000 0010.'],
+['Dos códigos de Gray consecutivos difieren en:',['Todos los bits','Un solo bit','Dos bits','Depende de la longitud'],1,'Es un código de distancia unitaria.']]});
+
+U.push({id:'u2',n:'U2',t:'Circuitos lógicos',d:'Álgebra de Boole, compuertas, funciones y formas canónicas, mapas de Karnaugh, circuitos combinacionales y secuenciales.',
+secs:[
+{id:'boole',t:'Álgebra de Boole',sim:[['minimizacion.html','Reglas de Boole y minimización']],body:`
+<p>El <b>álgebra de Boole</b> trabaja con variables que solo pueden valer 0 o 1 y con tres operaciones: <b>suma lógica</b> (OR, +), <b>producto lógico</b> (AND, ·) y <b>complemento</b> (NOT, barra o apóstrofo: <span class="ov">A</span> = A').</p>
+<h3>Postulados (de Huntington)</h3>
+<table><thead><tr><th>Postulado</th><th>Forma suma</th><th>Forma producto</th></tr></thead><tbody>
+<tr><td>Elemento neutro</td><td>A + 0 = A</td><td>A · 1 = A</td></tr>
+<tr><td>Conmutativa</td><td>A + B = B + A</td><td>A · B = B · A</td></tr>
+<tr><td>Distributiva</td><td>A + B·C = (A + B)·(A + C)</td><td>A·(B + C) = A·B + A·C</td></tr>
+<tr><td>Complemento</td><td>A + <span class="ov">A</span> = 1</td><td>A · <span class="ov">A</span> = 0</td></tr></tbody></table>
+<p>Todo postulado tiene su <b>dual</b>: se cambia + por · y 0 por 1. Por eso las expresiones vienen de a pares.</p>
+<h3>Teoremas</h3>
+<table><thead><tr><th>Teorema</th><th>Forma suma</th><th>Forma producto</th></tr></thead><tbody>
+<tr><td>Idempotencia</td><td>A + A = A</td><td>A · A = A</td></tr>
+<tr><td>Elemento absorbente (dominación)</td><td>A + 1 = 1</td><td>A · 0 = 0</td></tr>
+<tr><td>Involución (doble negación)</td><td colspan="2"><span class="ov"><span class="ov">A</span></span> = A</td></tr>
+<tr><td>Asociativa</td><td>A + (B + C) = (A + B) + C</td><td>A·(B·C) = (A·B)·C</td></tr>
+<tr><td>Absorción</td><td>A + A·B = A</td><td>A·(A + B) = A</td></tr>
+<tr><td>De Morgan</td><td><span class="ov">A + B</span> = <span class="ov">A</span>·<span class="ov">B</span></td><td><span class="ov">A · B</span> = <span class="ov">A</span> + <span class="ov">B</span></td></tr></tbody></table>
+<h3>Leyes derivadas (aparecen mucho al simplificar)</h3>
+<table><tbody>
+<tr><td>Derivada de la absorción</td><td>A + <span class="ov">A</span>·B = A + B</td><td>A·(<span class="ov">A</span> + B) = A·B</td></tr>
+<tr><td>Adyacencia (combinación)</td><td>A·B + A·<span class="ov">B</span> = A</td><td>(A + B)·(A + <span class="ov">B</span>) = A</td></tr>
+<tr><td>Consenso</td><td colspan="2">A·B + <span class="ov">A</span>·C + B·C = A·B + <span class="ov">A</span>·C</td></tr></tbody></table>
+<div class="tip">La barra larga sobre una expresión no es lo mismo que negar cada variable por separado: <span class="ov">A·B</span> ≠ <span class="ov">A</span>·<span class="ov">B</span>. Para "romper" una barra larga se usa De Morgan: se cambia la operación y se niega cada término.</div>`,
+key:['Postulados: neutro, conmutativa, distributiva (las dos formas), complemento.','Todo teorema tiene su dual: cambiar + por · y 0 por 1.','Absorción: A + AB = A. Derivada: A + A\'B = A + B.','De Morgan: (A+B)\' = A\'B\' y (AB)\' = A\' + B\'.']},
+
+{id:'compuertas',t:'Compuertas lógicas',sim:[['compuertas.html','Simulador de compuertas']],body:`
+<p>Una <b>compuerta</b> es el circuito electrónico que realiza una operación lógica. Son los bloques con los que se construye todo el hardware digital.</p>
+<table><thead><tr><th>Compuerta</th><th>Expresión</th><th>Salida en 1 cuando…</th></tr></thead><tbody>
+<tr><td><b>NOT</b> (inversor)</td><td><span class="ov">A</span></td><td>la entrada es 0</td></tr>
+<tr><td><b>AND</b></td><td>A·B</td><td>todas las entradas son 1</td></tr>
+<tr><td><b>OR</b></td><td>A + B</td><td>al menos una entrada es 1</td></tr>
+<tr><td><b>NAND</b></td><td><span class="ov">A·B</span></td><td>al menos una entrada es 0</td></tr>
+<tr><td><b>NOR</b></td><td><span class="ov">A + B</span></td><td>todas las entradas son 0</td></tr>
+<tr><td><b>XOR</b> (OR exclusiva)</td><td>A ⊕ B = <span class="ov">A</span>B + A<span class="ov">B</span></td><td>la cantidad de unos es impar (las entradas son distintas)</td></tr>
+<tr><td><b>XNOR</b> (equivalencia)</td><td><span class="ov">A ⊕ B</span></td><td>las entradas son iguales</td></tr></tbody></table>
+<p>NAND y NOR son <b>compuertas universales</b>: con cualquiera de ellas sola se pueden armar NOT, AND y OR, y por lo tanto cualquier circuito. Por ejemplo, una NAND con las dos entradas unidas es un inversor.</p>
+<p>XOR se usa para comparar bits, generar y verificar paridad y en los sumadores.</p>
+<h3>Circuitos integrados</h3>
+<p>Las compuertas vienen en chips. Según la cantidad de compuertas por chip se clasifican en <b>SSI</b> (pequeña escala, menos de 12), <b>MSI</b> (mediana, decodificadores, multiplexores, contadores), <b>LSI</b> (gran escala, memorias), <b>VLSI</b> y <b>ULSI</b> (microprocesadores). Las familias lógicas más conocidas son <b>TTL</b> (transistores bipolares, serie 74xx, 5 V) y <b>CMOS</b> (bajo consumo, la que se usa hoy).</p>`,
+key:['AND: 1 si todas son 1. OR: 1 si alguna es 1. XOR: 1 si son distintas (cantidad impar de unos).','NAND y NOR son universales.','Escalas de integración: SSI, MSI, LSI, VLSI, ULSI. Familias: TTL y CMOS.']},
+
+{id:'funciones',t:'Funciones lógicas y formas canónicas',sim:[['minimizacion.html','Formas canónicas']],body:`
+<p>Una <b>función lógica</b> asigna una salida 0 o 1 a cada combinación de entradas. Se puede expresar con una <b>tabla de verdad</b> (2ⁿ filas para <i>n</i> variables), con una expresión algebraica o con un circuito.</p>
+<div class="def"><b>Mintérmino</b> (m<sub>i</sub>): producto que contiene <b>todas</b> las variables, cada una directa o negada, y vale 1 en una sola fila. La variable va <b>directa si vale 1</b> y negada si vale 0.<br><b>Maxtérmino</b> (M<sub>i</sub>): suma que contiene todas las variables y vale 0 en una sola fila. La variable va <b>directa si vale 0</b> y negada si vale 1.</div>
+<table><thead><tr><th>Fila</th><th>A B C</th><th>Mintérmino</th><th>Maxtérmino</th></tr></thead><tbody>
+<tr><td>0</td><td>0 0 0</td><td><span class="ov">A</span><span class="ov">B</span><span class="ov">C</span></td><td>A + B + C</td></tr>
+<tr><td>3</td><td>0 1 1</td><td><span class="ov">A</span>BC</td><td>A + <span class="ov">B</span> + <span class="ov">C</span></td></tr>
+<tr><td>5</td><td>1 0 1</td><td>A<span class="ov">B</span>C</td><td><span class="ov">A</span> + B + <span class="ov">C</span></td></tr></tbody></table>
+<h3>Formas canónicas (normales)</h3>
+<p><b>Primera forma canónica</b> (suma de productos, SOP): la suma de los mintérminos donde la función vale 1. Se escribe F = Σm(…).<br>
+<b>Segunda forma canónica</b> (producto de sumas, POS): el producto de los maxtérminos donde la función vale 0. Se escribe F = ΠM(…).</p>
+<pre class="ex">Si F vale 1 en las filas 1, 3, 5 y 7 (3 variables):
+F = Σm(1,3,5,7) = ΠM(0,2,4,6)
+Los índices de la segunda forma son los que faltan en la primera.</pre>
+<h3>Pasar una expresión a forma canónica</h3>
+<p>A cada término que le falta una variable X se lo multiplica por (X + <span class="ov">X</span>) = 1 y se distribuye; después se eliminan repetidos (idempotencia). Para la POS, a cada suma se le suma X·<span class="ov">X</span> = 0 y se usa la distributiva A + BC = (A + B)(A + C).</p>
+<pre class="ex">F = A + <span class="ov">B</span>C
+  = A(B + <span class="ov">B</span>)(C + <span class="ov">C</span>) + (A + <span class="ov">A</span>)<span class="ov">B</span>C
+  = ABC + AB<span class="ov">C</span> + A<span class="ov">B</span>C + A<span class="ov">B</span><span class="ov">C</span> + <span class="ov">A</span><span class="ov">B</span>C
+  = Σm(1,4,5,6,7)</pre>`,
+key:['Mintérmino: producto con todas las variables; directa si vale 1. Maxtérmino: suma; directa si vale 0.','1ª forma canónica: Σ de mintérminos donde F = 1. 2ª: Π de maxtérminos donde F = 0.','Los índices de ΠM son los que no están en Σm.','Para completar variables: multiplicar por (X + X\') y distribuir.']},
+
+{id:'karnaugh',t:'Minimización y mapas de Karnaugh',sim:[['minimizacion.html','Mapa de Karnaugh']],body:`
+<p><b>Minimizar</b> es encontrar una expresión equivalente con menos términos y menos variables, para que el circuito use menos compuertas, sea más barato, consuma menos y sea más rápido. Se puede hacer <b>algebraicamente</b> (aplicando los teoremas) o con <b>mapas de Karnaugh</b>.</p>
+<h3>El mapa</h3>
+<p>Es la tabla de verdad dibujada como una grilla de 2ⁿ celdas en la que filas y columnas siguen el <b>código Gray</b> (00, 01, 11, 10). Así, dos celdas vecinas difieren en una sola variable, y los bordes opuestos también son vecinos (el mapa "se cierra" como un cilindro).</p>
+<pre class="ex">Mapa de 4 variables (AB en filas, CD en columnas):
+        CD 00   01   11   10
+AB 00     m0   m1   m3   m2
+   01     m4   m5   m7   m6
+   11     m12  m13  m15  m14
+   10     m8   m9   m11  m10</pre>
+<div class="tip">Si tu apunte pone AB en las columnas, el mapa queda traspuesto: m1 pasa a estar abajo de m0 en vez de al lado. Cargá los unos según el número de mintérmino de cada celda, no por el orden de lectura.</div>
+<h3>Reglas para agrupar (SOP)</h3>
+<ol><li>Se agrupan unos vecinos en rectángulos de <b>1, 2, 4, 8 o 16</b> celdas (potencias de 2).</li><li>Los grupos tienen que ser <b>lo más grandes posible</b> y la cantidad de grupos, la <b>menor posible</b>.</li><li>Una celda puede estar en varios grupos.</li><li>Valen los vecinos por los bordes y las cuatro esquinas.</li><li>Las condiciones indiferentes (X, "don't care") se usan como 1 solo si ayudan a agrandar un grupo.</li></ol>
+<p>Cada grupo da un producto con las variables que <b>no cambian</b> dentro del grupo (directa si vale 1, negada si vale 0). Un grupo de 2<sup>k</sup> celdas elimina k variables.</p>
+<p>Para obtener la <b>forma POS mínima</b> se agrupan los ceros: cada grupo da una suma con las variables que no cambian, directa si vale 0 y negada si vale 1.</p>
+<p>Puede haber <b>más de una solución mínima</b> con la misma cantidad de términos y literales: todas son correctas.</p>
+<pre class="ex">F = Σm(0,2,8,10) en 4 variables → las cuatro esquinas → F = <span class="ov">B</span><span class="ov">D</span></pre>`,
+key:['Filas y columnas del mapa en código Gray: 00, 01, 11, 10.','Grupos de 1, 2, 4, 8, 16 celdas, lo más grandes y lo menos posibles; los bordes son vecinos.','Cada grupo de 2ᵏ celdas elimina k variables: quedan las que no cambian.','Agrupando ceros se obtiene la forma POS.','Las X se usan solo si ayudan.']},
+
+{id:'combinacionales',t:'Circuitos combinacionales',sim:[['mux.html','MUX, DEMUX, decodificadores'],['aritmetica.html','Sumadores']],body:`
+<p>En un circuito <b>combinacional</b> las salidas dependen <b>solo de las entradas actuales</b>: no tiene memoria. Se diseña así: enunciado → tabla de verdad → expresión → minimización → circuito.</p>
+<h3>Sumadores</h3>
+<p><b>Semisumador</b> (half adder): suma dos bits. S = A ⊕ B, acarreo C = A·B.<br><b>Sumador completo</b> (full adder): suma dos bits y el acarreo anterior. S = A ⊕ B ⊕ Cᵢₙ; Cₒᵤₜ = AB + Cᵢₙ(A ⊕ B). Conectando <i>n</i> sumadores completos en cadena se suma un número de <i>n</i> bits (sumador con acarreo serie o ripple carry).</p>
+<h3>Comparador</h3>
+<p>Indica si A = B, A &gt; B o A &lt; B. La igualdad de un bit es una XNOR.</p>
+<h3>Decodificador</h3>
+<p>Tiene <b>n entradas y hasta 2ⁿ salidas</b>: activa solo la salida cuyo número coincide con el código de entrada. Cada salida es un mintérmino de las entradas. Se usa para seleccionar chips de memoria o dispositivos a partir de una dirección. Ejemplos: 2 a 4, 3 a 8 (74138), BCD a 7 segmentos.</p>
+<h3>Codificador</h3>
+<p>Hace lo contrario: <b>2ⁿ entradas y n salidas</b>; entrega el código binario de la entrada activa (por ejemplo, octal a binario, 8 a 3). El <b>codificador con prioridad</b> resuelve qué pasa si hay varias entradas activas: gana la de mayor número.</p>
+<h3>Multiplexor (MUX)</h3>
+<p>Tiene <b>2ⁿ entradas de datos, n entradas de selección y una salida</b>: funciona como una llave que elige cuál entrada pasa a la salida. Convierte datos de paralelo a serie y con él se puede implementar cualquier función de n variables (las variables van a la selección y en los datos se ponen los 0 y 1 de la tabla).</p>
+<pre class="ex">MUX 4 a 1: Y = <span class="ov">S1</span><span class="ov">S0</span>·D0 + <span class="ov">S1</span>S0·D1 + S1<span class="ov">S0</span>·D2 + S1S0·D3</pre>
+<h3>Demultiplexor (DEMUX)</h3>
+<p>Una entrada de datos, n de selección y 2ⁿ salidas: envía el dato a la salida elegida. Es un decodificador con entrada de habilitación usada como dato.</p>`,
+key:['Combinacional: la salida depende solo de las entradas actuales.','Semisumador: S = A⊕B, C = AB. Sumador completo: S = A⊕B⊕Cin.','Decodificador: n entradas → 2ⁿ salidas (una activa). Codificador: al revés.','MUX: 2ⁿ datos + n selección → 1 salida. DEMUX: 1 → 2ⁿ.']},
+
+{id:'secuenciales',t:'Circuitos secuenciales y biestables',sim:[['secuenciales.html#ff','Flip-flops']],body:`
+<p>En un circuito <b>secuencial</b> las salidas dependen de las entradas <b>y del estado anterior</b>: tienen <b>memoria</b>, implementada con realimentación. Son <b>asíncronos</b> si cambian apenas cambian las entradas, o <b>síncronos</b> si solo cambian con el flanco de una señal de reloj.</p>
+<div class="def"><b>Biestable</b>: circuito con dos estados estables que guarda un bit. Los asíncronos (o habilitados por nivel) se llaman <b>latch</b>; los síncronos que cambian en el flanco del reloj se llaman <b>flip-flop</b>.</div>
+<p>Notación: Q es el estado actual y Q⁺ (o Qₜ₊₁) el estado siguiente.</p>
+<table><thead><tr><th>Tipo</th><th>Comportamiento</th><th>Ecuación característica</th></tr></thead><tbody>
+<tr><td><b>SR</b></td><td>S = 1 pone en 1 (set); R = 1 pone en 0 (reset); 00 mantiene; <b>S = R = 1 está prohibido</b></td><td>Q⁺ = S + <span class="ov">R</span>Q (con SR = 0)</td></tr>
+<tr><td><b>JK</b> (universal)</td><td>Como el SR, pero J = K = 1 <b>invierte</b> (toggle)</td><td>Q⁺ = J<span class="ov">Q</span> + <span class="ov">K</span>Q</td></tr>
+<tr><td><b>D</b> (dato o delay)</td><td>Copia la entrada D en el flanco</td><td>Q⁺ = D</td></tr>
+<tr><td><b>T</b> (toggle)</td><td>T = 1 invierte; T = 0 mantiene</td><td>Q⁺ = T ⊕ Q</td></tr></tbody></table>
+<h3>Tabla de excitación (implementación)</h3>
+<p>Dice qué entradas hay que poner para lograr cada transición. Se usa para diseñar contadores y máquinas de estado.</p>
+<table><thead><tr><th>Q → Q⁺</th><th>S R</th><th>J K</th><th>D</th><th>T</th></tr></thead><tbody>
+<tr><td>0 → 0</td><td>0 X</td><td>0 X</td><td>0</td><td>0</td></tr><tr><td>0 → 1</td><td>1 0</td><td>1 X</td><td>1</td><td>1</td></tr><tr><td>1 → 0</td><td>0 1</td><td>X 1</td><td>0</td><td>1</td></tr><tr><td>1 → 1</td><td>X 0</td><td>X 0</td><td>1</td><td>0</td></tr></tbody></table>
+<p>Las entradas asíncronas <b>PRESET</b> y <b>CLEAR</b> fuerzan Q a 1 o a 0 sin esperar el reloj. El flip-flop <b>maestro-esclavo</b> usa dos latches en cascada para que la salida cambie una sola vez por pulso de reloj.</p>`,
+key:['Secuencial: depende de entradas y estado (tiene memoria).','Latch: por nivel. Flip-flop: por flanco de reloj.','SR prohíbe S = R = 1; JK con 11 invierte; D copia; T con 1 invierte.','Tabla de excitación JK: 0→0: 0X, 0→1: 1X, 1→0: X1, 1→1: X0.']},
+
+{id:'registros',t:'Registros, contadores y máquinas de estado',sim:[['secuenciales.html#reg','Registros'],['secuenciales.html#cont','Contadores'],['secuenciales.html#rec','Reconocedores']],body:`
+<h3>Registros</h3>
+<p>Un <b>registro</b> es un conjunto de flip-flops (normalmente D) que guarda una palabra de n bits. Los <b>registros de desplazamiento</b> mueven los bits una posición en cada pulso de reloj. Según cómo se cargan y leen:</p>
+<ul><li><b>Serie – serie</b> (SISO): entra un bit por pulso y sale un bit por pulso; sirve como línea de retardo.</li><li><b>Serie – paralelo</b> (SIPO): convierte un dato serie en paralelo (recepción serie).</li><li><b>Paralelo – serie</b> (PISO): convierte de paralelo a serie (transmisión). Si la salida se reconecta a la entrada es <b>recirculante</b>.</li><li><b>Paralelo – paralelo</b> (PIPO): guarda una palabra completa; es un registro de almacenamiento.</li></ul>
+<p>Desplazar un binario un lugar a la izquierda equivale a multiplicarlo por 2; a la derecha, a dividirlo por 2.</p>
+<h3>Contadores</h3>
+<p>Un contador recorre una secuencia fija de estados. El <b>módulo</b> es la cantidad de estados distintos: con n flip-flops se cuenta hasta módulo 2ⁿ.</p>
+<ul><li><b>Asíncrono (ondulante o ripple):</b> solo el primer flip-flop recibe el reloj; cada uno toma como reloj la salida del anterior. Es simple, pero los retardos se acumulan y aparecen estados transitorios.</li><li><b>Síncrono (paralelo):</b> todos los flip-flops reciben el mismo reloj y cambian a la vez; las entradas se calculan con lógica combinacional. Es más rápido y no tiene estados falsos.</li></ul>
+<p>Para diseñar un contador síncrono: tabla de estados presente → siguiente, tabla de excitación de los flip-flops elegidos, un mapa de Karnaugh por cada entrada (J, K, D o T) y el circuito.</p>
+<h3>Máquinas de estado finito</h3>
+<ul><li><b>Moore:</b> la salida depende <b>solo del estado</b>. Se escribe dentro del círculo del estado.</li><li><b>Mealy:</b> la salida depende del <b>estado y de la entrada</b>. Se escribe en las flechas (entrada/salida).</li></ul>
+<p>Un <b>reconocedor de secuencias</b> pone la salida en 1 cuando detecta un patrón en la entrada serie (por ejemplo 101). Se diseña con el diagrama de estados, la tabla de estados, la asignación de códigos binarios a los estados y la tabla de excitación.</p>`,
+key:['Registro de desplazamiento: SISO, SIPO, PISO, PIPO.','Con n flip-flops: módulo hasta 2ⁿ.','Ripple: el reloj pasa de un FF al siguiente (lento, transitorios). Síncrono: todos al mismo reloj.','Moore: salida según el estado. Mealy: según estado y entrada.']}
+],
+cards:[['Postulado distributivo en forma suma','A + B·C = (A + B)·(A + C).'],['Teorema de absorción','A + A·B = A y A·(A + B) = A.'],['Derivada de la absorción','A + A\'·B = A + B.'],['De Morgan','(A + B)\' = A\'·B\' y (A·B)\' = A\' + B\'.'],['¿Por qué NAND y NOR son universales?','Porque con cualquiera de ellas sola se puede armar NOT, AND y OR.'],['¿Cuándo vale 1 una XOR?','Cuando hay una cantidad impar de entradas en 1.'],['Primera forma canónica','Suma de los mintérminos donde la función vale 1.'],['¿Cómo va una variable en un maxtérmino?','Directa si vale 0 y negada si vale 1.'],['¿Por qué el mapa de Karnaugh usa código Gray?','Para que las celdas vecinas difieran en una sola variable.'],['Un grupo de 4 celdas en un mapa de 4 variables da un término de…','2 variables (elimina 2).'],['Diferencia entre combinacional y secuencial','El secuencial tiene memoria: depende también del estado anterior.'],['¿Qué hace un multiplexor?','Elige con n líneas de selección cuál de 2ⁿ entradas pasa a la única salida.'],['Decodificador de n entradas','Tiene 2ⁿ salidas y activa la que corresponde al código.'],['Combinación prohibida del FF SR','S = R = 1.'],['Excitación JK para 0 → 1','J = 1, K = X.'],['Diferencia entre Moore y Mealy','Moore: salida según el estado. Mealy: según el estado y la entrada.']],
+quiz:[['A + A·B es igual a:',['A·B','A','B','A + B'],1,'Es el teorema de absorción.'],
+['A + A\'·B se simplifica a:',['A','B','A + B','A·B'],2,'Derivada de la absorción.'],
+['(A·B)\' es igual a:',['A\'·B\'','A\' + B\'','A + B','(A + B)\''],1,'De Morgan: se cambia la operación y se niega cada variable.'],
+['¿Qué compuerta da 1 solo si las entradas son distintas (2 entradas)?',['AND','NOR','XOR','XNOR'],2,'XOR = A\'B + AB\'.'],
+['La segunda forma canónica es:',['Suma de mintérminos','Producto de maxtérminos','Suma de maxtérminos','Producto de mintérminos'],1,'Producto de las sumas donde F = 0.'],
+['Si F = Σm(0,1,4) con 3 variables, entonces F = ΠM(…)',['0,1,4','2,3,5,6,7','5,6,7','0,2,4'],1,'Son los índices que faltan.'],
+['En un mapa de Karnaugh las filas se ordenan:',['00, 01, 10, 11','00, 01, 11, 10','11, 10, 01, 00','En cualquier orden'],1,'Código Gray.'],
+['Un multiplexor de 8 entradas necesita:',['2 líneas de selección','3 líneas de selección','8 líneas de selección','4 líneas de selección'],1,'2³ = 8.'],
+['Un decodificador de 3 entradas tiene:',['3 salidas','6 salidas','8 salidas','9 salidas'],2,'2³ = 8 salidas.'],
+['¿Qué flip-flop invierte su estado cuando sus dos entradas valen 1?',['SR','D','JK','Latch D'],2,'Con J = K = 1 el JK conmuta.'],
+['Con 4 flip-flops se puede armar un contador de módulo máximo:',['4','8','15','16'],3,'2⁴ = 16 estados.'],
+['En una máquina de Moore la salida depende de:',['La entrada','El estado actual','El estado y la entrada','El reloj únicamente'],1,'En Mealy depende también de la entrada.']]});
+
+U.push({id:'u3',n:'U3',t:'Arquitectura convencional y avanzada',d:'Arquitectura de Von Neumann y Harvard, CPU, memoria, E/S y buses, set de instrucciones, ciclo de instrucción, CISC y RISC, interrupciones.',
+secs:[
+{id:'intro',t:'Arquitectura y organización',body:`
+<p>La <b>arquitectura</b> de una computadora son los atributos visibles para el programador: el set de instrucciones, la cantidad de bits para representar datos, los modos de direccionamiento y los mecanismos de E/S. La <b>organización</b> es cómo se implementan esos atributos en hardware: señales de control, interfaces, tecnología de memoria. Dos máquinas pueden tener la misma arquitectura con distinta organización (por ejemplo, toda la familia x86 ejecuta los mismos programas).</p>
+<p>Una computadora tiene cuatro componentes funcionales: <b>procesamiento</b> (CPU), <b>almacenamiento</b> (memoria), <b>entrada/salida</b> y la <b>interconexión</b> entre ellos (buses).</p>`,
+key:['Arquitectura: lo que ve el programador (ISA). Organización: cómo se implementa.','Componentes: CPU, memoria, E/S y buses.']},
+
+{id:'vn',t:'Arquitectura de Von Neumann',sim:[['arquitectura.html#vn','Von Neumann y Harvard']],body:`
+<p>Propuesta por John von Neumann en 1945, se basa en el <b>concepto de programa almacenado</b>: las instrucciones y los datos se guardan juntos en <b>la misma memoria</b>, en binario, y la CPU accede a ella por un <b>único bus</b>. Para cambiar de tarea alcanza con cargar otro programa, sin recablear la máquina.</p>
+<p>Las instrucciones se ejecutan <b>en secuencia</b>, una después de otra, salvo que una instrucción de salto cambie el orden.</p>
+<h3>Componentes</h3>
+<ul><li><b>CPU</b>: unidad de control, unidad aritmética y lógica y registros.</li><li><b>Memoria principal</b>: guarda datos e instrucciones.</li><li><b>Subsistema de E/S</b>: comunica con el exterior.</li><li><b>Buses</b>: los caminos que los unen.</li></ul>
+<h3>Ventajas y limitaciones</h3>
+<p><b>Ventajas:</b> diseño simple, aprovecha bien la memoria (el espacio se reparte libremente entre código y datos) y hay una sola forma de acceder a todo.</p>
+<p><b>Limitación:</b> como datos e instrucciones comparten el bus, no se puede buscar una instrucción mientras se transfiere un dato. Esa espera se llama <b>cuello de botella de Von Neumann</b>: la CPU es mucho más rápida que la memoria y pasa tiempo esperando. Se atenúa con memorias caché, pipeline y buses más anchos.</p>`,
+key:['Programa almacenado: datos e instrucciones en la misma memoria.','Un único bus para datos e instrucciones → cuello de botella de Von Neumann.','Ejecución secuencial salvo saltos.']},
+
+{id:'cpu',t:'La CPU: unidad de control, ALU y registros',sim:[['arquitectura.html#ciclo','Ciclo de instrucción']],body:`
+<h3>Unidad de control (UC)</h3>
+<p>Dirige todo el funcionamiento: <b>busca</b> las instrucciones en memoria, las <b>decodifica</b> y genera las <b>señales de control</b> (microórdenes) para que cada componente haga su parte en el momento justo. Sus elementos:</p>
+<ul><li><b>Contador de programa (CP o PC)</b>: tiene la dirección de la <b>próxima instrucción</b>. Se incrementa después de cada búsqueda o se carga con la dirección de destino en un salto.</li><li><b>Registro de instrucción (RI)</b>: guarda la instrucción que se está ejecutando.</li><li><b>Decodificador</b>: interpreta el código de operación.</li><li><b>Secuenciador</b>: genera las microórdenes en orden, sincronizado por el reloj.</li><li><b>Reloj</b>: marca los tiempos con pulsos de frecuencia fija.</li></ul>
+<p>La UC puede ser <b>cableada</b> (las señales salen de circuitos lógicos: más rápida, típica de RISC) o <b>microprogramada</b> (cada instrucción se ejecuta como una secuencia de microinstrucciones guardadas en una memoria de control: más flexible, típica de CISC).</p>
+<h3>Unidad aritmética y lógica (ALU o UAL)</h3>
+<p>Hace las operaciones <b>aritméticas</b> (suma, resta, multiplicación, división) y <b>lógicas</b> (AND, OR, NOT, comparaciones, desplazamientos). No decide nada: ejecuta lo que la UC le indica. Sus elementos son el <b>circuito operacional</b>, los <b>registros de entrada</b> (REN1, REN2), el <b>acumulador</b>, donde queda el resultado, y el <b>registro de estado</b> (flags), que indica características del resultado: cero, signo, acarreo, desbordamiento.</p>
+<h3>Registros</h3>
+<p>Son memorias pequeñísimas y muy rápidas dentro de la CPU que guardan la información de la instrucción en curso. Los que conectan con la memoria son:</p>
+<ul><li><b>Registro de dirección de memoria (RDM o MAR)</b>: la dirección a la que se va a acceder.</li><li><b>Registro de intercambio de memoria (RIM o MBR/MDR)</b>: el dato que se lee o se va a escribir.</li></ul>
+<p>Hay registros <b>visibles al programador</b> (de propósito general, de dirección, de estado) y registros de <b>control y estado</b> que usa la UC internamente (PC, RI, RDM, RIM).</p>`,
+key:['UC: busca, decodifica y emite microórdenes. Cableada (rápida, RISC) o microprogramada (flexible, CISC).','PC: dirección de la próxima instrucción. RI: instrucción actual.','ALU: opera; resultado en el acumulador; flags en el registro de estado.','RDM: dirección a acceder. RIM: dato leído o a escribir.']},
+
+{id:'buses',t:'Memoria, E/S y buses',sim:[['memorias.html#rw','Lectura y escritura']],body:`
+<h3>Memoria principal</h3>
+<p>Guarda los programas y datos en ejecución. Está formada por celdas, cada una con una <b>dirección</b> única. El <b>selector</b> (decodificador de direcciones) activa la celda indicada en el RDM, y el dato pasa por el RIM.</p>
+<h3>Subsistema de entrada/salida</h3>
+<p>Comunica la computadora con los periféricos a través de <b>módulos o controladores de E/S</b> que adaptan velocidades, formatos y señales. La transferencia puede ser <b>programada</b> (la CPU consulta el estado del dispositivo), <b>por interrupciones</b> o por <b>DMA</b> (acceso directo a memoria, sin pasar por la CPU).</p>
+<h3>Buses</h3>
+<p>Un <b>bus</b> es un conjunto de líneas (cables o pistas) compartidas que transportan información entre componentes. El <b>bus del sistema</b> tiene tres partes:</p>
+<table><thead><tr><th>Bus</th><th>Lleva</th><th>Sentido</th><th>Su ancho determina</th></tr></thead><tbody>
+<tr><td><b>De datos</b></td><td>Los datos e instrucciones</td><td>Bidireccional</td><td>Cuántos bits se transfieren por vez</td></tr>
+<tr><td><b>De direcciones</b></td><td>La dirección de la celda o del puerto</td><td>Unidireccional (de la CPU hacia afuera)</td><td>La capacidad máxima de memoria: con n líneas, 2ⁿ direcciones</td></tr>
+<tr><td><b>De control</b></td><td>Señales de lectura/escritura, reloj, interrupciones, reset</td><td>Cada línea tiene su sentido</td><td>—</td></tr></tbody></table>
+<p>Como el bus es compartido, solo un dispositivo puede transmitir a la vez: un <b>árbitro</b> decide quién lo usa. Los buses pueden ser <b>paralelos</b> (varios bits a la vez) o <b>serie</b> (un bit por vez, como USB o PCI Express).</p>`,
+key:['Bus de datos: bidireccional. Bus de direcciones: unidireccional; n líneas → 2ⁿ direcciones. Bus de control: L/E, reloj, IRQ.','E/S: programada, por interrupciones o DMA.']},
+
+{id:'harvard',t:'Arquitectura Harvard',sim:[['arquitectura.html#vn','Von Neumann y Harvard']],body:`
+<p>Usa <b>memorias separadas para instrucciones y para datos</b>, cada una con su propio bus. La CPU puede leer una instrucción y un dato <b>al mismo tiempo</b>.</p>
+<p><b>Ventajas:</b> mayor velocidad (las transferencias se superponen), y el ancho de las instrucciones no depende del ancho de los datos: cada memoria se diseña a la medida de lo que guarda.</p>
+<p><b>Desventajas:</b> más complejidad y costo (dos buses), y el espacio de cada memoria es fijo: no se puede usar para datos la memoria de programa que sobra.</p>
+<p><b>Dónde se usa:</b> microcontroladores (PIC, AVR), procesadores digitales de señales (DSP) y, dentro de los procesadores de PC, en la <b>caché L1</b>, separada en L1 de instrucciones y L1 de datos. Por eso se dice que las CPU actuales son una <b>Harvard modificada</b>: Von Neumann hacia la memoria principal y Harvard en la caché.</p>
+<table><thead><tr><th></th><th>Von Neumann</th><th>Harvard</th></tr></thead><tbody><tr><td>Memorias</td><td>Una para todo</td><td>Instrucciones y datos separadas</td></tr><tr><td>Buses</td><td>Uno compartido</td><td>Uno por memoria</td></tr><tr><td>Acceso simultáneo</td><td>No</td><td>Sí</td></tr><tr><td>Complejidad</td><td>Menor</td><td>Mayor</td></tr></tbody></table>`,
+key:['Harvard: memorias y buses separados para instrucciones y datos → acceso simultáneo.','Se usa en microcontroladores, DSP y en la caché L1 (L1i y L1d).']},
+
+{id:'isa',t:'Set de instrucciones (ISA)',sim:[['arquitectura.html#isa','Formatos y endianness']],body:`
+<p>El <b>set de instrucciones</b> (ISA, Instruction Set Architecture) es el conjunto de instrucciones que el procesador sabe ejecutar. Es la frontera entre hardware y software: lo que ve el programador en lenguaje de máquina o ensamblador.</p>
+<p>Cada instrucción tiene un <b>código de operación</b> (qué hacer) y <b>operandos</b> o referencias a operandos (con qué hacerlo, dónde guardar el resultado y, a veces, cuál es la próxima instrucción).</p>
+<h3>En qué se diferencian los sets de instrucciones</h3>
+<p><b>1. Tamaño de las instrucciones.</b> <b>Fijo</b> (todas igual de largas, decodificación simple, típico de RISC) o <b>variable</b> (código más compacto pero decodificación más compleja, típico de CISC). El tamaño se relaciona con el ancho del bus de datos, la cantidad de registros y los modos de direccionamiento.</p>
+<p><b>2. Cantidad de operandos o direcciones.</b></p>
+<ul><li><b>3 direcciones:</b> ADD X, A, B (X ← A + B). Programas cortos, instrucciones largas.</li><li><b>2 direcciones:</b> ADD A, B (A ← A + B): un operando es también el destino. Es el caso del x86.</li><li><b>1 dirección:</b> ADD B (AC ← AC + B): el otro operando está implícito en el <b>acumulador</b>.</li><li><b>0 direcciones:</b> ADD: los operandos están implícitos en la <b>pila</b> (máquina de pila).</li></ul>
+<p>Menos direcciones → instrucciones más cortas y CPU más simple, pero más instrucciones por programa.</p>
+<p><b>3. Tipos y formatos de datos:</b> enteros, punto flotante, caracteres, lógicos, direcciones. Los tipos de instrucciones son de transferencia de datos, aritméticas, lógicas, de conversión, de E/S, de control del sistema y de transferencia de control (saltos y llamadas).</p>
+<p><b>4. Modos de direccionamiento</b> (ver la sección siguiente).</p>
+<p><b>5. Localización de los operandos</b> de las operaciones aritmético-lógicas:</p>
+<ul><li><b>Registro-registro (load-store):</b> solo operan con registros; a memoria se accede con LOAD y STORE. Es la de RISC (MIPS, ARM, RISC-V).</li><li><b>Registro-memoria:</b> un operando puede estar en memoria. Típico de CISC (x86).</li><li><b>Memoria-memoria:</b> todos en memoria (VAX); hoy prácticamente en desuso.</li></ul>
+<h3>Orden de los bytes</h3>
+<p>Cuando un dato ocupa varios bytes, <b>little endian</b> guarda primero (en la dirección más baja) el byte menos significativo: lo usa Intel. <b>Big endian</b> guarda primero el más significativo: Motorola, SPARC, protocolos de red.</p>
+<pre class="ex">4A3B2C1D a partir de 0031:
+Little endian: 0031=1D 0032=2C 0033=3B 0034=4A
+Big endian:    0031=4A 0032=3B 0033=2C 0034=1D</pre>`,
+key:['Instrucción = código de operación + operandos.','Tamaño fijo (RISC) o variable (CISC).','3, 2, 1 (acumulador) o 0 (pila) direcciones.','Load-store (RISC), registro-memoria (x86), memoria-memoria (VAX).','Little endian (Intel): primero el byte menos significativo.']},
+
+{id:'modos',t:'Modos de direccionamiento',sim:[['assembler.html#modos','Analizador de modos']],body:`
+<p>Son las formas de indicar en una instrucción dónde está el operando, y el procedimiento para calcular su <b>dirección efectiva</b>.</p>
+<table><thead><tr><th>Modo</th><th>Dónde está el operando</th><th>Ejemplo</th><th>Ventaja / desventaja</th></tr></thead><tbody>
+<tr><td><b>Inmediato</b></td><td>En la propia instrucción</td><td>MOV AX, 10</td><td>No accede a memoria; el valor está limitado al tamaño del campo</td></tr>
+<tr><td><b>Directo (absoluto)</b></td><td>En memoria, en la dirección escrita en la instrucción</td><td>MOV AX, [1000]</td><td>Un solo acceso; espacio de direcciones limitado</td></tr>
+<tr><td><b>Por registro</b></td><td>En un registro</td><td>ADD AL, BL</td><td>Muy rápido y el campo es corto; pocos registros</td></tr>
+<tr><td><b>Indirecto por registro</b></td><td>En memoria, en la dirección que contiene un registro</td><td>MOV AX, [SI]</td><td>Permite recorrer memoria cambiando el registro</td></tr>
+<tr><td><b>Indirecto a memoria</b></td><td>En memoria, en la dirección que está guardada en otra posición de memoria</td><td>—</td><td>Gran espacio de direcciones; dos accesos a memoria</td></tr>
+<tr><td><b>Implícito (inherente)</b></td><td>No se indica: lo determina el código de operación</td><td>CLC, PUSHF</td><td>Formato simple</td></tr></tbody></table>
+<h3>Con desplazamiento</h3>
+<p>La dirección efectiva se obtiene <b>sumando</b> el contenido de un registro y un valor de la instrucción:</p>
+<ul><li><b>Relativo:</b> se suma al <b>contador de programa</b>. Lo usan los saltos condicionales y los bucles (JNE 100: el código guarda la distancia, no la dirección).</li><li><b>Con registro base:</b> el registro tiene una dirección base y la instrucción un desplazamiento: MOV AX, [BX+08].</li><li><b>Indexado:</b> la instrucción tiene una dirección base y el registro índice el desplazamiento; ideal para recorrer vectores: MOV AH, [SI+0100].</li></ul>`,
+key:['Inmediato: el dato en la instrucción. Directo: la dirección en la instrucción.','Por registro: el dato en un registro. Indirecto por registro: la dirección en un registro.','Implícito: lo determina el código (CLC).','Relativo: PC + desplazamiento (saltos). Base: registro + desplazamiento. Indexado: dirección + índice.']},
+
+{id:'ciclo',t:'Ciclo de instrucción',sim:[['arquitectura.html#ciclo','Ciclo paso a paso']],body:`
+<p>Ejecutar un programa es repetir el <b>ciclo de instrucción</b>, que tiene dos fases: <b>búsqueda</b> (fetch) y <b>ejecución</b> (execute).</p>
+<h3>Fase de búsqueda (5 pasos)</h3>
+<ol><li>La UC copia el <b>PC</b> en el <b>RDM</b>.</li><li>El selector lee la celda indicada y deja la instrucción en el <b>RIM</b>.</li><li>La instrucción pasa del RIM al <b>RI</b>.</li><li>El <b>decodificador</b> interpreta el código de operación y prepara al secuenciador.</li><li>El <b>PC se incrementa</b> para apuntar a la siguiente instrucción.</li></ol>
+<h3>Fase de ejecución</h3>
+<p>Depende de la instrucción. Para SUMAR 033 992 993 (sumar el contenido de 033 y 992 y guardar en 993):</p>
+<ol><li>La dirección del primer operando (033) pasa del RI al RDM.</li><li>Se lee la celda y el dato queda en el RIM.</li><li>El dato pasa al registro de entrada 1 de la ALU.</li><li>La dirección del segundo operando (992) pasa al RDM.</li><li>Se lee la celda y el dato queda en el RIM.</li><li>El dato pasa al registro de entrada 2.</li><li>El secuenciador ordena la suma: el resultado queda en el acumulador y se actualizan los flags.</li><li>El resultado pasa del acumulador al RIM.</li><li>La dirección del resultado (993) pasa al RDM.</li><li>El contenido del RIM se escribe en la celda 993.</li></ol>
+<p>Al terminar, la UC vuelve a la fase de búsqueda con el nuevo valor del PC. Antes de empezar otra búsqueda verifica si hay una <b>interrupción</b> pendiente.</p>
+<p>En una descripción más detallada el ciclo se divide en: búsqueda de la instrucción, decodificación, cálculo de la dirección de los operandos, búsqueda de operandos, ejecución y almacenamiento del resultado.</p>`,
+key:['Búsqueda: PC→RDM, memoria→RIM, RIM→RI, decodificar, PC+1.','Ejecución: traer operandos (RI→RDM, memoria→RIM→REN), operar en la ALU, guardar el resultado (acumulador→RIM, dirección→RDM, escribir).','Entre instrucciones se revisan las interrupciones.']},
+
+{id:'risc',t:'CISC, RISC y pipeline',sim:[['arquitectura.html#risc','Pipeline']],body:`
+<h3>CISC (Complex Instruction Set Computer)</h3>
+<p>Muchas instrucciones, algunas muy complejas, que pueden hacer en una sola instrucción lo que en otras arquitecturas lleva varias. Nació cuando la memoria era cara y lenta: programas más cortos ocupaban menos.</p>
+<ul><li>Instrucciones de longitud variable y muchos modos de direccionamiento.</li><li>Cantidad variable de ciclos por instrucción.</li><li>Operaciones directamente sobre memoria.</li><li>Unidad de control microprogramada.</li><li>Ejemplos: IBM 360/370, VAX, Motorola 680x0, Intel x86.</li></ul>
+<h3>RISC (Reduced Instruction Set Computer)</h3>
+<p>Se observó que la mayor parte del tiempo los programas usan un pequeño grupo de instrucciones simples (alrededor del 20% de las instrucciones forman el 80% del código). RISC ofrece pocas instrucciones simples y las ejecuta muy rápido.</p>
+<ul><li>Pocas instrucciones y pocos modos de direccionamiento.</li><li>Formato de <b>longitud fija</b>, fácil de decodificar.</li><li>La mayoría se ejecuta en <b>un ciclo</b>.</li><li>Arquitectura <b>load-store</b>: solo LOAD y STORE acceden a memoria.</li><li>Muchos registros y unidad de control cableada.</li><li>La complejidad pasa al <b>compilador</b>.</li><li>Ejemplos: ARM, MIPS, SPARC, PowerPC, RISC-V.</li></ul>
+<h3>Pipeline (segmentación)</h3>
+<p>Divide la ejecución en etapas (por ejemplo: búsqueda, decodificación, búsqueda de operandos, ejecución, almacenamiento) y procesa varias instrucciones <b>superpuestas</b>, cada una en una etapa distinta, como una línea de montaje. Con k etapas y n instrucciones:</p>
+<pre class="ex">sin pipeline: n · k ciclos
+con pipeline: k + (n − 1) ciclos
+5 etapas, 10 instrucciones: 50 ciclos contra 14</pre>
+<p>RISC aprovecha mejor el pipeline porque todas las instrucciones duran lo mismo. Lo frenan los <b>riesgos</b>: estructurales (dos etapas usan el mismo recurso), de datos (una instrucción necesita un resultado que todavía no está) y de control (saltos que cambian el flujo).</p>
+<p>Hoy las fronteras se mezclaron: los x86 son CISC por fuera pero traducen internamente cada instrucción a microoperaciones al estilo RISC.</p>`,
+key:['CISC: muchas instrucciones complejas, longitud variable, microprogramada, x86.','RISC: pocas simples, longitud fija, un ciclo, load-store, cableada, ARM.','Pipeline: k + n − 1 ciclos en lugar de n·k.','Riesgos: estructurales, de datos y de control.']},
+
+{id:'int',t:'Interrupciones',sim:[['arquitectura.html#int','Interrupciones y pila']],body:`
+<p>Una <b>interrupción</b> es una señal que pide al procesador que atienda un evento. Llega por una línea de solicitud (<b>IRQ</b>, Interrupt Request). Ejemplos: se presionó una tecla, el disco terminó de leer un bloque, pasó un intervalo del temporizador, llegó un paquete por la red.</p>
+<p>Permite que la CPU no pierda tiempo consultando a los dispositivos (polling): trabaja en otra cosa y el dispositivo avisa cuando está listo.</p>
+<h3>Cómo se atiende</h3>
+<ol><li><b>Ejecución normal</b> del programa.</li><li><b>Llega la IRQ.</b> La CPU termina la instrucción en curso (no la corta a la mitad).</li><li><b>Guarda el contexto</b> en la pila: la dirección de la próxima instrucción y el estado (flags y registros). Busca la dirección de la <b>rutina de servicio de interrupción</b> (ISR) en la <b>tabla de vectores de interrupción</b> y salta a ella.</li><li>La ISR atiende el dispositivo y termina con <b>IRET</b>, que restaura el contexto desde la pila.</li><li>El programa sigue exactamente donde se interrumpió, sin enterarse.</li></ol>
+<h3>La pila</h3>
+<p>Es una zona de memoria que funciona como <b>LIFO</b> (el último que entra es el primero que sale). El <b>puntero de pila</b> (SP) señala el tope. Gracias a la pila se pueden atender <b>interrupciones anidadas</b>: si una ISR es interrumpida por otra de mayor prioridad, las direcciones de retorno quedan apiladas y se recuperan en el orden correcto. La guía lo compara con un libro de recetas: anotás página y renglón en papelitos que apilás, y al terminar retomás por el de arriba.</p>
+<h3>Clasificación</h3>
+<ul><li><b>Por hardware externas:</b> las generan los dispositivos de E/S. Pueden ser <b>enmascarables</b> (la CPU puede ignorarlas temporalmente, con el flag IF) o <b>no enmascarables</b> (NMI, para eventos críticos como un error de memoria). Un <b>controlador de interrupciones</b> asigna prioridades cuando llegan varias.</li><li><b>Internas o excepciones:</b> las genera la propia CPU ante un error al ejecutar, como una división por cero o un código de operación inválido.</li><li><b>Por software:</b> las provoca el programa con una instrucción (INT 21h en x86) para pedir un servicio al sistema operativo o a la BIOS.</li></ul>`,
+key:['IRQ: pedido de atención de un dispositivo.','La CPU termina la instrucción, guarda dirección de retorno y estado en la pila, salta a la ISR (vía tabla de vectores) y vuelve con IRET.','Pila LIFO con SP: permite interrupciones anidadas.','Tipos: hardware (enmascarables y NMI), excepciones, software (INT).']}
+],
+cards:[['¿Qué es el concepto de programa almacenado?','Que las instrucciones se guardan en la misma memoria que los datos.'],['¿Qué es el cuello de botella de Von Neumann?','La limitación de compartir un único bus para datos e instrucciones, que obliga a la CPU a esperar.'],['Diferencia principal de Harvard','Memorias y buses separados para instrucciones y datos; acceso simultáneo.'],['¿Qué guarda el contador de programa?','La dirección de la próxima instrucción a ejecutar.'],['RDM y RIM','RDM: dirección de memoria a acceder. RIM: dato leído o a escribir.'],['UC cableada contra microprogramada','Cableada: más rápida (RISC). Microprogramada: más flexible, con microcódigo (CISC).'],['¿Qué bus es unidireccional?','El de direcciones, de la CPU hacia la memoria y la E/S.'],['¿Qué determina el ancho del bus de direcciones?','La cantidad de posiciones direccionables: 2ⁿ.'],['Instrucción de una dirección','El otro operando está implícito en el acumulador.'],['Little endian','Guarda primero el byte menos significativo (Intel).'],['Modo inmediato','El operando está en la propia instrucción.'],['Direccionamiento relativo','Dirección efectiva = PC + desplazamiento; lo usan los saltos.'],['Pasos de la fase de búsqueda','PC→RDM, memoria→RIM, RIM→RI, decodificar, incrementar PC.'],['Ciclos con pipeline','k + (n − 1) para n instrucciones y k etapas.'],['Arquitectura load-store','Solo LOAD y STORE acceden a memoria; típica de RISC.'],['¿Con qué instrucción termina una ISR en x86?','IRET.'],['¿Qué estructura permite interrupciones anidadas?','La pila (LIFO).']],
+quiz:[['En la arquitectura de Von Neumann:',['Datos e instrucciones están en memorias separadas','Datos e instrucciones comparten memoria y bus','No hay memoria principal','Cada instrucción tiene su propio bus'],1,'Es el concepto de programa almacenado.'],
+['La caché L1 dividida en instrucciones y datos es un ejemplo de:',['Von Neumann','Harvard','CISC','Pipeline'],1,'Memorias separadas para instrucciones y datos.'],
+['El registro que contiene la dirección de la próxima instrucción es:',['RI','RDM','PC','Acumulador'],2,'El contador de programa.'],
+['¿Qué bus es bidireccional?',['Datos','Direcciones','Ninguno','Los dos'],0,'Por el bus de datos se lee y se escribe.'],
+['Con un bus de direcciones de 20 líneas se direccionan:',['20 posiciones','1 M posiciones','20 KB','1 K posiciones'],1,'2²⁰ = 1 M.'],
+['En una máquina de 0 direcciones los operandos están en:',['El acumulador','La pila','Registros generales','La instrucción'],1,'Máquina de pila.'],
+['MOV AX, [SI] usa direccionamiento:',['Inmediato','Directo','Indirecto por registro','Implícito'],2,'SI contiene la dirección del operando.'],
+['CLC usa direccionamiento:',['Implícito','Inmediato','Relativo','Por registro'],0,'El operando (CF) lo indica el código de operación.'],
+['¿Cuál es característica de RISC?',['Instrucciones de longitud variable','Muchos modos de direccionamiento','Arquitectura load-store','UC microprogramada'],2,'Solo LOAD y STORE acceden a memoria.'],
+['Con pipeline de 5 etapas, 8 instrucciones tardan:',['40 ciclos','12 ciclos','13 ciclos','8 ciclos'],1,'5 + 8 − 1 = 12.'],
+['Ante una IRQ, la CPU primero:',['Corta la instrucción en curso','Termina la instrucción en curso','Reinicia el programa','Borra la pila'],1,'Después guarda el contexto y salta a la ISR.'],
+['Una división por cero genera una interrupción:',['Externa enmascarable','Interna (excepción)','Por software','NMI'],1,'La genera la propia CPU al ejecutar.']]});
+
+U.push({id:'u4',n:'U4',t:'Introducción a la programación en Assembler',d:'Lenguaje ensamblador y traductores, registros del 8086, banderas, segmentación, modos de direccionamiento, estructura de un programa, enlazadores y cargadores.',
+secs:[
+{id:'intro',t:'Lenguaje de máquina y ensamblador',sim:[['assembler.html#emu','Emulador estilo DEBUG']],body:`
+<p>El <b>lenguaje de máquina</b> es el nivel más bajo: instrucciones en binario que el procesador ejecuta directamente. Es imposible de escribir en la práctica. El <b>lenguaje ensamblador</b> (assembler) es su representación simbólica: cada instrucción de máquina se escribe con un <b>nemotécnico</b> (MOV, ADD, JMP) y operandos legibles. Una instrucción en ensamblador equivale, en general, a <b>una instrucción de máquina</b>.</p>
+<p>Cada procesador tiene su propio lenguaje de máquina y por lo tanto su propio ensamblador. Los procesadores Intel nuevos conservan las instrucciones de los anteriores por compatibilidad: por eso se habla de la <b>familia x86</b>.</p>
+<h3>¿Por qué estudiarlo?</h3>
+<p>Permite entender cómo funciona realmente el procesador (registros, memoria, flags, pila), escribir código muy rápido o muy chico, acceder directamente al hardware (controladores, sistemas embebidos, arranque del sistema) y analizar programas (depuración, seguridad, ingeniería inversa).</p>
+<h3>Campos de una sentencia</h3>
+<pre class="ex">ETIQUETA   NEMOTÉCNICO   OPERANDOS     ; COMENTARIO
+ciclo:     ADD           AX, [BX]      ; suma el valor apuntado por BX</pre>
+<ul><li><b>Etiqueta:</b> opcional; nombre simbólico de una dirección, por ejemplo el destino de un salto.</li><li><b>Nemotécnico:</b> la operación a realizar.</li><li><b>Operandos:</b> registros, datos o direcciones. En Intel el formato es <b>destino, fuente</b>.</li><li><b>Comentario:</b> el ensamblador lo ignora; documenta el programa.</li></ul>`,
+key:['Ensamblador: representación simbólica del lenguaje de máquina; una instrucción ≈ una instrucción de máquina.','Cada procesador tiene su propio assembler.','Campos: etiqueta, nemotécnico, operandos (destino, fuente) y comentario.']},
+
+{id:'traductores',t:'Traductores, enlazadores y cargadores',body:`
+<p>Un <b>traductor</b> convierte un programa <b>fuente</b> (escrito en un lenguaje simbólico) en un programa en lenguaje de máquina. Analiza el léxico y la sintaxis de cada sentencia y resuelve las referencias.</p>
+<table><thead><tr><th>Traductor</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td><b>Ensamblador</b></td><td>Traduce lenguaje ensamblador a código de máquina, casi uno a uno. Genera un <b>archivo objeto</b>.</td></tr>
+<tr><td><b>Compilador</b></td><td>Traduce un programa completo en lenguaje de alto nivel (C, Pascal) a código objeto, una sola vez y antes de ejecutarlo. Una sentencia de alto nivel genera muchas instrucciones de máquina. La ejecución después es rápida.</td></tr>
+<tr><td><b>Intérprete</b></td><td>Traduce y ejecuta sentencia por sentencia, cada vez que el programa corre. No genera un ejecutable; es más lento pero más cómodo para probar (Python, BASIC).</td></tr></tbody></table>
+<h3>El camino hasta el ejecutable</h3>
+<pre class="ex">programa.asm ──ensamblador──▶ programa.obj ──enlazador──▶ programa.exe ──cargador──▶ memoria
+  (fuente)                      (objeto)        + librerías    (ejecutable)               (se ejecuta)</pre>
+<ul><li><b>Enlazador (linker):</b> los programas grandes se dividen en módulos que se ensamblan o compilan por separado; cada objeto tiene sus direcciones referidas a 0 y referencias a otros módulos o a librerías. El enlazador resuelve esas referencias y genera un <b>único módulo ejecutable</b>.</li><li><b>Cargador (loader):</b> lleva el ejecutable desde el disco a la memoria principal, ajusta las direcciones según dónde quedó ubicado (reubicación) y le pasa el control.</li></ul>
+<p>A veces un mismo programa hace las dos tareas: <b>enlazador-cargador</b>.</p>`,
+key:['Ensamblador: .asm → .obj. Compilador: todo el programa de alto nivel antes de ejecutar. Intérprete: sentencia por sentencia en cada ejecución.','Enlazador: une módulos objeto y librerías en un ejecutable.','Cargador: pone el ejecutable en memoria y lo reubica.']},
+
+{id:'registros',t:'Registros del 8086',sim:[['assembler.html#reg','Explorador de registros']],body:`
+<p>El 8086 tiene <b>14 registros de 16 bits</b>.</p>
+<h3>De propósito general</h3>
+<p>Se pueden usar enteros (16 bits) o por mitades de 8 bits: H (parte alta) y L (parte baja). AX = AH:AL.</p>
+<table><thead><tr><th>Registro</th><th>Nombre</th><th>Uso especial</th></tr></thead><tbody>
+<tr><td><b>AX</b> (AH, AL)</td><td>Acumulador</td><td>Operaciones aritméticas, multiplicación y división, E/S</td></tr>
+<tr><td><b>BX</b> (BH, BL)</td><td>Base</td><td>Puede guardar direcciones (direccionamiento base)</td></tr>
+<tr><td><b>CX</b> (CH, CL)</td><td>Contador</td><td>Cantidad de repeticiones en LOOP y en instrucciones de cadena; CL en desplazamientos</td></tr>
+<tr><td><b>DX</b> (DH, DL)</td><td>Datos</td><td>Parte alta en MUL y DIV de 16 bits; número de puerto en E/S</td></tr></tbody></table>
+<h3>De segmento</h3>
+<table><tbody><tr><td><b>CS</b></td><td>Segmento de código: donde está el programa</td></tr><tr><td><b>DS</b></td><td>Segmento de datos</td></tr><tr><td><b>SS</b></td><td>Segmento de pila</td></tr><tr><td><b>ES</b></td><td>Segmento extra (datos adicionales, cadenas)</td></tr></tbody></table>
+<h3>Punteros e índices</h3>
+<table><tbody><tr><td><b>IP</b></td><td>Puntero de instrucción: desplazamiento de la próxima instrucción dentro de CS (es el contador de programa). No se modifica con MOV, solo con saltos, llamadas y retornos.</td></tr>
+<tr><td><b>SP</b></td><td>Puntero de pila: el tope de la pila dentro de SS.</td></tr><tr><td><b>BP</b></td><td>Puntero base: acceso a datos dentro de la pila (parámetros).</td></tr>
+<tr><td><b>SI</b></td><td>Índice fuente: recorrer datos de origen (cadenas, vectores).</td></tr><tr><td><b>DI</b></td><td>Índice destino.</td></tr></tbody></table>
+<h3>Segmentación y dirección física</h3>
+<p>El 8086 tiene un bus de direcciones de <b>20 bits</b> (1 MB) pero registros de 16. Por eso la memoria se divide en <b>segmentos</b> de hasta 64 KB y cada dirección se escribe como <b>segmento:desplazamiento</b>. La dirección física se calcula multiplicando el segmento por 16 (agregar un 0 en hexa) y sumando el desplazamiento:</p>
+<pre class="ex">CS:IP = 179A:0100
+dirección física = 179A0 + 0100 = 17AA0₁₆</pre>`,
+key:['Generales: AX acumulador, BX base, CX contador, DX datos (cada uno con H y L).','Segmentos: CS código, DS datos, SS pila, ES extra.','IP: próxima instrucción. SP: tope de pila. BP, SI, DI: punteros e índices.','Dirección física = segmento × 16 + desplazamiento (20 bits, 1 MB).']},
+
+{id:'flags',t:'Registro de banderas (flags)',sim:[['assembler.html#reg','Calculadora de banderas']],body:`
+<p>El registro de estado tiene bits individuales (banderas) que la ALU modifica según el resultado de cada operación, y que las instrucciones de salto condicional consultan.</p>
+<table><thead><tr><th>Flag</th><th>Nombre</th><th>Se pone en 1 cuando…</th><th>DEBUG 0 / 1</th></tr></thead><tbody>
+<tr><td><b>CF</b></td><td>Carry (acarreo)</td><td>hay acarreo o préstamo en el bit más significativo (desborde sin signo)</td><td>NC / CY</td></tr>
+<tr><td><b>PF</b></td><td>Parity (paridad)</td><td>el byte bajo del resultado tiene una cantidad <b>par</b> de unos</td><td>PO / PE</td></tr>
+<tr><td><b>AF</b></td><td>Auxiliary (acarreo auxiliar)</td><td>hay acarreo del bit 3 al 4 (se usa en BCD)</td><td>NA / AC</td></tr>
+<tr><td><b>ZF</b></td><td>Zero (cero)</td><td>el resultado es cero</td><td>NZ / ZR</td></tr>
+<tr><td><b>SF</b></td><td>Sign (signo)</td><td>el bit más significativo del resultado es 1 (negativo)</td><td>PL / NG</td></tr>
+<tr><td><b>OF</b></td><td>Overflow (desbordamiento)</td><td>el resultado con signo no entra en el rango</td><td>NV / OV</td></tr>
+<tr><td><b>DF</b></td><td>Direction</td><td>(control) las instrucciones de cadena decrementan SI y DI</td><td>UP / DN</td></tr>
+<tr><td><b>IF</b></td><td>Interrupt</td><td>(control) se aceptan interrupciones enmascarables</td><td>DI / EI</td></tr>
+<tr><td><b>TF</b></td><td>Trap</td><td>(control) se ejecuta paso a paso</td><td>—</td></tr></tbody></table>
+<p>Las seis primeras son de <b>estado</b> (las pone la ALU) y DF, IF y TF son de <b>control</b> (las pone el programador con CLD, STD, CLI, STI).</p>
+<pre class="ex">MOV AL, 7F
+ADD AL, 01   → AL = 80
+CF = 0 (no hay acarreo fuera del bit 7)
+OF = 1 (127 + 1 no entra en un byte con signo)
+SF = 1, ZF = 0, AF = 1, PF = 0 (un solo 1 en 80)</pre>
+<p>CMP resta sin guardar el resultado: solo actualiza los flags para el salto siguiente (JE/JZ si ZF = 1, JNE/JNZ si ZF = 0, JC si CF = 1, JS si SF = 1…).</p>`,
+key:['CF: acarreo sin signo. OF: desborde con signo. ZF: resultado 0. SF: bit más alto en 1. PF: cantidad par de unos. AF: acarreo del bit 3.','DF, IF, TF son de control.','CMP actualiza flags sin guardar el resultado; los saltos condicionales los consultan.']},
+
+{id:'modos',t:'Modos de direccionamiento en x86',sim:[['assembler.html#modos','Analizador de modos']],body:`
+<table><thead><tr><th>Modo</th><th>Ejemplo</th><th>Qué hace</th></tr></thead><tbody>
+<tr><td><b>Inmediato</b></td><td>MOV AX, 1234</td><td>Carga el valor 1234 (está en la instrucción)</td></tr>
+<tr><td><b>Directo</b></td><td>MOV AX, [0200]</td><td>Carga lo que hay en la dirección DS:0200</td></tr>
+<tr><td><b>Por registro</b></td><td>MOV AX, BX</td><td>Copia el contenido de BX</td></tr>
+<tr><td><b>Indirecto por registro</b></td><td>MOV AL, [BX]</td><td>Carga el byte de la dirección que contiene BX (vale BX, SI, DI, BP)</td></tr>
+<tr><td><b>Implícito</b></td><td>CLC, PUSHF, CBW</td><td>El operando lo fija la instrucción</td></tr>
+<tr><td><b>Relativo</b></td><td>JNE 0107</td><td>Salta a IP + desplazamiento; en el código se guarda la distancia</td></tr>
+<tr><td><b>Base + desplazamiento</b></td><td>MOV AX, [BX+08]</td><td>Dirección = BX + 8</td></tr>
+<tr><td><b>Indexado</b></td><td>MOV AL, [SI+0100]</td><td>Dirección = SI + 100</td></tr>
+<tr><td><b>Base indexado</b></td><td>MOV AL, [BX+SI+2]</td><td>Dirección = BX + SI + 2</td></tr></tbody></table>
+<p>Reglas del x86: <b>no se puede mover de memoria a memoria</b> en una sola instrucción (hay que pasar por un registro), ni cargar un valor inmediato en un registro de segmento, ni usar CS como destino. Los dos operandos tienen que ser del mismo tamaño; si no se deduce de un registro, se aclara con BYTE PTR o WORD PTR.</p>
+<h3>Cálculo de un salto relativo corto</h3>
+<pre class="ex">0100: …
+0107: ADD AX, 2        ← destino
+…
+010E: JNE 0107         ← ocupa 2 bytes: 75 F7
+desplazamiento = destino − (dirección del salto + 2) = 0107 − 0110 = −9 = F7</pre>`,
+key:['Directo: [dirección]. Indirecto por registro: [BX], [SI], [DI], [BP].','Relativo en saltos: desplazamiento = destino − dirección de la instrucción siguiente.','No hay MOV de memoria a memoria; BYTE PTR / WORD PTR para aclarar el tamaño.']},
+
+{id:'instr',t:'Instrucciones básicas y estructura de un programa',sim:[['assembler.html#emu','Ejercicios del práctico']],body:`
+<table><thead><tr><th>Grupo</th><th>Instrucciones</th></tr></thead><tbody>
+<tr><td>Transferencia</td><td>MOV destino, fuente · XCHG (intercambia) · PUSH / POP (pila) · IN / OUT (puertos)</td></tr>
+<tr><td>Aritméticas</td><td>ADD, ADC (con acarreo), SUB, SBB, INC, DEC, NEG (C2), MUL / DIV (sin signo, implícitamente con AX y DX), CMP, DAA (ajuste BCD)</td></tr>
+<tr><td>Lógicas</td><td>AND, OR, XOR, NOT, TEST · SHL / SHR (desplazamientos), ROL / ROR (rotaciones)</td></tr>
+<tr><td>Saltos</td><td>JMP (incondicional) · JE/JZ, JNE/JNZ, JC, JNC, JS, JA, JB, JG, JL (condicionales) · LOOP (decrementa CX y salta si no es 0)</td></tr>
+<tr><td>Subrutinas e interrupciones</td><td>CALL / RET · INT n / IRET</td></tr>
+<tr><td>Control de flags</td><td>CLC, STC, CLD, STD, CLI, STI</td></tr></tbody></table>
+<h3>Estructura de un programa (MASM/TASM)</h3>
+<pre class="ex">.MODEL SMALL
+.STACK 100h
+.DATA
+  mensaje DB 'Hola$'      ; DB define bytes, DW palabras
+.CODE
+inicio:
+  MOV AX, @DATA           ; inicializar DS
+  MOV DS, AX
+  MOV AH, 09h             ; servicio "mostrar cadena"
+  MOV DX, OFFSET mensaje
+  INT 21h                 ; llamada al DOS
+  MOV AH, 4Ch             ; terminar el programa
+  INT 21h
+END inicio</pre>
+<p>Las <b>directivas</b> (.MODEL, .DATA, DB, END) son órdenes para el ensamblador: no generan instrucciones de máquina.</p>
+<h3>DEBUG</h3>
+<p>Herramienta de DOS para escribir y probar código de máquina. Comandos: <b>A</b> (ensamblar), <b>U</b> (desensamblar), <b>R</b> (ver registros), <b>T</b> (ejecutar una instrucción), <b>G</b> (ejecutar), <b>D</b> (volcar memoria), <b>E</b> (editar memoria). Los números se escriben en hexadecimal y los programas .COM empiezan en el desplazamiento 0100.</p>`,
+key:['MOV destino, fuente. MUL y DIV usan AX (y DX) implícitamente.','LOOP decrementa CX y salta si CX ≠ 0.','Las directivas guían al ensamblador; no generan código.','INT 21h: servicios del DOS (AH = 4Ch termina).']}
+],
+cards:[['¿Qué es el lenguaje ensamblador?','La representación simbólica (con nemotécnicos) del lenguaje de máquina de un procesador.'],['Compilador contra intérprete','El compilador traduce todo antes de ejecutar; el intérprete traduce y ejecuta sentencia por sentencia.'],['¿Qué hace el enlazador?','Une los módulos objeto y librerías y resuelve sus referencias en un único ejecutable.'],['¿Qué hace el cargador?','Pone el ejecutable en memoria principal, lo reubica y le pasa el control.'],['Uso especial de CX','Contador de LOOP y de instrucciones repetitivas.'],['¿Qué registro tiene la dirección de la próxima instrucción en x86?','IP, junto con CS.'],['Dirección física de 179A:0100','179A0 + 0100 = 17AA0.'],['¿Cuándo se activa ZF?','Cuando el resultado es cero.'],['Diferencia entre CF y OF','CF: desborde sin signo (acarreo). OF: desborde con signo.'],['¿Qué hace CMP?','Resta sin guardar el resultado; solo actualiza las banderas.'],['¿Se puede hacer MOV [0200], [0300]?','No: no hay movimiento de memoria a memoria.'],['Desplazamiento de JNE 0107 en la dirección 010E','0107 − 0110 = −9 = F7.']],
+quiz:[['El programa que traduce de ensamblador a código de máquina es:',['Compilador','Intérprete','Ensamblador','Cargador'],2,''],
+['¿Qué programa une varios módulos objeto?',['Enlazador','Cargador','Ensamblador','Depurador'],0,'El linker resuelve referencias entre módulos.'],
+['El registro usado como contador en LOOP es:',['AX','BX','CX','DX'],2,''],
+['Los registros de segmento del 8086 son:',['AX, BX, CX, DX','CS, DS, SS, ES','SI, DI, BP, SP','IP y FLAGS'],1,''],
+['Después de MOV AL,FF y ADD AL,01:',['ZF=1 y CF=1','ZF=0 y CF=1','ZF=1 y CF=0','OF=1'],0,'FF + 1 = 100: AL queda en 00 con acarreo.'],
+['Después de MOV AL,7F y ADD AL,01, OF vale:',['0','1','Depende de CF','No cambia'],1,'127 + 1 no entra en un byte con signo.'],
+['MOV AX, [0200] usa direccionamiento:',['Inmediato','Directo','Indirecto','Implícito'],1,''],
+['MOV AL, [BX] usa direccionamiento:',['Por registro','Indirecto por registro','Inmediato','Relativo'],1,''],
+['La dirección física de 1000:0020 es:',['1020','10020','01020','10200'],1,'10000 + 0020.'],
+['En Intel el formato de los operandos es:',['fuente, destino','destino, fuente','Indistinto','Solo un operando'],1,''],
+['MUL BL multiplica BL por:',['AX','AL','BH','DX'],1,'El resultado queda en AX.'],
+['Las directivas como .DATA o DB:',['Generan código de máquina','Son órdenes para el ensamblador','Son interrupciones','Son registros'],1,'']]});
+
+U.push({id:'u5',n:'U5',t:'Memorias',d:'Concepto y características, capacidad y organización de la memoria principal, lectura y escritura, RAM y ROM, caché, memorias secundarias y jerarquía.',
+secs:[
+{id:'concepto',t:'Concepto y características',body:`
+<p>La <b>memoria</b> es el componente que guarda datos e instrucciones en forma binaria. Para la CPU, la memoria principal es una lista de <b>celdas</b> numeradas: cada una tiene una <b>dirección</b> y un <b>contenido</b>. La memoria no sabe qué significan los bits que guarda.</p>
+<h3>Características para clasificar memorias</h3>
+<table><tbody>
+<tr><td><b>Ubicación</b></td><td>Interna a la CPU (registros), principal, secundaria (externa).</td></tr>
+<tr><td><b>Capacidad</b></td><td>Cantidad de información que guarda, en bytes o en palabras.</td></tr>
+<tr><td><b>Unidad de transferencia</b></td><td>Palabra (memoria principal) o bloque (discos, caché).</td></tr>
+<tr><td><b>Método de acceso</b></td><td><b>Aleatorio</b> (cualquier posición en el mismo tiempo: RAM), <b>secuencial</b> (hay que recorrer en orden: cinta), <b>directo</b> (se va a un bloque y dentro se recorre: disco), <b>asociativo</b> (se busca por contenido: caché).</td></tr>
+<tr><td><b>Prestaciones</b></td><td><b>Tiempo de acceso</b> (desde que se pide hasta que el dato está disponible), <b>tiempo de ciclo</b> (entre dos accesos consecutivos) y <b>velocidad de transferencia</b>.</td></tr>
+<tr><td><b>Volatilidad</b></td><td><b>Volátil</b>: se borra al cortar la energía (RAM). <b>No volátil</b>: la conserva (ROM, flash, discos).</td></tr>
+<tr><td><b>Modificación</b></td><td>Lectura y escritura, solo lectura o principalmente de lectura.</td></tr>
+<tr><td><b>Tecnología</b></td><td>Semiconductores, magnética, óptica.</td></tr></tbody></table>`,
+key:['Celdas con dirección y contenido.','Acceso aleatorio (RAM), secuencial (cinta), directo (disco), asociativo (caché).','Volátil se borra sin energía; no volátil la conserva.','Tiempo de acceso, tiempo de ciclo y velocidad de transferencia.']},
+
+{id:'capacidad',t:'Capacidad y organización de la memoria principal',sim:[['memorias.html#cap','Calculadora de capacidad']],body:`
+<p>La memoria principal se organiza como una <b>matriz</b>: cada <b>fila</b> es un registro (posición direccionable) y cada <b>columna</b> es un bit de ese registro. El ancho de cada registro coincide con el ancho del bus de datos.</p>
+<pre class="ex">Capacidad = cantidad de registros × bits por registro
+
+1K × 4 bits = 1024 × 4 = 4096 bits = 512 bytes</pre>
+<h3>Relación con los buses</h3>
+<ul><li>El <b>bus de direcciones</b> elige el registro: con <b>n líneas</b> se seleccionan <b>2ⁿ registros</b>.</li><li>El <b>bus de datos</b> tiene tantas líneas como bits por registro: transfiere un registro completo por vez.</li></ul>
+<pre class="ex">Memoria de 4 GB con palabras de 32 bits (4 bytes):
+registros = 4 GB ÷ 4 B = 1 G = 2³⁰ → 30 líneas de dirección
+Con 16 líneas de dirección y bus de datos de 8 bits:
+2¹⁶ = 64 K registros × 1 byte = 64 KB</pre>
+<p>Prefijos binarios: K = 2¹⁰ = 1024, M = 2²⁰, G = 2³⁰, T = 2⁴⁰. Los fabricantes de discos usan prefijos <b>decimales</b> (1 GB = 10⁹ bytes); el sistema operativo suele usar <b>binarios</b> (1 GiB = 2³⁰). Un disco de 250 GB tiene unos 232,83 GiB: no falta espacio, son dos unidades distintas.</p>
+<h3>Armado de bancos</h3>
+<p>Si los chips son más chicos que lo que se necesita, se combinan: <b>en paralelo</b> (compartiendo direcciones) para ensanchar la palabra, y con un <b>decodificador</b> en las líneas de dirección altas para agregar más posiciones (cada salida del decodificador habilita un chip con su entrada CS, chip select).</p>
+<pre class="ex">Memoria 2K × 8 con chips de 1K × 4:
+- 2 chips en paralelo para tener 8 bits
+- 2 filas de chips para 2K posiciones → 4 chips
+- la línea A10 elige la fila (decodificador 1 a 2)</pre>`,
+key:['Capacidad = registros × bits por registro.','n líneas de dirección → 2ⁿ registros. Bus de datos = bits por registro.','K = 2¹⁰, M = 2²⁰, G = 2³⁰; GB decimal (10⁹) contra GiB binario (2³⁰).','Chips en paralelo ensanchan la palabra; un decodificador agrega posiciones.']},
+
+{id:'rw',t:'Lectura y escritura',sim:[['memorias.html#rw','Lectura y escritura paso a paso']],body:`
+<p>El <b>controlador de memoria</b> coordina los accesos: recibe la dirección y la señal de control, selecciona la celda y gestiona los tiempos (y, en la DRAM, el refresco). La señal de control <b>L/E</b> indica la operación: <b>L/E = 1 lectura, L/E = 0 escritura</b>.</p>
+<h3>Lectura</h3>
+<ol><li>La UC activa la lectura (L/E = 1) en el bus de control.</li><li>La CPU pone la dirección en el bus de direcciones.</li><li>La memoria selecciona la celda y, pasado el tiempo de acceso, pone su contenido en el bus de datos.</li><li>La CPU toma el dato. La lectura <b>no destruye</b> el contenido de la celda.</li></ol>
+<h3>Escritura</h3>
+<ol><li>La CPU pone la dirección en el bus de direcciones.</li><li>La CPU pone el dato en el bus de datos.</li><li>La UC activa la escritura (L/E = 0).</li><li>La memoria guarda el dato en la celda; el contenido anterior se <b>pierde</b>.</li></ol>
+<pre class="ex">Ejemplo de la guía (palabra de 16 bits en dos celdas):
+Lectura desde 0207H: 0207H = 61H, 0208H = 15H → 6115H
+Escritura de 25B3H en 0207H: 0207H ← 25H, 0208H ← B3H
+(En un procesador Intel, little endian, el primer byte sería la parte baja.)</pre>`,
+key:['L/E = 1 lectura; L/E = 0 escritura.','Lectura: dirección → memoria pone el dato en el bus. No destructiva.','Escritura: dirección y dato en los buses, luego L/E = 0. Pisa el contenido anterior.']},
+
+{id:'ramrom',t:'Memoria principal: RAM y ROM',sim:[['memorias.html#tipos','Tipos de memoria']],body:`
+<h3>RAM (Random Access Memory)</h3>
+<p>De lectura y escritura, acceso aleatorio y <b>volátil</b>. Guarda el sistema operativo, los programas en ejecución y sus datos.</p>
+<table><thead><tr><th></th><th>SRAM (estática)</th><th>DRAM (dinámica)</th></tr></thead><tbody>
+<tr><td>Celda</td><td>Un flip-flop (6 transistores)</td><td>Un transistor y un capacitor</td></tr>
+<tr><td>Refresco</td><td>No necesita</td><td>Sí: el capacitor se descarga y hay que recargarlo periódicamente</td></tr>
+<tr><td>Velocidad</td><td>Muy rápida</td><td>Más lenta</td></tr>
+<tr><td>Densidad / costo por bit</td><td>Baja / alto</td><td>Alta / bajo</td></tr>
+<tr><td>Uso</td><td>Caché</td><td>Memoria principal</td></tr></tbody></table>
+<p>La DRAM recibe la dirección en dos partes, fila y columna, con las señales <b>RAS</b> y <b>CAS</b>. La <b>SDRAM</b> está sincronizada con el reloj del sistema y la <b>DDR</b> (Double Data Rate) transfiere en los dos flancos del reloj; las generaciones DDR2 a DDR5 aumentan la velocidad y bajan el consumo.</p>
+<h3>ROM (Read Only Memory)</h3>
+<p>De solo lectura (o principalmente de lectura) y <b>no volátil</b>. Guarda el firmware, como la BIOS/UEFI que arranca la computadora.</p>
+<table><tbody><tr><td><b>ROM de máscara</b></td><td>Se graba al fabricarla; no se puede cambiar.</td></tr><tr><td><b>PROM</b></td><td>Programable una sola vez por el usuario (se queman fusibles).</td></tr><tr><td><b>EPROM</b></td><td>Se borra con luz ultravioleta (tiene una ventanita) y se reprograma.</td></tr><tr><td><b>EEPROM</b></td><td>Se borra eléctricamente, byte por byte, sin sacarla del circuito.</td></tr><tr><td><b>Flash</b></td><td>Se borra eléctricamente por bloques: más rápida y densa. Es la base de pendrives, SSD y BIOS actuales.</td></tr></tbody></table>`,
+key:['RAM: lectura/escritura, volátil. SRAM (flip-flop, rápida, caché) y DRAM (capacitor, refresco, principal).','DDR transfiere en los dos flancos del reloj.','ROM: no volátil. Máscara, PROM (una vez), EPROM (UV), EEPROM (eléctrica por byte), Flash (por bloques).']},
+
+{id:'cache',t:'Memoria caché',sim:[['memorias.html#jer','Simulador de caché']],body:`
+<p>La CPU es mucho más rápida que la DRAM: esa diferencia (latencia de memoria) la deja esperando. La <b>caché</b> es una memoria <b>SRAM</b> pequeña y muy rápida, entre la CPU y la memoria principal, que guarda <b>copias</b> de los datos e instrucciones que más probablemente se van a usar. No reemplaza a la memoria principal: la complementa.</p>
+<h3>Principio de localidad</h3>
+<ul><li><b>Temporal:</b> lo que se usó recién probablemente se vuelva a usar pronto (variables de un bucle).</li><li><b>Espacial:</b> probablemente se use lo que está cerca de lo que se usó (elementos siguientes de un vector, la instrucción siguiente). Por eso la caché trae <b>bloques</b> (líneas) de varios bytes.</li></ul>
+<h3>Acierto y fallo</h3>
+<p>Si el dato está en la caché es un <b>acierto</b> (hit) y se obtiene rápido; si no, es un <b>fallo</b> (miss): se busca en el nivel siguiente y se trae el bloque completo. La <b>tasa de aciertos</b> suele superar el 90%.</p>
+<pre class="ex">Tiempo medio = tasa de aciertos × t(caché) + tasa de fallos × (t(caché) + t(RAM))
+95% de aciertos, caché 4 ciclos, RAM 100: 0,95·4 + 0,05·104 = 9 ciclos</pre>
+<h3>Niveles</h3>
+<table><thead><tr><th>Nivel</th><th>Ubicación</th><th>Capacidad típica</th><th>Latencia</th></tr></thead><tbody>
+<tr><td>L1</td><td>Dentro de cada núcleo, dividida en <b>L1i</b> (instrucciones) y <b>L1d</b> (datos)</td><td>32 a 128 KB</td><td>3 a 5 ciclos</td></tr>
+<tr><td>L2</td><td>En el procesador, normalmente por núcleo</td><td>256 KB a varios MB</td><td>8 a 20 ciclos</td></tr>
+<tr><td>L3</td><td>Compartida por todos los núcleos (última caché, LLC)</td><td>Varios MB a decenas de MB</td><td>30 a 80 ciclos</td></tr>
+<tr><td>RAM</td><td>Fuera del procesador</td><td>GB</td><td>≈ 100 ciclos</td></tr></tbody></table>
+<h3>Correspondencia (dónde se ubica un bloque)</h3>
+<ul><li><b>Directa:</b> cada bloque solo puede ir a una línea (bloque mód cantidad de líneas). Simple, pero dos bloques que caen en la misma línea se pisan.</li><li><b>Totalmente asociativa:</b> el bloque puede ir a cualquier línea; hay que comparar todas las etiquetas a la vez.</li><li><b>Asociativa por conjuntos:</b> intermedia; el bloque va a un conjunto y dentro de él a cualquier línea.</li></ul>
+<p>Cuando hay que reemplazar, se usan políticas como <b>LRU</b> (el usado hace más tiempo) o FIFO. Para escribir: <b>write-through</b> (se escribe también en memoria) o <b>write-back</b> (se escribe en memoria recién al reemplazar el bloque).</p>`,
+key:['Caché: SRAM rápida con copias de lo más usado; se basa en la localidad temporal y espacial.','Hit: está en caché. Miss: se trae el bloque del nivel siguiente.','L1 (dividida i/d, 3–5 ciclos), L2 (8–20), L3 compartida (30–80), RAM ≈ 100.','Correspondencia directa, asociativa y por conjuntos; reemplazo LRU.']},
+
+{id:'secundaria',t:'Memorias secundarias',sim:[['perifericos.html#disco','Disco: tiempo de acceso']],body:`
+<p>Son memorias <b>no volátiles</b> de gran capacidad y bajo costo por bit, pero más lentas. La CPU no accede a ellas directamente: los datos pasan primero a la memoria principal.</p>
+<h3>Cinta magnética</h3>
+<p>Una cinta plástica con material magnetizable. Acceso <b>secuencial</b>: hay que recorrerla hasta llegar al dato. Muy barata y de gran capacidad: se usa para <b>copias de respaldo</b> y archivo.</p>
+<h3>Disco duro (HDD)</h3>
+<p><b>Platos</b> magnéticos que giran a velocidad constante (5400, 7200, 10000, 15000 rpm), con una <b>cabeza</b> de lectura/escritura por superficie montada en un brazo. Cada superficie se divide en <b>pistas</b> concéntricas y cada pista en <b>sectores</b> (512 bytes o 4 KB); las pistas a la misma distancia en todas las superficies forman un <b>cilindro</b>. Acceso <b>directo</b>.</p>
+<pre class="ex">Tiempo de acceso = tiempo de búsqueda (seek) + latencia rotacional + transferencia
+latencia media = media vuelta = (60 / rpm) / 2       a 7200 rpm ≈ 4,17 ms</pre>
+<h3>Almacenamiento óptico</h3>
+<p>Un <b>láser</b> lee los cambios de reflexión entre <b>hoyos</b> (pits) y <b>llanos</b> (lands) grabados en una única pista en <b>espiral</b>, desde el centro hacia afuera. CD (≈ 700 MB, láser infrarrojo), DVD (4,7 GB por capa, láser rojo), Blu-ray (25 GB por capa, láser azul-violeta: más corto, más densidad). Versiones de solo lectura (ROM), grabables una vez (R) y regrabables (RW).</p>
+<h3>Memoria flash y SSD</h3>
+<p>Basada en semiconductores (celdas de transistores de compuerta flotante), <b>sin partes móviles</b>. Más rápida, silenciosa y resistente a golpes que un disco; tiempo de acceso del orden de 0,1 ms. Se lee y escribe por páginas y se borra por bloques; las celdas soportan una cantidad limitada de escrituras, por eso el controlador reparte el desgaste (wear leveling). Según los bits por celda: SLC (1), MLC (2), TLC (3), QLC (4). Los SSD se conectan por SATA o por NVMe (PCI Express), mucho más rápido.</p>`,
+key:['Secundaria: no volátil, gran capacidad, barata, lenta; pasa por la memoria principal.','Cinta: acceso secuencial, respaldo.','HDD: platos, pistas, sectores, cilindros; acceso = búsqueda + latencia + transferencia.','Óptico: láser, pista en espiral; CD, DVD, Blu-ray.','SSD: flash sin partes móviles; desgaste limitado.']},
+
+{id:'jerarquia',t:'Jerarquía de memorias',sim:[['memorias.html#jer','Pirámide interactiva']],body:`
+<p>No existe una memoria a la vez rápida, grande y barata. Por eso se combinan varias tecnologías en una <b>jerarquía</b>: arriba lo más rápido, chico y caro por bit, y abajo lo más lento, grande y barato.</p>
+<pre class="ex">          Registros
+         Caché L1
+        Caché L2
+       Caché L3
+     Memoria principal (DRAM)
+   Memoria secundaria (SSD, HDD)
+ Almacenamiento de respaldo (cintas, nube)
+↑ más velocidad, más costo por bit      ↓ más capacidad, menos costo por bit</pre>
+<p>Cada nivel guarda una copia de una parte del nivel inferior. Gracias a la localidad, la mayoría de los accesos se resuelven en los niveles de arriba, y el sistema se comporta casi tan rápido como el nivel más rápido con la capacidad del más grande.</p>
+<p>La <b>memoria virtual</b> extiende la idea entre RAM y disco: el sistema operativo usa una parte del disco (archivo de paginación o swap) como si fuera RAM y mueve páginas entre ambos según se necesiten.</p>`,
+key:['Hacia arriba: más rápida y cara por bit; hacia abajo: más capacidad y barata.','Cada nivel guarda copias del siguiente; funciona por localidad.','Memoria virtual: parte del disco usada como extensión de la RAM.']}
+],
+cards:[['Acceso aleatorio','El tiempo de acceso no depende de la posición (RAM).'],['Acceso directo','Se llega a un bloque y dentro se recorre (disco).'],['1K × 4 bits en bytes','512 bytes.'],['Líneas de dirección para 4 GB con palabras de 32 bits','30 (2³⁰ registros).'],['Señal L/E para leer','L/E = 1.'],['¿La lectura borra el contenido?','No; la escritura sí reemplaza el contenido anterior.'],['SRAM contra DRAM','SRAM: flip-flop, rápida, sin refresco (caché). DRAM: capacitor, necesita refresco, barata (principal).'],['EPROM','Se borra con luz ultravioleta.'],['Flash','Se borra eléctricamente por bloques; base de los SSD.'],['Localidad temporal','Lo usado recién se vuelve a usar pronto.'],['Localidad espacial','Se usa lo que está cerca de lo usado.'],['¿Qué caché se divide en instrucciones y datos?','L1 (L1i y L1d).'],['Correspondencia directa','Cada bloque va a una única línea: bloque mód cantidad de líneas.'],['Tiempo de acceso a disco','Búsqueda + latencia rotacional + transferencia.'],['¿Por qué existe la jerarquía de memorias?','Porque ninguna tecnología es a la vez rápida, grande y barata.']],
+quiz:[['La RAM es:',['No volátil de solo lectura','Volátil de lectura y escritura','No volátil de lectura y escritura','Volátil de solo lectura'],1,''],
+['Una memoria de 2K × 8 bits tiene:',['2 KB y 11 líneas de dirección','16 KB y 8 líneas','2 KB y 8 líneas','8 KB y 11 líneas'],0,'2K = 2¹¹ registros de 1 byte.'],
+['Con 20 líneas de dirección y bus de datos de 8 bits la capacidad es:',['20 KB','1 MB','8 MB','160 KB'],1,'2²⁰ × 1 byte.'],
+['En una escritura:',['L/E = 1','L/E = 0','No se usa el bus de datos','No se usa el bus de direcciones'],1,''],
+['¿Qué memoria necesita refresco?',['SRAM','DRAM','ROM','Flash'],1,'El capacitor pierde la carga.'],
+['La caché se construye con:',['DRAM','SRAM','Flash','EPROM'],1,''],
+['Recorrer un vector en orden aprovecha la localidad:',['Temporal','Espacial','Asociativa','Secuencial'],1,''],
+['Si el dato no está en la caché se produce:',['Un hit','Un miss','Una interrupción','Un refresco'],1,''],
+['La cinta magnética tiene acceso:',['Aleatorio','Directo','Secuencial','Asociativo'],2,''],
+['¿Cuál de estas memorias es no volátil?',['DRAM','SRAM','Caché L1','Flash'],3,''],
+['En la jerarquía, al bajar de nivel:',['Aumenta la velocidad','Aumenta el costo por bit','Aumenta la capacidad','Disminuye el tiempo de acceso'],2,''],
+['La latencia rotacional media a 15000 rpm es:',['4 ms','2 ms','8 ms','0,5 ms'],1,'Una vuelta = 60000/15000 = 4 ms; media vuelta = 2 ms.']]});
+
+U.push({id:'u6',n:'U6',t:'Periféricos',d:'Concepto y conexión de periféricos, dispositivos de entrada y de salida, monitores, impresoras, discos y cintas, y calidad de los equipos.',
+secs:[
+{id:'intro',t:'Concepto y conexión',body:`
+<p>Se llaman <b>periféricos</b> los dispositivos con los que la computadora se comunica con el exterior y los que guardan información como <b>memoria auxiliar</b> de la principal, estén fuera o dentro del gabinete. Una computadora necesita:</p>
+<ul><li><b>Unidades de entrada:</b> para ingresar programas y datos.</li><li><b>Unidades de salida:</b> para entregar los resultados.</li><li><b>Memoria masiva o auxiliar:</b> suple las limitaciones de la RAM (poca capacidad y volatilidad). También puede verse como de E/S, porque se escribe y se lee, aunque lo que guarda no es directamente legible por el usuario.</li></ul>
+<p>Los dispositivos de entrada <b>transforman</b> la información externa en señales codificadas en binario; los de salida hacen el proceso inverso.</p>
+<h3>Distinciones importantes</h3>
+<ul><li><b>Periférico</b> no es lo mismo que <b>máquina auxiliar</b>: estas no están conectadas a la computadora y funcionan de forma autónoma (por ejemplo, antiguas perforadoras de tarjetas).</li><li><b>Periférico</b> no es lo mismo que <b>soporte de información</b>: el soporte es el medio físico donde se guarda (el DVD, el papel); el periférico es la unidad que lee o escribe sobre él (la lectora, la impresora).</li></ul>
+<h3>Conexión</h3>
+<p>Los periféricos se conectan al bus del sistema directamente o a través de <b>interfaces</b> (controladores), que adaptan sus características eléctricas y su velocidad a las del bus. La conexión puede ser <b>serie</b> (un bit por vez: USB, SATA) o <b>paralelo</b>.</p>
+<p>Cada periférico tiene una <b>parte mecánica</b> (motores, electroimanes, que determinan la velocidad) y una <b>parte electrónica</b> (que controla el funcionamiento). El sistema operativo los maneja con rutinas específicas: los <b>controladores</b> o drivers.</p>
+<h3>Técnicas de E/S</h3>
+<ul><li><b>Programada (polling):</b> la CPU consulta continuamente si el dispositivo está listo. Desperdicia tiempo de CPU.</li><li><b>Por interrupciones:</b> el dispositivo avisa con una IRQ cuando está listo; mientras, la CPU hace otra cosa.</li><li><b>DMA (acceso directo a memoria):</b> un controlador DMA transfiere bloques completos entre el dispositivo y la memoria sin pasar por la CPU, que solo interviene al principio y al final.</li></ul>`,
+key:['Periféricos: entrada, salida y memoria auxiliar.','Soporte (DVD, papel) ≠ periférico (lectora, impresora). Máquina auxiliar: no conectada.','Interfaces adaptan señales y velocidades al bus.','E/S programada, por interrupciones y por DMA.']},
+
+{id:'entrada',t:'Dispositivos de entrada',body:`
+<table><thead><tr><th>Dispositivo</th><th>Cómo funciona / para qué sirve</th></tr></thead><tbody>
+<tr><td><b>Teclado</b></td><td>Cada tecla cierra un contacto en una matriz; el controlador del teclado detecta la tecla y envía su código (scan code), que se traduce al carácter.</td></tr>
+<tr><td><b>Ratón (mouse)</b></td><td>Detecta el desplazamiento sobre una superficie (antes con una bola, hoy con un sensor óptico o láser) y lo traduce en movimiento del puntero.</td></tr>
+<tr><td><b>Lápiz óptico</b></td><td>Detecta la luz de la pantalla en el punto donde se apoya.</td></tr>
+<tr><td><b>Lector de marcas</b> (OMR)</td><td>Detecta marcas hechas en lugares predeterminados de un formulario (exámenes de opción múltiple, encuestas).</td></tr>
+<tr><td><b>Lector de caracteres magnéticos</b> (MICR)</td><td>Lee caracteres impresos con tinta magnética; se usa en los cheques.</td></tr>
+<tr><td><b>Detector de bandas magnéticas</b></td><td>Lee la banda magnética de tarjetas de crédito o de acceso.</td></tr>
+<tr><td><b>Lector de tarjetas chip</b> (inteligentes)</td><td>Se comunica con el microchip de la tarjeta, que tiene memoria y a veces procesador; más seguras que la banda.</td></tr>
+<tr><td><b>Lector óptico de caracteres</b> (OCR)</td><td>Reconoce caracteres impresos o manuscritos a partir de su imagen.</td></tr>
+<tr><td><b>Lector de código de barras</b></td><td>Un haz de luz lee barras de distinto ancho que codifican un número (productos, envíos).</td></tr>
+<tr><td><b>Reconocedor de voz</b></td><td>Digitaliza la voz y la compara con patrones para identificar palabras u órdenes.</td></tr>
+<tr><td><b>Sistemas biométricos</b></td><td>Identifican a una persona por rasgos físicos: huella, iris, rostro, voz.</td></tr>
+<tr><td><b>Pantalla táctil</b></td><td>Detecta el contacto sobre la pantalla (resistiva o capacitiva); es de entrada y de salida a la vez.</td></tr>
+<tr><td><b>Digitalizador</b> (tableta gráfica)</td><td>Superficie que registra las coordenadas de un lápiz; para diseño y dibujo técnico.</td></tr>
+<tr><td><b>Escáner</b></td><td>Captura una imagen de un documento con sensores de luz (CCD) y la convierte en una matriz de puntos. Se caracteriza por su resolución en ppp y la profundidad de color.</td></tr>
+<tr><td><b>RFID</b> (radiofrecuencia)</td><td>Lee sin contacto etiquetas con un chip y una antena (peajes, control de stock, tarjetas de transporte).</td></tr></tbody></table>`,
+key:['OMR: marcas en formularios. MICR: tinta magnética (cheques). OCR: reconoce caracteres.','Banda magnética y tarjeta chip (más segura).','Biométricos: huella, iris, rostro. RFID: sin contacto por radiofrecuencia.','Pantalla táctil: entrada y salida.']},
+
+{id:'salida',t:'Dispositivos de salida y monitores',sim:[['perifericos.html#mon','Memoria de video']],body:`
+<ul><li><b>Sintetizador de voz:</b> genera sonidos parecidos a la voz humana a partir de texto.</li><li><b>Visualizadores (displays):</b> pantallas pequeñas de pocos caracteres (LED, LCD) en equipos y electrodomésticos.</li><li><b>Trazador de gráficos (plotter):</b> dibuja planos y gráficos de gran tamaño con plumas o chorro de tinta; se usa en ingeniería y arquitectura.</li><li><b>Microfilm (COM):</b> la salida se fotografía en microfichas; los bancos lo usaban para archivar grandes volúmenes ahorrando papel.</li></ul>
+<h3>Monitores</h3>
+<p>La imagen está formada por <b>píxeles</b> (puntos de imagen). En los monitores <b>TRC</b> (tubo de rayos catódicos) un haz de electrones barre la pantalla de izquierda a derecha y de arriba abajo excitando el fósforo, y la imagen se refresca periódicamente. Los actuales son planos: <b>LCD</b> (cristal líquido con retroiluminación, hoy LED), <b>plasma</b> y <b>OLED/AMOLED</b> (cada píxel emite su propia luz, sin retroiluminación: más contraste y menos consumo).</p>
+<p>Según el color son <b>monocromos</b> o <b>color</b> (mezcla RGB: rojo, verde y azul). Según lo que muestran, <b>de caracteres</b> (la memoria guarda el código de cada celda y un generador de caracteres en ROM los dibuja) o <b>gráficos</b> (la memoria guarda cada píxel).</p>
+<h3>Parámetros</h3>
+<ul><li><b>Tamaño:</b> la diagonal, en pulgadas.</li><li><b>Resolución:</b> píxeles horizontales × verticales; no depende del tamaño. CGA 640×200, VGA 640×480, HGC 720×350, SVGA/XGA 1024×768, SXGA 1280×1024, UXGA 1600×1200, WUXGA 1920×1200, QXGA 2048×1536.</li><li><b>Profundidad de color:</b> bits por píxel; con n bits hay 2ⁿ colores (24 bits ≈ 16,7 millones).</li><li><b>Frecuencia de refresco:</b> veces por segundo que se redibuja la imagen (Hz).</li><li><b>Dot pitch:</b> distancia entre dos puntos del mismo color; cuanto menor, más nitidez.</li></ul>
+<pre class="ex">Memoria de video = resolución × bits por píxel ÷ 8
+1024 × 768 × 24 bits ÷ 8 = 2.359.296 bytes = 2,25 MiB</pre>
+<p>Los monitores TRC emitían radiación; se exigían normas como <b>MPR II</b> y <b>TCO</b> (baja radiación), además de las homologaciones de seguridad (TÜV, UL, CSA, CE).</p>`,
+key:['Salida: sintetizador de voz, displays, plotter, microfilm, monitor, impresora.','Monitor: TRC (barrido), LCD, plasma, OLED.','Resolución en píxeles (no depende del tamaño); colores = 2^(bits por píxel).','Memoria de video = ancho × alto × bits por píxel / 8.']},
+
+{id:'impresoras',t:'Impresoras',sim:[['perifericos.html#imp','Conversión cps, lpm, ppm']],body:`
+<p>Escriben la información sobre un soporte físico (papel). Tienen una parte mecánica (alimentación y arrastre del papel, por tractor con papel continuo o por fricción) y una parte electrónica.</p>
+<h3>Clasificación</h3>
+<p><b>Por la calidad:</b> normales (de línea, térmicas), semicalidad (algunas matriciales) y calidad (chorro de tinta, láser).</p>
+<p><b>Por el sistema de impresión:</b></p>
+<ul><li><b>De impacto:</b> una pieza golpea una cinta entintada contra el papel. Ruidosas, permiten copias con carbónico. Ejemplos: <b>matriz de puntos</b> (agujas que forman el carácter), de margarita (obsoleta), <b>de línea</b> (de cadena o tambor, para grandes volúmenes).</li><li><b>Sin impacto:</b> silenciosas y de mejor calidad. <b>Chorro de tinta</b> (gotas lanzadas por calor o por un piezoeléctrico), <b>láser</b> (un láser carga un tambor fotoconductor, el tóner se adhiere y se fija con calor), <b>térmica</b> (calor sobre papel termosensible: tickets).</li></ul>
+<p><b>Por la forma de imprimir:</b> de <b>caracteres</b> (uno por vez, como la matricial), de <b>líneas</b> (una línea completa por vez) y de <b>páginas</b> (forman la página completa antes de imprimir, como la láser).</p>
+<h3>Parámetros</h3>
+<ul><li><b>Velocidad:</b> <b>cps</b> (caracteres por segundo) en las de caracteres, <b>lpm</b> (líneas por minuto) en las de líneas, <b>ppm</b> (páginas por minuto) en las de páginas.</li><li><b>Caracteres por línea</b> y <b>ancho del papel</b> (en pulgadas).</li><li><b>Densidad de líneas:</b> líneas por pulgada.</li><li><b>Tipos de letra</b> disponibles.</li><li><b>Color:</b> se forma con cian, magenta y amarillo (CMY, más negro: CMYK).</li><li><b>Resolución:</b> puntos por pulgada (ppp o dpi).</li></ul>`,
+key:['Impacto (matricial, de línea; ruidosas, permiten copias) y sin impacto (chorro de tinta, láser, térmica).','De caracteres (cps), de líneas (lpm) y de páginas (ppm).','Color en CMY(K); resolución en ppp.']},
+
+{id:'discos',t:'Discos magnéticos, ópticos y cintas',sim:[['perifericos.html#disco','Tiempo de acceso'],['perifericos.html#cap','Capacidad de disco']],body:`
+<h3>Discos magnéticos</h3>
+<p>Uno o varios platos recubiertos de material magnetizable que giran a velocidad constante. Las cabezas de lectura/escritura flotan sobre cada superficie y se mueven juntas con un brazo. La información se organiza en <b>superficies</b>, <b>pistas</b> (circunferencias concéntricas), <b>sectores</b> (porciones de pista, la unidad mínima de lectura) y <b>cilindros</b>. Para acceder a un dato se indica <b>unidad, superficie, pista y sector</b>.</p>
+<pre class="ex">Capacidad = superficies × pistas por superficie × sectores por pista × bytes por sector
+Tiempo de acceso = búsqueda + latencia rotacional + transferencia</pre>
+<p><b>Tiempo de búsqueda:</b> lo que tarda el brazo en llevar la cabeza a la pista (3 a 14 ms). <b>Latencia rotacional:</b> la espera hasta que el sector pase bajo la cabeza; en promedio media vuelta (a 15000 rpm, 2 ms). <b>Transferencia:</b> el tiempo de leer los datos.</p>
+<h3>Parámetros de un disco</h3>
+<p>Tipo (cabezas fijas, paquetes de discos, cartuchos, Winchester, disquetes), capacidad, tamaño (diámetro del plato), tiempo medio de acceso, velocidad de transferencia, velocidad de rotación, número de superficies, de cabezas, de pistas, sectores por pista, palabras por sector, bits por palabra, densidad máxima (en la pista más interior, en bits por pulgada) y código de grabación (simple o doble densidad).</p>
+<h3>Cintas magnéticas</h3>
+<p>El medio más barato para grandes volúmenes. Se leen varias pistas en paralelo (normalmente un carácter más un bit de paridad). Se graba por <b>bloques</b>; entre bloque y bloque queda un espacio desperdiciado por la inercia, el <b>interbloque</b>. Marcas <b>BOT</b> y <b>EOT</b> indican el comienzo y el fin de la cinta. Acceso <b>secuencial</b>: muy lentas, ideales para respaldo.</p>
+<h3>Discos ópticos</h3>
+<p>Un láser lee hoyos y llanos en una pista en espiral. CD-ROM, DVD y Blu-ray, en versiones de solo lectura, grabables una vez (R) y regrabables (RW). Ver la sección de memorias secundarias de la U5.</p>`,
+key:['Disco: superficies, pistas, sectores, cilindros; dirección = unidad, superficie, pista, sector.','Acceso = búsqueda + latencia (media vuelta) + transferencia.','Cinta: bloques separados por interbloque; marcas BOT y EOT; acceso secuencial.']},
+
+{id:'calidad',t:'Calidad en computadoras personales',body:`
+<p><b>Calidad</b> es el conjunto de rasgos y características de un producto que lo hacen capaz de satisfacer necesidades establecidas o implícitas.</p>
+<p>Las diferencias de precio entre equipos se explican en buena parte por la calidad de sus componentes. Al comprar hay que revisar las <b>homologaciones</b> impresas en cada componente:</p>
+<ul><li><b>TÜV</b> (Alemania), <b>UL</b> (Estados Unidos), <b>CSA</b> (Canadá): seguridad eléctrica.</li><li><b>CE</b> (Unión Europea, obligatoria desde 1996): no es una marca de calidad en sentido amplio sino de seguridad y de <b>compatibilidad electromagnética</b>: el equipo no interfiere ni es afectado por otros aparatos.</li><li><b>MPR II</b> y <b>TCO</b>: baja radiación en monitores.</li></ul>
+<p>Para los procesos de fabricación y ensamblado existen las normas <b>ISO</b>: <b>ISO 9001</b> y <b>9002</b> (gestión de calidad) e <b>ISO 14001</b> (gestión ambiental). Que un equipo se fabrique en una planta certificada indica mayor fiabilidad.</p>`,
+key:['TÜV, UL, CSA: seguridad. CE: seguridad y compatibilidad electromagnética.','MPR II y TCO: baja radiación de monitores.','ISO 9001/9002: calidad del proceso; ISO 14001: ambiental.']}
+],
+cards:[['¿Qué es un periférico?','Un dispositivo que comunica la computadora con el exterior o que sirve de memoria auxiliar.'],['Soporte contra periférico','El soporte es el medio (DVD, papel); el periférico es la unidad que lo lee o escribe.'],['¿Para qué sirven las interfaces?','Para adaptar las características eléctricas y la velocidad del periférico al bus.'],['¿Qué es DMA?','Transferencia de bloques entre dispositivo y memoria sin pasar por la CPU.'],['MICR','Lector de caracteres magnéticos (cheques).'],['OMR','Lector de marcas en formularios.'],['¿Qué tiene de especial la pantalla táctil?','Es de entrada y de salida.'],['¿Depende la resolución del tamaño de la pantalla?','No: es la cantidad de píxeles.'],['Memoria de video de 640 × 480 con 8 bits por píxel','307.200 bytes = 300 KiB.'],['Unidad de velocidad de una impresora de líneas','lpm (líneas por minuto).'],['Impresoras de impacto','Matriz de puntos, margarita, de línea.'],['Componentes del tiempo de acceso a disco','Búsqueda + latencia rotacional + transferencia.'],['¿Qué es el interbloque?','El espacio desperdiciado entre bloques de una cinta, por la inercia.'],['¿Qué garantiza la marca CE?','Seguridad y compatibilidad electromagnética, no calidad en sentido amplio.']],
+quiz:[['Un DVD es:',['Un periférico de entrada','Un soporte de información','Una máquina auxiliar','Una interfaz'],1,'La lectora es el periférico.'],
+['¿Qué técnica de E/S transfiere bloques sin la CPU?',['Programada','Por interrupciones','DMA','Polling'],2,''],
+['Los cheques usan:',['OCR','OMR','MICR','RFID'],2,'Tinta magnética.'],
+['Las tarjetas de transporte sin contacto usan:',['Banda magnética','RFID','Código de barras','Biometría'],1,''],
+['¿Cuál es solo de salida?',['Escáner','Plotter','Pantalla táctil','Teclado'],1,''],
+['La resolución de un monitor indica:',['La diagonal en pulgadas','La cantidad de píxeles','La cantidad de colores','La frecuencia de refresco'],1,''],
+['Memoria para 800 × 600 a 16 bits por píxel:',['960.000 bytes','480.000 bytes','7.680.000 bytes','1.920.000 bytes'],0,'800 × 600 × 2 bytes.'],
+['Una impresora matricial mide su velocidad en:',['ppm','lpm','cps','dpi'],2,''],
+['La impresora láser es:',['De impacto y de caracteres','Sin impacto y de páginas','De impacto y de líneas','Sin impacto y de caracteres'],1,''],
+['Los colores de impresión se forman con:',['RGB','CMY(K)','HSV','Blanco y negro'],1,''],
+['La latencia rotacional media de un disco a 7200 rpm es aproximadamente:',['8,33 ms','4,17 ms','2 ms','14 ms'],1,'Media vuelta de 8,33 ms.'],
+['Las marcas BOT y EOT aparecen en:',['Discos duros','Cintas magnéticas','DVD','SSD'],1,'Comienzo y fin de cinta.']]});
+
+{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MODES=[['leer','Leer'],['resumen','Resumen'],['tarjetas','Tarjetas'],['test','Autoevaluación']];
+const store={get(k,d){try{const v=localStorage.getItem('aco-teo-'+k);return v==null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('aco-teo-'+k,JSON.stringify(v))}catch(_){}}};
+const S={mode:'leer',u:null,s:null,done:new Set(store.get('done',[])),fs:store.get('fs',0),tog:{},sum:'u1',card:{u:'all',i:0,flip:false,order:null,known:0},test:{u:'u1',ans:{}},q:''};
+const plain=h=>{const d=document.createElement('div');d.innerHTML=h.replace(/<(\/?(p|h3|li|td|th|tr|pre|div|br)[^>]*)>/g,' <$1>');return d.textContent.replace(/\s+/g,' ').trim()};
+U.forEach(u=>u.secs.forEach(s=>s.plain=plain(s.body)));
+function applyFs(){document.documentElement.style.setProperty('--fs',(19+S.fs)+'px')}
+function prog(u){return u.secs.filter(s=>S.done.has(u.id+'-'+s.id)).length}
+function renderIdx(){
+ $('#idx').innerHTML=`<div style="padding:0 8px 12px"><a href="#" data-home style="font-weight:600;text-decoration:none">Inicio del apunte</a></div>`+U.map(u=>{const p=prog(u),open=S.tog[u.id]??(S.u==u.id);
+  return `<div class="un${open?' open':''}"><button data-tg="${u.id}" aria-expanded="${open}"><span class="badge">${u.n}</span><span style="flex:1;min-width:0"><span class="tt">${esc(u.t)}</span><span class="pg">${p} de ${u.secs.length} estudiadas</span><span class="bar"><i style="width:${p/u.secs.length*100}%"></i></span></span></button>
+  <ol>${u.secs.map(s=>`<li><a href="#${u.id}-${s.id}" class="${S.u==u.id&&S.s==s.id&&S.mode=='leer'?'cur':''}"><span class="chk${S.done.has(u.id+'-'+s.id)?' on':''}"></span><span>${esc(s.t)}</span></a></li>`).join('')}</ol></div>`}).join('');
+ $('#idx').querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const id=b.dataset.tg,o=!b.parentElement.classList.contains('open');S.tog[id]=o;b.parentElement.classList.toggle('open',o);b.setAttribute('aria-expanded',o)});
+}
+function renderModes(){$('#modes').innerHTML=MODES.map(([k,n])=>`<button data-m="${k}" aria-pressed="${S.mode==k}">${n}</button>`).join('');$('#modes').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;S.q='';$('#q').value='';go();scrollTo(0,0)})}
+function flat(){const L=[];U.forEach(u=>u.secs.forEach(s=>L.push([u,s])));return L}
+function simLinks(s){return s.sim?`<div class="sims"><span style="color:var(--mute);font-weight:600">Practicalo:</span>${s.sim.map(([h,t])=>`<a href="${h}">${esc(t)} →</a>`).join('')}</div>`:''}
+
+function viewHome(){const tot=flat().length,d=S.done.size;
+ return `<div class="home"><p class="crumb">Apunte para el final</p><h1>Teoría de Arquitectura de Computadoras</h1><p class="lede">Las seis unidades resumidas a partir de las guías de la cátedra. Leé cada tema, marcalo como estudiado y repasá con el resumen, las tarjetas y la autoevaluación.</p>
+ <div class="card" style="margin-bottom:18px"><b>${d} de ${tot} temas estudiados</b><div class="bar" style="height:8px"><i style="width:${d/tot*100}%"></i></div><p style="margin:10px 0 0;color:var(--mute);font-size:14.5px">El progreso se guarda en este navegador.</p></div>
+ <div class="cards">${U.map(u=>`<a class="card" href="#${u.id}-${u.secs[0].id}"><span class="badge">${u.n}</span><h3>${esc(u.t)}</h3><p>${esc(u.d)}</p><p style="margin-top:8px;font-weight:600;color:var(--ink)">${prog(u)} de ${u.secs.length} temas</p></a>`).join('')}</div>
+ <h3 style="margin-top:28px">Cómo usar el apunte</h3><ul style="color:var(--mute);line-height:1.6"><li><b>Leer:</b> el desarrollo de cada tema, con ejemplos resueltos y lo importante resaltado al final.</li><li><b>Resumen:</b> solo las ideas clave de una unidad, para repasar la noche antes.</li><li><b>Tarjetas:</b> pregunta de un lado y respuesta del otro.</li><li><b>Autoevaluación:</b> preguntas de opción múltiple con la explicación de cada respuesta.</li></ul></div>`}
+
+function viewRead(){const L=flat(),i=L.findIndex(([u,s])=>u.id==S.u&&s.id==S.s);if(i<0)return viewHome();const[u,s]=L[i],k=u.id+'-'+s.id,dn=S.done.has(k),pv=L[i-1],nx=L[i+1];
+ return `<p class="crumb">${u.n} · ${esc(u.t)}</p><h1>${esc(s.t)}</h1>${simLinks(s)}<article class="txt">${s.body}</article>
+ <section class="key" aria-label="Ideas clave"><h2>Para el final</h2><ul>${s.key.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>
+ <div class="foot"><button class="btn ${dn?'done':'pri'}" id="mk">${dn?'✓ Estudiado':'Marcar como estudiado'}</button>
+ ${pv?`<a class="btn" href="#${pv[0].id}-${pv[1].id}" style="text-decoration:none;color:inherit"><small>Anterior</small>${esc(pv[1].t)}</a>`:''}
+ ${nx?`<a class="btn nx" href="#${nx[0].id}-${nx[1].id}" style="text-decoration:none;color:inherit"><small>Siguiente${nx[0].id!=u.id?' · '+nx[0].n:''}</small>${esc(nx[1].t)}</a>`:''}</div>`}
+
+function unitSel(cur,allow){return `<div class="unitsel" role="group" aria-label="Unidad">${allow?`<button data-us="all" aria-pressed="${cur=='all'}">Todas</button>`:''}${U.map(u=>`<button data-us="${u.id}" aria-pressed="${cur==u.id}">${u.n}</button>`).join('')}</div>`}
+function viewSum(){const uid=S.sum,u=U.find(x=>x.id==uid);
+ return `<p class="crumb">Resumen</p><h1>${u.n} · ${esc(u.t)}</h1>${unitSel(uid)}<p class="lede">Las ideas que no te pueden faltar en el final. Tocá un tema para ir al desarrollo completo.</p>
+ ${u.secs.map(s=>`<section class="key" style="margin:14px 0"><h2><a href="#${u.id}-${s.id}" data-read style="color:inherit">${esc(s.t)}</a></h2><ul>${s.key.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}`}
+function deck(){const C=S.card;let L=[];U.forEach(u=>{if(C.u=='all'||C.u==u.id)u.cards.forEach(c=>L.push([u,...c]))});if(!C.order||C.order.length!=L.length){C.order=L.map((_,i)=>i)}return C.order.map(i=>L[i])}
+function viewCards(){const C=S.card,D=deck(),n=D.length,i=((C.i%n)+n)%n,[u,q,a]=D[i];
+ return `<p class="crumb">Tarjetas</p><h1>Repaso con tarjetas</h1>${unitSel(C.u,true)}
+ <div class="fl"><button class="fc${C.flip?' flip':''}" id="fc" aria-label="Dar vuelta la tarjeta"><div><small>${u.n} · pregunta ${i+1} de ${n}</small>${esc(q)}<small style="margin-top:8px">Tocá para ver la respuesta</small></div><div class="bk"><small>Respuesta</small>${esc(a)}</div></button></div>
+ <div class="ctr"><button class="btn" id="cp">← Anterior</button><button class="btn pri" id="cf">${C.flip?'Ocultar respuesta':'Ver respuesta'}</button><button class="btn" id="cn">Siguiente →</button></div>
+ <div class="ctr"><button class="btn" id="cs">Mezclar</button></div>`}
+function viewTest(){const T=S.test,u=U.find(x=>x.id==T.u),A=T.ans[u.id]||{},ok=Object.entries(A).filter(([i,v])=>u.quiz[i][2]==v).length,tot=Object.keys(A).length;
+ return `<p class="crumb">Autoevaluación</p><h1>${u.n} · ${esc(u.t)}</h1>${unitSel(u.id)}
+ <p class="score">${ok} de ${u.quiz.length}${tot<u.quiz.length?` <span style="font-size:15px;color:var(--mute);font-weight:500">(respondiste ${tot})</span>`:''}</p>
+ ${u.quiz.map(([q,o,c,e],qi)=>{const a=A[qi];return `<div class="q"><p class="qq">${qi+1}. ${esc(q)}</p><div class="op">${o.map((t,oi)=>`<button data-q="${qi}" data-o="${oi}" class="${a!=null?(oi==c?'ok':oi==a?'no':''):''}"${a!=null?' disabled':''}>${String.fromCharCode(65+oi)}) ${esc(t)}</button>`).join('')}</div>${a!=null?`<p class="ex2"><b style="color:${a==c?'var(--ok)':'var(--bad)'}">${a==c?'¡Correcto!':'Incorrecto.'}</b> ${esc(e||'')}</p>`:''}</div>`}).join('')}
+ <div class="foot"><button class="btn" id="tr">Volver a empezar esta unidad</button></div>`}
+function viewSearch(){const q=S.q.toLowerCase(),norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(),nq=norm(q);const R=[];
+ U.forEach(u=>u.secs.forEach(s=>{const t=norm(s.t+' '+s.plain),p=t.indexOf(nq);if(p>=0){const src=s.plain,pp=Math.max(0,norm(src).indexOf(nq));R.push([u,s,src.slice(Math.max(0,pp-60),pp+nq.length+90),pp>60])}}));
+ const hl=t=>{const n=norm(t),p=n.indexOf(nq);return p<0?esc(t):esc(t.slice(0,p))+'<mark>'+esc(t.slice(p,p+nq.length))+'</mark>'+esc(t.slice(p+nq.length))};
+ return `<p class="crumb">Búsqueda</p><h1>“${esc(S.q)}”</h1><p class="lede">${R.length} tema${R.length==1?'':'s'} encontrado${R.length==1?'':'s'}.</p><div class="res">${R.map(([u,s,sn,cut])=>`<a href="#${u.id}-${s.id}"><b>${u.n} · ${esc(s.t)}</b><br><span style="color:var(--mute);font-size:15px">${cut?'…':''}${hl(sn)}…</span></a>`).join('')}</div>`}
+
+function go(){const sh=$('#sheet');
+ if(S.q.trim().length>=2)sh.innerHTML=viewSearch();
+ else if(S.mode=='leer')sh.innerHTML=S.u&&S.s?viewRead():viewHome();
+ else if(S.mode=='resumen')sh.innerHTML=viewSum();
+ else if(S.mode=='tarjetas')sh.innerHTML=viewCards();
+ else sh.innerHTML=viewTest();
+ sh.querySelectorAll('.txt table').forEach(t=>{const w=document.createElement('div');w.className='tw';t.before(w);w.append(t)});
+ renderModes();renderIdx();bind()}
+function bind(){
+ const mk=$('#mk');if(mk)mk.onclick=()=>{const k=S.u+'-'+S.s;S.done.has(k)?S.done.delete(k):S.done.add(k);store.set('done',[...S.done]);const y=scrollY;go();scrollTo(0,y)};
+ document.querySelectorAll('[data-us]').forEach(b=>b.onclick=()=>{const v=b.dataset.us;if(S.mode=='tarjetas'){S.card.u=v;S.card.i=0;S.card.flip=false;S.card.order=null}else if(S.mode=='test')S.test.u=v;else S.sum=v;go()});
+ const fc=$('#fc');if(fc){const f=()=>{S.card.flip=!S.card.flip;fc.classList.toggle('flip',S.card.flip);$('#cf').textContent=S.card.flip?'Ocultar respuesta':'Ver respuesta'};fc.onclick=f;$('#cf').onclick=f;
+  $('#cn').onclick=()=>{S.card.i++;S.card.flip=false;go()};$('#cp').onclick=()=>{S.card.i--;S.card.flip=false;go()};
+  $('#cs').onclick=()=>{const o=S.card.order;for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}S.card.i=0;S.card.flip=false;go()}}
+ document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const T=S.test;(T.ans[T.u]=T.ans[T.u]||{})[b.dataset.q]=+b.dataset.o;const y=scrollY;go();scrollTo(0,y)});
+ const tr=$('#tr');if(tr)tr.onclick=()=>{S.test.ans[S.test.u]={};go();scrollTo(0,0)};
+ const hm=document.querySelector('[data-home]');if(hm)hm.onclick=e=>{e.preventDefault();S.u=S.s=null;S.mode='leer';S.q='';$('#q').value='';history.replaceState(null,'',location.pathname);go();closeNav()};
+}
+function route(){const h=decodeURIComponent(location.hash.slice(1)),m=h.match(/^(u\d)-(.+)$/);
+ if(m&&U.some(u=>u.id==m[1]&&u.secs.some(s=>s.id==m[2]))){if(S.u!=m[1])delete S.tog[m[1]];S.u=m[1];S.s=m[2];S.sum=m[1];S.test.u=m[1];S.mode='leer';S.q='';$('#q').value='';go();scrollTo(0,0);closeNav();return true}
+ if(/^u\d$/.test(h)){const u=U.find(x=>x.id==h);if(u){location.hash=u.id+'-'+u.secs[0].id;return true}}
+ return false}
+function closeNav(){document.body.classList.remove('nav')}
+$('#menuB').onclick=$('#fab').onclick=()=>document.body.classList.add('nav');$('#scrim').onclick=closeNav;
+addEventListener('keydown',e=>{if(e.key=='Escape')closeNav();if(S.mode=='tarjetas'&&!S.q&&e.target.tagName!='INPUT'){if(e.key=='ArrowRight'){S.card.i++;S.card.flip=false;go()}if(e.key=='ArrowLeft'){S.card.i--;S.card.flip=false;go()}if(e.key==' '){e.preventDefault();$('#fc')&&$('#fc').click()}}});
+$('#q').oninput=e=>{S.q=e.target.value;go()};
+$('#fsm').onclick=()=>{S.fs=Math.max(-3,S.fs-1);store.set('fs',S.fs);applyFs()};$('#fsp').onclick=()=>{S.fs=Math.min(5,S.fs+1);store.set('fs',S.fs);applyFs()};
+addEventListener('hashchange',route);
+applyFs();if(!route())go();
+}
+</script>
+</body>
+</html>
